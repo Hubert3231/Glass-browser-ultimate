@@ -1,0 +1,288 @@
+using System.ComponentModel;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using Microsoft.Web.WebView2.Core;
+
+namespace GlassBrowserUltimate;
+
+internal static class AppData
+{
+    public static readonly string Dir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GlassBrowserUltimate");
+
+    private static readonly JsonSerializerOptions Opt = new() { WriteIndented = true };
+
+    static AppData() => Directory.CreateDirectory(Dir);
+
+    public static T Load<T>(string name) where T : new()
+    {
+        try
+        {
+            var p = Path.Combine(Dir, name);
+            if (File.Exists(p)) return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Opt) ?? new T();
+        }
+        catch { }
+        return new T();
+    }
+
+    public static void Save(string name, object data)
+    {
+        try { File.WriteAllText(Path.Combine(Dir, name), JsonSerializer.Serialize(data, data.GetType(), Opt)); }
+        catch { }
+    }
+}
+
+internal static class Engines
+{
+    public static readonly (string Id, string Name, string Url)[] All =
+    {
+        ("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q=%s"),
+        ("google", "Google", "https://www.google.com/search?q=%s"),
+        ("bing", "Bing", "https://www.bing.com/search?q=%s"),
+        ("brave", "Brave Search", "https://search.brave.com/search?q=%s"),
+        ("ecosia", "Ecosia", "https://www.ecosia.org/search?q=%s"),
+        ("startpage", "Startpage", "https://www.startpage.com/do/search?q=%s"),
+        ("qwant", "Qwant", "https://www.qwant.com/?q=%s"),
+        ("yahoo", "Yahoo", "https://search.yahoo.com/search?p=%s"),
+        ("custom", "Własna", ""),
+    };
+}
+
+internal sealed class Settings
+{
+    // wygląd
+    public string Theme { get; set; } = "crystal";
+    public string Accent { get; set; } = "#4F8CFF";
+    public string TabStyle { get; set; } = "round";      // round, semi, classic
+    public string IconPack { get; set; } = "fluent";     // fluent, emoji, minimal, bold
+    public string TabWidth { get; set; } = "normal";     // narrow, normal, wide
+    public string Density { get; set; } = "normal";      // compact, normal, comfy
+    public int Glass { get; set; } = 55;                 // 0-100
+    public string Backdrop { get; set; } = "acrylic";    // acrylic, mica, none
+    public bool Animations { get; set; } = true;
+    // wyszukiwanie i start
+    public string Search { get; set; } = "duckduckgo";
+    public string CustomSearch { get; set; } = "https://example.com/search?q=%s";
+    public string Startup { get; set; } = "newtab";      // newtab, restore, home
+    public string HomePage { get; set; } = "https://duckduckgo.com";
+    public bool ShowBookmarksBar { get; set; } = true;
+    public bool ShowClock { get; set; } = true;
+    public bool Hour12 { get; set; } = false;
+    public bool ClockSeconds { get; set; } = false;
+    public bool Greeting { get; set; } = true;
+    public string UserName { get; set; } = "";
+    public bool ShowTiles { get; set; } = true;
+    public bool ShowSearch { get; set; } = true;
+    public string Wallpaper { get; set; } = "theme";
+    // prywatność i bloker
+    public bool BlockAds { get; set; } = true;
+    public bool BlockTrackers { get; set; } = true;
+    public bool CosmeticFilter { get; set; } = true;
+    public bool YoutubeAds { get; set; } = true;
+    public bool StripParams { get; set; } = true;
+    public bool Gpc { get; set; } = true;
+    public List<string> DisabledSites { get; set; } = new();
+    public string CustomRules { get; set; } = "";
+    // karty i pobieranie
+    public int SleepMinutes { get; set; } = 5;
+    public bool AskDownload { get; set; } = false;
+    public string DownloadDir { get; set; } = "";
+    public bool Autofill { get; set; } = true;
+    public bool SavePasswords { get; set; } = true;
+    // stan (nie do edycji ze strony ustawień)
+    public long TotalBlocked { get; set; }
+    public string ListsUpdated { get; set; } = "";
+    public double WinLeft { get; set; } = -99999;
+    public double WinTop { get; set; } = -99999;
+    public double WinWidth { get; set; } = 1280;
+    public double WinHeight { get; set; } = 800;
+    public bool WinMaximized { get; set; }
+
+    private static readonly HashSet<string> Locked = new() { "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+
+    public bool Apply(string key, JsonElement v)
+    {
+        var p = typeof(Settings).GetProperty(key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+        if (p == null || !p.CanWrite || Locked.Contains(p.Name)) return false;
+        try
+        {
+            if (p.PropertyType == typeof(string)) p.SetValue(this, v.GetString() ?? "");
+            else if (p.PropertyType == typeof(bool)) p.SetValue(this, v.GetBoolean());
+            else if (p.PropertyType == typeof(int)) p.SetValue(this, v.GetInt32());
+            else if (p.PropertyType == typeof(List<string>)) p.SetValue(this, v.EnumerateArray().Select(x => x.GetString() ?? "").ToList());
+            else return false;
+            Validate();
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public void Validate()
+    {
+        if (!Themes.All.Any(t => t.Id == Theme)) Theme = "crystal";
+        if (!new[] { "round", "semi", "classic" }.Contains(TabStyle)) TabStyle = "round";
+        if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "fluent";
+        if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
+        if (!new[] { "compact", "normal", "comfy" }.Contains(Density)) Density = "normal";
+        if (!new[] { "acrylic", "mica", "none" }.Contains(Backdrop)) Backdrop = "acrylic";
+        if (!new[] { "newtab", "restore", "home" }.Contains(Startup)) Startup = "newtab";
+        if (!Engines.All.Any(e => e.Id == Search)) Search = "duckduckgo";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(Accent ?? "", "^#[0-9a-fA-F]{6}$")) Accent = "#4F8CFF";
+        Glass = Math.Clamp(Glass, 0, 100);
+        SleepMinutes = Math.Clamp(SleepMinutes, 1, 240);
+        DisabledSites ??= new();
+        CustomRules ??= "";
+    }
+
+    public string SearchUrl(string query)
+    {
+        var tpl = Search == "custom" ? CustomSearch : Engines.All.First(e => e.Id == Search).Url;
+        if (!tpl.Contains("%s")) tpl = Engines.All[0].Url;
+        return tpl.Replace("%s", Uri.EscapeDataString(query));
+    }
+
+    public string SearchTemplate => Search == "custom" ? CustomSearch : Engines.All.First(e => e.Id == Search).Url;
+    public string SearchName => Engines.All.First(e => e.Id == Search).Name;
+}
+
+internal sealed class Bookmark
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
+    public DateTime Added { get; set; } = DateTime.Now;
+}
+
+internal sealed class HistoryEntry
+{
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
+    public DateTime Time { get; set; } = DateTime.Now;
+    public int Visits { get; set; } = 1;
+}
+
+internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); }
+internal sealed class HistoryFile { public List<HistoryEntry> Items { get; set; } = new(); }
+
+internal sealed class SessionTab { public string Url { get; set; } = ""; public string Group { get; set; } = ""; public bool Pinned { get; set; } }
+internal sealed class SessionGroup { public string Name { get; set; } = ""; public string Color { get; set; } = "#4F8CFF"; public bool Collapsed { get; set; } }
+internal sealed class SessionFile { public List<SessionTab> Tabs { get; set; } = new(); public List<SessionGroup> Groups { get; set; } = new(); }
+
+internal sealed class DownloadRecord
+{
+    public string Name { get; set; } = ""; public string Path { get; set; } = ""; public string Url { get; set; } = "";
+    public long Size { get; set; } public string State { get; set; } = "done"; public DateTime Time { get; set; } = DateTime.Now;
+}
+internal sealed class DownloadFile { public List<DownloadRecord> Items { get; set; } = new(); }
+
+internal sealed class Store
+{
+    public List<Bookmark> Bookmarks { get; } = AppData.Load<BookmarkFile>("bookmarks.json").Items;
+    public List<HistoryEntry> History { get; } = AppData.Load<HistoryFile>("history.json").Items;
+    private bool _dirtyB, _dirtyH;
+
+    public void SaveBookmarks() => _dirtyB = true;
+    public void FlushIfDirty()
+    {
+        if (_dirtyB) { AppData.Save("bookmarks.json", new BookmarkFile { Items = Bookmarks }); _dirtyB = false; }
+        if (_dirtyH) { AppData.Save("history.json", new HistoryFile { Items = History }); _dirtyH = false; }
+    }
+
+    public Bookmark? FindBookmark(string url) =>
+        Bookmarks.FirstOrDefault(b => string.Equals(b.Url.TrimEnd('/'), url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+
+    public void AddHistory(string url, string title)
+    {
+        if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || url.Contains("gb.internal")) return;
+        var e = History.FirstOrDefault(h => h.Url == url);
+        if (e != null) { e.Visits++; e.Time = DateTime.Now; if (!string.IsNullOrWhiteSpace(title)) e.Title = title; History.Remove(e); History.Insert(0, e); }
+        else History.Insert(0, new HistoryEntry { Url = url, Title = title, Time = DateTime.Now });
+        if (History.Count > 4000) History.RemoveRange(4000, History.Count - 4000);
+        _dirtyH = true;
+    }
+
+    public void ClearHistory() { History.Clear(); _dirtyH = true; }
+    public void RemoveHistory(string url) { History.RemoveAll(h => h.Url == url); _dirtyH = true; }
+
+    public IEnumerable<(string Title, string Url)> TopSites(int n)
+    {
+        var seen = new HashSet<string>();
+        foreach (var h in History.OrderByDescending(h => h.Visits))
+        {
+            if (!Uri.TryCreate(h.Url, UriKind.Absolute, out var u)) continue;
+            if (!seen.Add(u.Host)) continue;
+            yield return (string.IsNullOrWhiteSpace(h.Title) ? u.Host : h.Title, u.GetLeftPart(UriPartial.Authority));
+            if (seen.Count >= n) yield break;
+        }
+    }
+}
+
+internal sealed class DownloadItem : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Raise() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    public Action? Changed;
+
+    public CoreWebView2DownloadOperation? Op { get; private set; }
+    public string Name { get; set; } = "";
+    public string Path { get; set; } = "";
+    public string Url { get; set; } = "";
+    public long Total { get; set; }
+    public long Received { get; set; }
+    public string State { get; set; } = "progress"; // progress, paused, done, failed, cancelled
+    public DateTime Time { get; set; } = DateTime.Now;
+
+    public double Progress => Total > 0 ? Received * 100.0 / Total : 0;
+    public bool Active => State == "progress" || State == "paused";
+    public Visibility ProgressVis => Active ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PauseVis => State == "progress" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ResumeVis => State == "paused" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CancelVis => Active ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility OpenVis => State == "done" ? Visibility.Visible : Visibility.Collapsed;
+
+    public string Status => State switch
+    {
+        "progress" => Fmt(Received) + " / " + (Total > 0 ? Fmt(Total) : "?"),
+        "paused" => "Wstrzymano – " + Fmt(Received) + " / " + (Total > 0 ? Fmt(Total) : "?"),
+        "done" => "Ukończono – " + Fmt(Total > 0 ? Total : Received),
+        "cancelled" => "Anulowano",
+        _ => "Nie udało się pobrać",
+    };
+
+    public static string Fmt(long b)
+    {
+        double v = b; string[] u = { "B", "KB", "MB", "GB" }; int i = 0;
+        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+        return v.ToString(i == 0 ? "0" : "0.0") + " " + u[i];
+    }
+
+    public void Attach(CoreWebView2DownloadOperation op)
+    {
+        Op = op;
+        op.BytesReceivedChanged += (_, _) =>
+        {
+            Received = (long)op.BytesReceived;
+            var t = (long?)op.TotalBytesToReceive;
+            if (t.HasValue && t.Value > 0) Total = t.Value;
+            Raise();
+        };
+        op.StateChanged += (_, _) =>
+        {
+            if (State == "cancelled") { Raise(); Changed?.Invoke(); return; }
+            switch (op.State)
+            {
+                case CoreWebView2DownloadState.Completed: State = "done"; break;
+                case CoreWebView2DownloadState.Interrupted: State = op.CanResume ? "paused" : "failed"; break;
+                default: State = "progress"; break;
+            }
+            Raise();
+            Changed?.Invoke();
+        };
+    }
+
+    public void Pause() { try { Op?.Pause(); } catch { } }
+    public void Resume() { try { Op?.Resume(); } catch { } }
+    public void Cancel() { try { Op?.Cancel(); } catch { } State = "cancelled"; Raise(); Changed?.Invoke(); }
+}

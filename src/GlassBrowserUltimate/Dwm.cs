@@ -19,10 +19,9 @@ internal static class Dwm
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
-    private const int DWMSBT_TRANSIENTWINDOW = 3; // akryl (najbardziej „szklany”)
 
-    /// <summary>Zwraca true, jeśli efekt szkła został włączony (Windows 11 22H2 lub nowszy).</summary>
-    public static bool TryApplyGlass(IntPtr hwnd, bool dark)
+    /// <summary>Ustawia tło okna: 1 = brak, 2 = mika, 3 = akryl. Zwraca true, gdy efekt szkła jest aktywny (Windows 11 22H2+).</summary>
+    public static bool SetBackdrop(IntPtr hwnd, bool dark, int type)
     {
         try
         {
@@ -34,8 +33,9 @@ internal static class Dwm
             var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
             DwmExtendFrameIntoClientArea(hwnd, ref margins);
 
-            int backdrop = DWMSBT_TRANSIENTWINDOW;
-            return DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int)) == 0;
+            int backdrop = type;
+            var ok = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int)) == 0;
+            return ok && type != 1;
         }
         catch
         {

@@ -1,0 +1,98 @@
+using System.Windows.Media;
+
+namespace GlassBrowserUltimate;
+
+internal sealed class ThemeDef
+{
+    public string Id = "", Name = "", Sub = "";
+    public bool Dark, Glass;
+    public string Win = "#FF202433", Fg = "", Bar = "", Tool = "", Field = "", FieldBorder = "", Hover = "", Press = "", TabSel = "", TabIdle = "", Panel = "";
+    public string P1 = "", P2 = "", P3 = "", PB = "";
+}
+
+internal static class Themes
+{
+    public static readonly List<ThemeDef> All = new()
+    {
+        LG("crystal", "Kryształ", "Zaokrąglony, lekko przezroczysty", "#FFE4ECF9", "#c4dbff", "#e3d2ff", "#c8f1ea", "#eef3fc"),
+        DG("glass-dark", "Szkło ciemne", "Ciemne, przezroczyste", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"),
+        LG("frosted", "Matowe szkło", "Mleczne, stonowane", "#FFDDE1E8", "#d9dfeb", "#e6e1f0", "#dbe8ea", "#eceef3"),
+        DG("dusk", "Zmierzch", "Fiolet i róż", "#FF1E1630", "#5a2f9a", "#a03a7a", "#2a3c8a", "#140f24", "#33B48CFF"),
+        DG("ocean", "Ocean", "Turkus i błękit", "#FF0E2230", "#0f6a88", "#138a7a", "#1c4aa0", "#0a1a26", "#334FD1C5"),
+        DG("forest", "Las", "Głęboka zieleń", "#FF10241A", "#1f6a43", "#4a6a1f", "#0f5a58", "#0c1a12", "#336FD08C"),
+        LG("sakura", "Sakura", "Jasny róż", "#FFFBEAF1", "#ffc9df", "#ffdcc4", "#e6c9ff", "#fdf0f5"),
+        Solid("white", "Biały", "Zwykły, bez efektów", false, "#FFF3F5F8", "#FF1B2430", "#FFFFFFFF", "#FFF7F8FA", "#FFEDEFF3", "#FFD9DEE6", "#FFE4E8EE", "#FFD3D9E2", "#FFFFFFFF", "#FFE6E9EF", "#FFFFFFFF", "#f4f6fa", "#eef1f6", "#e9edf4", "#f3f5f8"),
+        Solid("black", "Czarny", "Zwykły, bez efektów", true, "#FF000000", "#FFF2F6FC", "#FF111111", "#FF161616", "#FF1F1F1F", "#FF2E2E2E", "#FF262626", "#FF343434", "#FF2A2A2A", "#FF141414", "#FF1A1A1A", "#0a0a0a", "#0a0a0a", "#0a0a0a", "#000000"),
+        Solid("nord", "Nord", "Chłodny granat", true, "#FF2E3440", "#FFECEFF4", "#FF353C4A", "#FF2A303C", "#FF2A303C", "#FF434C5E", "#FF3B4252", "#FF4C566A", "#FF3B4252", "#FF2A303C", "#FF3B4252", "#2e3440", "#2e3440", "#2e3440", "#2e3440"),
+        Solid("mocha", "Mocha", "Ciepły brąz", true, "#FF181210", "#FFF1E6D8", "#FF322824", "#FF231C19", "#FF1B1513", "#FF3D312C", "#FF2D2420", "#FF40342F", "#FF3A2F2A", "#FF201A17", "#FF261E1B", "#181210", "#181210", "#181210", "#181210"),
+    };
+
+    public static ThemeDef Get(string id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
+
+    private static ThemeDef DG(string id, string name, string sub, string win, string p1, string p2, string p3, string pb, string? bar = null) => new()
+    {
+        Id = id, Name = name, Sub = sub, Dark = true, Glass = true, Win = win, Fg = "#FFF2F6FC",
+        Bar = bar ?? "#20FFFFFF", Tool = "#12FFFFFF", Field = "#26FFFFFF", FieldBorder = "#30FFFFFF", Hover = "#30FFFFFF", Press = "#48FFFFFF",
+        TabSel = "#4DFFFFFF", TabIdle = "#1AFFFFFF", Panel = "#F0" + win.Substring(3), P1 = p1, P2 = p2, P3 = p3, PB = pb,
+    };
+
+    private static ThemeDef LG(string id, string name, string sub, string win, string p1, string p2, string p3, string pb) => new()
+    {
+        Id = id, Name = name, Sub = sub, Dark = false, Glass = true, Win = win, Fg = "#FF1B2430",
+        Bar = "#66FFFFFF", Tool = "#4DFFFFFF", Field = "#88FFFFFF", FieldBorder = "#66FFFFFF", Hover = "#66FFFFFF", Press = "#88FFFFFF",
+        TabSel = "#B3FFFFFF", TabIdle = "#40FFFFFF", Panel = "#F5FFFFFF", P1 = p1, P2 = p2, P3 = p3, PB = pb,
+    };
+
+    private static ThemeDef Solid(string id, string name, string sub, bool dark, string win, string fg, string bar, string tool, string field, string fieldBorder,
+        string hover, string press, string tabSel, string tabIdle, string panel, string p1, string p2, string p3, string pb) => new()
+    {
+        Id = id, Name = name, Sub = sub, Dark = dark, Glass = false, Win = win, Fg = fg, Bar = bar, Tool = tool, Field = field, FieldBorder = fieldBorder,
+        Hover = hover, Press = press, TabSel = tabSel, TabIdle = tabIdle, Panel = panel, P1 = p1, P2 = p2, P3 = p3, PB = pb,
+    };
+
+    public static Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+    public static SolidColorBrush Brush(string hex, double alphaFactor = 1.0)
+    {
+        var c = Parse(hex);
+        c.A = (byte)Math.Clamp((int)(c.A * alphaFactor), 0, 255);
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    public static string Css(string hex)
+    {
+        var c = Parse(hex);
+        return $"rgba({c.R},{c.G},{c.B},{(c.A / 255.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})";
+    }
+
+    public static readonly Dictionary<string, string[]> Wallpapers = new()
+    {
+        ["aurora"] = new[] { "#1f6a4a", "#3a4fa0", "#7a2a8a", "#0f1a2a" },
+        ["ocean"] = new[] { "#0f6a88", "#138a7a", "#1c4aa0", "#0a1a26" },
+        ["sunset"] = new[] { "#b4503a", "#c43a7a", "#5a2f9a", "#1c1226" },
+        ["forest"] = new[] { "#1f6a43", "#4a6a1f", "#0f5a58", "#0c1a12" },
+        ["graphite"] = new[] { "#3a3f4a", "#2a2f3a", "#4a4f5a", "#14161c" },
+        ["candy"] = new[] { "#ff9ac9", "#9ad0ff", "#c8a0ff", "#fff0fa" },
+    };
+
+    public static string PageGradient(string p1, string p2, string p3, string pb) =>
+        $"radial-gradient(700px 500px at 12% 15%, {p1} 0, transparent 60%), radial-gradient(650px 500px at 90% 18%, {p2} 0, transparent 60%), radial-gradient(700px 520px at 55% 100%, {p3} 0, transparent 60%), {pb}";
+
+    public static string CssVars(Settings s)
+    {
+        var t = Get(s.Theme);
+        string[] w = s.Wallpaper != "theme" && Wallpapers.TryGetValue(s.Wallpaper, out var wp) ? wp : new[] { t.P1, t.P2, t.P3, t.PB };
+        var light = t.Dark ? false : true;
+        var wallLight = s.Wallpaper == "candy" || (s.Wallpaper == "theme" && !t.Dark);
+        var fg = s.Wallpaper != "theme" ? (wallLight ? "#1b2430" : "#f2f6fc") : (t.Dark ? "#f2f6fc" : "#1b2430");
+        var dark = fg == "#f2f6fc";
+        return ":root{--fg:" + fg + ";--dim:" + (dark ? "rgba(242,246,252,.62)" : "rgba(27,36,48,.62)") +
+               ";--accent:" + s.Accent + ";--panel:" + (dark ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.60)") +
+               ";--edge:" + (dark ? "rgba(255,255,255,.18)" : "rgba(30,50,90,.16)") +
+               ";--field:" + (dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)") +
+               ";--hover:" + (dark ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.95)") +
+               ";--page:" + PageGradient(w[0], w[1], w[2], w[3]) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
+    }
+}

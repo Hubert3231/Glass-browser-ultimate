@@ -5,11 +5,25 @@
              StartupUri="MainWindow.xaml">
   <Application.Resources>
 
-    <!-- Okrągły przycisk z ikoną (czcionka Segoe Fluent Icons / MDL2) -->
+    <!-- Kolory motywu (podmieniane w czasie działania) -->
+    <SolidColorBrush x:Key="FgBrush" Color="#FF1B2430"/>
+    <SolidColorBrush x:Key="FgDimBrush" Color="#9E1B2430"/>
+    <SolidColorBrush x:Key="BarBrush" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="ToolBrush" Color="#4DFFFFFF"/>
+    <SolidColorBrush x:Key="FieldBrush" Color="#88FFFFFF"/>
+    <SolidColorBrush x:Key="FieldBorderBrush" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="PressBrush" Color="#88FFFFFF"/>
+    <SolidColorBrush x:Key="TabSelBrush" Color="#B3FFFFFF"/>
+    <SolidColorBrush x:Key="TabIdleBrush" Color="#40FFFFFF"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#F5FFFFFF"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#FF4F8CFF"/>
+    <SolidColorBrush x:Key="WindowBrush" Color="#FFE4ECF9"/>
+
     <Style x:Key="IconButton" TargetType="Button">
       <Setter Property="Width" Value="34"/>
       <Setter Property="Height" Value="34"/>
-      <Setter Property="Foreground" Value="#FFF2F6FC"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -20,15 +34,15 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="9">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#30FFFFFF"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#48FFFFFF"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressBrush}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.35"/>
@@ -39,11 +53,10 @@
       </Setter>
     </Style>
 
-    <!-- Przyciski okna (minimalizuj, maksymalizuj) -->
     <Style x:Key="CaptionButton" TargetType="Button">
       <Setter Property="Width" Value="46"/>
       <Setter Property="Height" Value="44"/>
-      <Setter Property="Foreground" Value="#FFF2F6FC"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -58,7 +71,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#28FFFFFF"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -66,7 +79,6 @@
       </Setter>
     </Style>
 
-    <!-- Przycisk zamykania okna (czerwony po najechaniu) -->
     <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
       <Setter Property="Template">
         <Setter.Value>
@@ -79,6 +91,106 @@
                 <Setter TargetName="Bd" Property="Background" Value="#FFE5484D"/>
               </Trigger>
             </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Mały przycisk tekstowy (pobieranie, wyszukiwanie na stronie) -->
+    <Style x:Key="TextButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="Padding" Value="9,4"/>
+      <Setter Property="Margin" Value="3,0,0,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Przycisk zakładki na pasku zakładek -->
+    <Style x:Key="BmButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="MaxWidth" Value="180"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="9" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Menu kontekstowe w kolorach motywu -->
+    <Style TargetType="ContextMenu">
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1"
+                    CornerRadius="12" Padding="4" Margin="6">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="16" Opacity="0.35" ShadowDepth="2"/>
+              </Border.Effect>
+              <StackPanel IsItemsHost="True"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}" MinWidth="200">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Separator">
+            <Rectangle Height="1" Margin="8,4" Fill="{DynamicResource FieldBorderBrush}"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>

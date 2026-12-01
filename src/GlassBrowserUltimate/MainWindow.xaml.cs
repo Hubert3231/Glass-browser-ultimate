@@ -1,10 +1,11 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
@@ -12,117 +13,142 @@ namespace GlassBrowserUltimate;
 
 public partial class MainWindow : Window
 {
+    private readonly Settings S = AppData.Load<Settings>("settings.json");
+    private readonly Store _store = new();
+    private readonly Blocker _blocker = new();
     private readonly List<BrowserTab> _tabs = new();
+    private readonly List<TabGroup> _groups = new();
+    private readonly ObservableCollection<DownloadItem> _downloads = new();
+    private readonly Stack<string> _closed = new();
     private BrowserTab? _current;
-    private CoreWebView2Environment? _env;
+    private CoreWebView2Environment? _env, _privEnv;
+    private string _privDir = "";
+    private IntPtr _hwnd;
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly DispatcherTimer _flushTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private WindowState _stateBeforeFullscreen = WindowState.Normal;
+    private bool _closing;
 
-    // Skrót wysyłany z wnętrza strony (WebView2 przechwytuje klawisze, więc przekazujemy je skryptem).
-    private const string ShortcutScript = """
-        window.addEventListener('keydown', function (e) {
-          var k = (e.key || '').toLowerCase();
-          if (e.ctrlKey && !e.shiftKey && !e.altKey && (k === 't' || k === 'w' || k === 'l' || k === 'r' || k === 'tab')) {
-            e.preventDefault();
-            window.chrome.webview.postMessage(k);
-          } else if (e.key === 'F6') {
-            e.preventDefault();
-            window.chrome.webview.postMessage('l');
-          }
-        }, true);
-        """;
+    private const string NewTabUrl = "https://gb.internal/newtab";
 
     public MainWindow()
     {
+        S.Validate();
         InitializeComponent();
-        SourceInitialized += OnSourceInitialized;
+        DownloadsList.ItemsSource = _downloads;
+        ApplyAll();
+
+        if (S.WinLeft > -90000 && S.WinWidth >= 720 && S.WinHeight >= 460 &&
+            S.WinLeft < SystemParameters.VirtualScreenWidth - 100 && S.WinTop < SystemParameters.VirtualScreenHeight - 100)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = S.WinLeft; Top = S.WinTop; Width = S.WinWidth; Height = S.WinHeight;
+        }
+        if (S.WinMaximized) WindowState = WindowState.Maximized;
+
+        SourceInitialized += (_, _) => { _hwnd = new WindowInteropHelper(this).Handle; ApplyBackdrop(); };
         Loaded += async (_, _) => await InitAsync();
         StateChanged += OnStateChanged;
-        SizeChanged += (_, _) => UpdateTabWidths();
+        SizeChanged += (_, _) => UpdateTabWidths(false);
         PreviewKeyDown += OnPreviewKeyDown;
+        Closing += OnClosing;
     }
-
-    // ---------- wygląd okna ----------
-
-    private void OnSourceInitialized(object? sender, EventArgs e)
-    {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (Dwm.TryApplyGlass(hwnd, dark: true))
-        {
-            Background = Brushes.Transparent;
-            var source = HwndSource.FromHwnd(hwnd);
-            if (source?.CompositionTarget != null)
-                source.CompositionTarget.BackgroundColor = Colors.Transparent;
-        }
-    }
-
-    private void OnStateChanged(object? sender, EventArgs e)
-    {
-        // Okno z WindowChrome po maksymalizacji wystaje poza ekran – kompensujemy marginesem.
-        RootGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(8) : new Thickness(0);
-        MaxBtn.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
-    }
-
-    private void MinBtn_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void MaxBtn_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 
     // ---------- start ----------
 
+    private CoreWebView2EnvironmentOptions MakeOptions() => new()
+    {
+        AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required",
+        AreBrowserExtensionsEnabled = true,
+    };
+
     private async Task InitAsync()
     {
-        var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "GlassBrowserUltimate", "WebView2");
         try
         {
-            var options = new CoreWebView2EnvironmentOptions
-            {
-                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required",
-            };
-            _env = await CoreWebView2Environment.CreateAsync(null, dir, options);
+            _env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppData.Dir, "WebView2"), MakeOptions());
         }
         catch (Exception ex)
         {
             MessageBox.Show(
                 "Nie udało się uruchomić silnika WebView2.\nZainstaluj „WebView2 Runtime” od Microsoftu i spróbuj ponownie.\n\n" + ex.Message,
                 "Glass Browser Ultimate", MessageBoxButton.OK, MessageBoxImage.Error);
+            _closing = true;
             Close();
             return;
         }
 
+        _ = _blocker.LoadAsync(S.CustomRules);
         _sleepTimer.Tick += async (_, _) => await SleepTabsAsync();
         _sleepTimer.Start();
+        _flushTimer.Tick += (_, _) => _store.FlushIfDirty();
+        _flushTimer.Start();
 
-        await AddTabAsync(null);
-        AddressBox.Focus();
+        foreach (var r in AppData.Load<DownloadFile>("downloads.json").Items.Take(60))
+            _downloads.Add(new DownloadItem { Name = r.Name, Path = r.Path, Url = r.Url, Total = r.Size, Received = r.Size, State = r.State, Time = r.Time });
+        UpdateDownloadsEmpty();
+        RefreshBookmarksBar();
+        await RestoreOrOpenAsync();
+    }
+
+    private async Task RestoreOrOpenAsync()
+    {
+        if (S.Startup == "restore")
+        {
+            var ses = AppData.Load<SessionFile>("session.json");
+            if (ses.Tabs.Count > 0)
+            {
+                foreach (var g in ses.Groups) _groups.Add(MakeGroup(g.Name, g.Color, g.Collapsed));
+                BrowserTab? first = null;
+                foreach (var st in ses.Tabs)
+                {
+                    var t = await CreateTabAsync(false);
+                    if (t?.View.CoreWebView2 == null) continue;
+                    first ??= t;
+                    t.View.CoreWebView2.Navigate(string.IsNullOrWhiteSpace(st.Url) ? NewTabUrl : st.Url);
+                    if (!string.IsNullOrEmpty(st.Group)) SetTabGroup(t, _groups.FirstOrDefault(g => g.Name == st.Group), false);
+                    if (st.Pinned) { t.SetPinned(true); }
+                }
+                if (first != null) { Select(first); RebuildStrip(); UpdateTabWidths(false); return; }
+            }
+        }
+
+        if (S.Startup == "home" && !string.IsNullOrWhiteSpace(S.HomePage)) await AddTabAsync(S.HomePage);
+        else { await AddTabAsync(null); AddressBox.Focus(); }
     }
 
     // ---------- karty ----------
 
-    /// <summary>Tworzy kartę i jej silnik, ale niczego w niej nie otwiera.</summary>
-    private async Task<BrowserTab?> CreateTabAsync()
+    private async Task<BrowserTab?> CreateTabAsync(bool priv)
     {
-        var tab = new BrowserTab();
+        var env = priv ? await GetPrivEnvAsync() : _env;
+        if (env == null) return null;
+
+        var tab = new BrowserTab { Env = env, Private = priv };
+        tab.Header.Tag = tab;
+        tab.ApplyStyle(S);
+        if (priv) tab.TitleText.Text = "Prywatna karta";
         tab.Header.MouseLeftButtonDown += (_, _) => Select(tab);
-        tab.Header.MouseDown += (_, e) =>
-        {
-            if (e.ChangedButton == MouseButton.Middle) CloseTab(tab);
-        };
-        tab.CloseButton.Click += (_, _) => CloseTab(tab);
+        tab.Header.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
+        tab.Header.MouseRightButtonUp += (_, e) => { ShowTabMenu(tab); e.Handled = true; };
+        tab.CloseBtn.Click += (_, _) => CloseTab(tab);
+        tab.AudioBtn.Click += (_, _) => ToggleMute(tab);
 
         _tabs.Add(tab);
-        TabStrip.Children.Add(tab.Header);
         WebHost.Children.Add(tab.View);
         Select(tab);
-        UpdateTabWidths();
+        RebuildStrip();
+        if (S.Animations)
+        {
+            tab.Header.Width = 0;
+            tab.Header.Opacity = 0;
+            tab.Header.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(220)));
+        }
+        UpdateTabWidths(true);
 
         try
         {
-            await tab.View.EnsureCoreWebView2Async(_env);
+            await tab.View.EnsureCoreWebView2Async(env);
         }
         catch
         {
@@ -134,93 +160,36 @@ public partial class MainWindow : Window
         return tab;
     }
 
-    private async Task AddTabAsync(string? input)
+    private async Task AddTabAsync(string? input, bool priv = false)
     {
-        var tab = await CreateTabAsync();
+        var tab = await CreateTabAsync(priv);
         if (tab?.View.CoreWebView2 == null) return;
-        if (string.IsNullOrWhiteSpace(input)) tab.View.CoreWebView2.NavigateToString(StartPage.Html);
-        else tab.View.CoreWebView2.Navigate(ToUrl(input));
-    }
-
-    private void WireTab(BrowserTab tab)
-    {
-        var cw = tab.View.CoreWebView2;
-        cw.Settings.IsStatusBarEnabled = false;
-
-        cw.DocumentTitleChanged += (_, _) =>
-            tab.TitleText.Text = string.IsNullOrWhiteSpace(cw.DocumentTitle) ? "Nowa karta" : cw.DocumentTitle;
-
-        cw.SourceChanged += (_, _) =>
-        {
-            if (tab == _current) UpdateAddress();
-        };
-
-        cw.HistoryChanged += (_, _) =>
-        {
-            if (tab == _current) UpdateNav();
-        };
-
-        cw.NavigationStarting += (_, _) =>
-        {
-            tab.Loading = true;
-            if (tab == _current) ReloadBtn.Content = "\uE711";
-        };
-
-        cw.NavigationCompleted += (_, _) =>
-        {
-            tab.Loading = false;
-            if (tab == _current) ReloadBtn.Content = "\uE72C";
-        };
-
-        // Okna otwierane przez strony (np. logowanie): nowa karta z zachowaniem powiązania ze stroną.
-        cw.NewWindowRequested += async (_, e) =>
-        {
-            var deferral = e.GetDeferral();
-            try
-            {
-                var created = await CreateTabAsync();
-                if (created?.View.CoreWebView2 != null)
-                {
-                    e.NewWindow = created.View.CoreWebView2;
-                    e.Handled = true;
-                }
-            }
-            finally
-            {
-                deferral.Complete();
-            }
-        };
-
-        cw.WindowCloseRequested += (_, _) => CloseTab(tab);
-        cw.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(cw.ContainsFullScreenElement);
-        cw.WebMessageReceived += (_, e) => HandleShortcut(tab, e.TryGetWebMessageAsString());
-
-        _ = cw.AddScriptToExecuteOnDocumentCreatedAsync(ShortcutScript);
+        tab.View.CoreWebView2.Navigate(string.IsNullOrWhiteSpace(input) ? NewTabUrl : ToUrl(input));
     }
 
     private void Select(BrowserTab tab)
     {
-        if (_current != null) _current.LastActive = DateTime.UtcNow;
+        if (_current != null && _current != tab) _current.LastActive = DateTime.UtcNow;
         _current = tab;
-
         foreach (var t in _tabs)
         {
             var on = t == tab;
             t.View.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            t.SetSelected(on);
+            t.SetSelected(on, S.Animations);
         }
-
         tab.LastActive = DateTime.UtcNow;
         if (tab.Suspended && tab.View.CoreWebView2 != null)
         {
-            tab.View.CoreWebView2.Resume();
+            try { tab.View.CoreWebView2.Resume(); } catch { }
             tab.Suspended = false;
         }
-
-        ReloadBtn.Content = tab.Loading ? "\uE711" : "\uE72C";
+        if (_groups.Any(g => g.Collapsed)) { RebuildStrip(); UpdateTabWidths(false); }
+        UpdateReloadIcon();
         UpdateAddress();
         UpdateNav();
-        tab.Header.BringIntoView();
+        UpdateStar();
+        UpdateShield();
+        SetLoadBar(tab.Loading);
     }
 
     private void CloseTab(BrowserTab tab)
@@ -228,28 +197,70 @@ public partial class MainWindow : Window
         var index = _tabs.IndexOf(tab);
         if (index < 0) return;
 
-        _tabs.RemoveAt(index);
-        TabStrip.Children.Remove(tab.Header);
-        WebHost.Children.Remove(tab.View);
-        tab.View.Dispose();
-
-        if (_tabs.Count == 0)
+        if (!tab.Private && tab.View.CoreWebView2 is { } cw0 && cw0.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
-            Close();
-            return;
+            _closed.Push(cw0.Source);
+            while (_closed.Count > 20) _closed.Pop();
         }
 
+        _tabs.RemoveAt(index);
+        WebHost.Children.Remove(tab.View);
+        try { tab.View.Dispose(); } catch { }
+
+        if (tab.Group != null && !_tabs.Any(x => x.Group == tab.Group)) _groups.Remove(tab.Group);
+        if (_tabs.Count == 0) { _closing = true; Close(); return; }
         if (tab == _current) Select(_tabs[Math.Min(index, _tabs.Count - 1)]);
-        UpdateTabWidths();
+
+        if (S.Animations && TabStrip.Children.Contains(tab.Header))
+        {
+            var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(160));
+            anim.Completed += (_, _) => { RebuildStrip(); UpdateTabWidths(false); };
+            tab.Header.BeginAnimation(WidthProperty, anim);
+            tab.Header.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(160)));
+            UpdateTabWidths(true);
+        }
+        else
+        {
+            RebuildStrip();
+            UpdateTabWidths(false);
+        }
     }
 
-    private void UpdateTabWidths()
+    private void RebuildStrip()
     {
-        if (_tabs.Count == 0) return;
-        // Miejsce na kartach = szerokość okna minus logo, przycisk „+” i przyciski okna.
-        var available = ActualWidth - 56 - 44 - 150 - 40;
-        var width = Math.Clamp(available / _tabs.Count, 60, 220);
-        foreach (var t in _tabs) t.Header.Width = width;
+        TabStrip.Children.Clear();
+        TabGroup? last = null;
+        foreach (var t in _tabs)
+        {
+            if (t.Group != null && t.Group != last) TabStrip.Children.Add(t.Group.Chip);
+            last = t.Group;
+            if (t.Group?.Collapsed == true && t != _current) continue;
+            TabStrip.Children.Add(t.Header);
+        }
+    }
+
+    private void UpdateTabWidths(bool animate)
+    {
+        var visible = TabStrip.Children.OfType<Border>().Select(b => b.Tag).OfType<BrowserTab>().Where(t => _tabs.Contains(t)).ToList();
+        if (visible.Count == 0) return;
+        var chips = TabStrip.Children.OfType<Border>().Where(b => b.Tag is TabGroup).Sum(b => (b.ActualWidth > 0 ? b.ActualWidth : 70) + 6);
+        var pinned = visible.Count(t => t.Pinned);
+        var normal = visible.Count - pinned;
+        var available = RootGrid.ActualWidth - 56 - 46 - 150 - chips - pinned * 44;
+        var max = S.TabWidth switch { "narrow" => 150.0, "wide" => 280.0, _ => 210.0 };
+        var w = normal > 0 ? Math.Clamp(available / normal, 52, max) : max;
+
+        foreach (var t in visible)
+        {
+            var target = t.Pinned ? 40.0 : w;
+            if (animate && S.Animations)
+                t.Header.BeginAnimation(WidthProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(180)) { EasingFunction = new QuadraticEase() });
+            else
+            {
+                t.Header.BeginAnimation(WidthProperty, null);
+                t.Header.Width = target;
+            }
+        }
     }
 
     private async Task SleepTabsAsync()
@@ -257,49 +268,54 @@ public partial class MainWindow : Window
         foreach (var t in _tabs.ToList())
         {
             if (t == _current || t.Suspended || t.View.CoreWebView2 is not { } cw) continue;
-            if (DateTime.UtcNow - t.LastActive < TimeSpan.FromMinutes(5) || cw.IsDocumentPlayingAudio) continue;
-            try
-            {
-                t.Suspended = await cw.TrySuspendAsync();
-            }
-            catch
-            {
-                // nie wszystkie strony da się uśpić – pomijamy
-            }
+            if (DateTime.UtcNow - t.LastActive < TimeSpan.FromMinutes(S.SleepMinutes) || cw.IsDocumentPlayingAudio) continue;
+            try { t.Suspended = await cw.TrySuspendAsync(); } catch { }
         }
     }
 
-    // ---------- pasek adresu i nawigacja ----------
+    private void ToggleMute(BrowserTab tab)
+    {
+        if (tab.View.CoreWebView2 is not { } cw) return;
+        tab.Muted = !tab.Muted;
+        cw.IsMuted = tab.Muted;
+        UpdateAudioIcon(tab);
+    }
 
-    private static string ToUrl(string input)
+    private static void UpdateAudioIcon(BrowserTab tab)
+    {
+        tab.AudioBtn.Content = tab.Muted ? "🔇" : "🔊";
+        tab.AudioBtn.Visibility = tab.Playing || tab.Muted ? Visibility.Visible : Visibility.Collapsed;
+        tab.AudioBtn.ToolTip = tab.Muted ? "Włącz dźwięk" : "Wycisz kartę";
+    }
+
+    // ---------- adres i nawigacja ----------
+
+    private string ToUrl(string input)
     {
         input = input.Trim();
-        if (input.Length == 0) return "about:blank";
+        if (input.Length == 0) return NewTabUrl;
+        if (input.StartsWith("gb://", StringComparison.OrdinalIgnoreCase)) return "https://gb.internal/" + input[5..].Trim('/');
 
         if (Uri.TryCreate(input, UriKind.Absolute, out var uri) &&
             (uri.Scheme == "http" || uri.Scheme == "https" || uri.Scheme == "file" || uri.Scheme == "about" || uri.Scheme == "edge"))
             return input;
 
-        if (input.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) && !input.Contains(' '))
-            return "http://" + input;
-
-        if (!input.Contains(' ') && input.Contains('.'))
-            return "https://" + input;
-
-        return "https://www.google.com/search?q=" + Uri.EscapeDataString(input);
+        if (input.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) && !input.Contains(' ')) return "http://" + input;
+        if (!input.Contains(' ') && input.Contains('.') && !input.EndsWith('.')) return "https://" + input;
+        return S.SearchUrl(input);
     }
 
     private void UpdateAddress()
     {
         if (AddressBox.IsKeyboardFocusWithin) return;
-        if (_current?.View.CoreWebView2 is not { } cw)
+        if (_current?.View.CoreWebView2 is not { } cw) { AddressBox.Text = ""; return; }
+        var src = cw.Source ?? "";
+        if (src.StartsWith("https://gb.internal/", StringComparison.OrdinalIgnoreCase))
         {
-            AddressBox.Text = "";
-            return;
+            var p = src["https://gb.internal/".Length..].Trim('/');
+            AddressBox.Text = p == "newtab" || p == "" ? "" : "gb://" + p;
         }
-
-        var source = cw.Source ?? "";
-        AddressBox.Text = source.StartsWith("data:", StringComparison.Ordinal) || source == "about:blank" ? "" : source;
+        else AddressBox.Text = src == "about:blank" ? "" : src;
     }
 
     private void UpdateNav()
@@ -309,130 +325,132 @@ public partial class MainWindow : Window
         FwdBtn.IsEnabled = cw?.CanGoForward ?? false;
     }
 
+    private void UpdateReloadIcon()
+    {
+        ReloadBtn.Content = Icons.Glyph(S.IconPack, _current?.Loading == true ? "stop" : "reload");
+    }
+
     private void Go(string? input)
     {
         var cw = _current?.View.CoreWebView2;
         if (cw == null) return;
-        if (string.IsNullOrWhiteSpace(input)) cw.NavigateToString(StartPage.Html);
-        else cw.Navigate(ToUrl(input));
+        cw.Navigate(string.IsNullOrWhiteSpace(input) ? NewTabUrl : ToUrl(input));
     }
 
     private void AddressBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
-        Go(AddressBox.Text);
-        _current?.View.Focus();
-        e.Handled = true;
+        if (e.Key == Key.Enter)
+        {
+            var text = AddressBox.Text;
+            if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0) _ = AddTabAsync(text); else Go(text);
+            _current?.View.Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            UpdateAddress();
+            _current?.View.Focus();
+            e.Handled = true;
+        }
     }
 
     private void AddressBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
         Dispatcher.BeginInvoke(new Action(() => AddressBox.SelectAll()));
 
-    private void BackBtn_Click(object sender, RoutedEventArgs e)
-    {
-        var cw = _current?.View.CoreWebView2;
-        if (cw != null && cw.CanGoBack) cw.GoBack();
-    }
-
-    private void FwdBtn_Click(object sender, RoutedEventArgs e)
-    {
-        var cw = _current?.View.CoreWebView2;
-        if (cw != null && cw.CanGoForward) cw.GoForward();
-    }
-
+    private void BackBtn_Click(object sender, RoutedEventArgs e) { var cw = _current?.View.CoreWebView2; if (cw != null && cw.CanGoBack) cw.GoBack(); }
+    private void FwdBtn_Click(object sender, RoutedEventArgs e) { var cw = _current?.View.CoreWebView2; if (cw != null && cw.CanGoForward) cw.GoForward(); }
     private void ReloadBtn_Click(object sender, RoutedEventArgs e)
     {
         var cw = _current?.View.CoreWebView2;
         if (cw == null) return;
-        if (_current!.Loading) cw.Stop();
-        else cw.Reload();
+        if (_current!.Loading) cw.Stop(); else cw.Reload();
     }
+    private void HomeBtn_Click(object sender, RoutedEventArgs e) => Go(string.IsNullOrWhiteSpace(S.HomePage) ? null : S.HomePage);
+    private void NewTabBtn_Click(object sender, RoutedEventArgs e) => _ = NewTabAndFocusAsync(false);
 
-    private void HomeBtn_Click(object sender, RoutedEventArgs e) => Go(null);
-
-    private void NewTabBtn_Click(object sender, RoutedEventArgs e) => _ = NewTabAndFocusAsync();
-
-    private async Task NewTabAndFocusAsync()
+    private async Task NewTabAndFocusAsync(bool priv)
     {
-        await AddTabAsync(null);
+        await AddTabAsync(null, priv);
         AddressBox.Focus();
-    }
-
-    // ---------- menu ----------
-
-    private void MenuBtn_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new ContextMenu { PlacementTarget = MenuBtn, Placement = PlacementMode.Bottom };
-
-        void Add(string header, Action action)
-        {
-            var item = new MenuItem { Header = header };
-            item.Click += (_, _) => action();
-            menu.Items.Add(item);
-        }
-
-        Add("Strona startowa", () => Go(null));
-        Add("Spotify", () => Go("https://open.spotify.com"));
-        Add("Test Widevine (DRM)", () => Go("https://shaka-player-demo.appspot.com/"));
-        Add("Informacje o silniku", () =>
-            MessageBox.Show(
-                "Glass Browser Ultimate 0.1\nSilnik WebView2: " + (_env?.BrowserVersionString ?? "brak"),
-                "Informacje", MessageBoxButton.OK, MessageBoxImage.Information));
-
-        menu.IsOpen = true;
     }
 
     // ---------- skróty klawiszowe ----------
 
+    private static string? ComboOf(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var m = Keyboard.Modifiers;
+        string name = key switch
+        {
+            Key.OemPlus or Key.Add => "plus",
+            Key.OemMinus or Key.Subtract => "minus",
+            Key.OemComma => "comma",
+            >= Key.D0 and <= Key.D9 => ((int)key - (int)Key.D0).ToString(),
+            _ => key.ToString().ToLowerInvariant(),
+        };
+        if (name.Contains("ctrl") || name.Contains("shift") || name.Contains("alt") || name.Contains("win") || name == "system" || name == "none") return null;
+        return ((m & ModifierKeys.Control) != 0 ? "ctrl+" : "") + ((m & ModifierKeys.Alt) != 0 ? "alt+" : "") + ((m & ModifierKeys.Shift) != 0 ? "shift+" : "") + name;
+    }
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-        if (ctrl && e.Key == Key.T) { HandleShortcut(_current, "t"); e.Handled = true; }
-        else if (ctrl && e.Key == Key.W) { HandleShortcut(_current, "w"); e.Handled = true; }
-        else if ((ctrl && e.Key == Key.L) || e.Key == Key.F6) { HandleShortcut(_current, "l"); e.Handled = true; }
-        else if ((ctrl && e.Key == Key.R) || e.Key == Key.F5) { HandleShortcut(_current, "r"); e.Handled = true; }
-        else if (ctrl && e.Key == Key.Tab) { HandleShortcut(_current, "tab"); e.Handled = true; }
+        var combo = ComboOf(e);
+        if (combo == null) return;
+        if (combo == "escape" && FindBar.Visibility == Visibility.Visible) { CloseFind(); e.Handled = true; return; }
+        // pola tekstowe (adres, wyszukiwanie) zachowują zwykłe skróty edycji
+        if (HandleCombo(combo)) e.Handled = true;
     }
 
-    private void HandleShortcut(BrowserTab? tab, string? key)
+    private bool HandleCombo(string combo)
     {
-        switch (key)
+        var tab = _current;
+        var cw = tab?.View.CoreWebView2;
+        switch (combo)
         {
-            case "t":
-                _ = NewTabAndFocusAsync();
-                break;
-            case "w":
-                if (tab != null) CloseTab(tab);
-                break;
-            case "l":
-                AddressBox.Focus();
-                break;
-            case "r":
-                tab?.View.CoreWebView2?.Reload();
-                break;
-            case "tab":
-                if (_tabs.Count > 1 && _current != null)
-                    Select(_tabs[(_tabs.IndexOf(_current) + 1) % _tabs.Count]);
-                break;
+            case "ctrl+t": _ = NewTabAndFocusAsync(false); return true;
+            case "ctrl+shift+n": _ = NewTabAndFocusAsync(true); return true;
+            case "ctrl+w": if (tab != null) Dispatcher.BeginInvoke(new Action(() => CloseTab(tab))); return true;
+            case "ctrl+shift+t": if (_closed.Count > 0) _ = AddTabAsync(_closed.Pop()); return true;
+            case "ctrl+l": case "f6": case "alt+d": AddressBox.Focus(); return true;
+            case "ctrl+r": case "f5": cw?.Reload(); return true;
+            case "ctrl+shift+r": case "ctrl+f5": cw?.Reload(); return true;
+            case "ctrl+tab": SwitchTab(1); return true;
+            case "ctrl+shift+tab": SwitchTab(-1); return true;
+            case "ctrl+d": ToggleBookmark(); return true;
+            case "ctrl+shift+o": _ = AddTabAsync("gb://bookmarks"); return true;
+            case "ctrl+h": _ = AddTabAsync("gb://history"); return true;
+            case "ctrl+j": ShowDownloads(); return true;
+            case "ctrl+f": OpenFind(); return true;
+            case "ctrl+p": try { cw?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); } catch { } return true;
+            case "f12": cw?.OpenDevToolsWindow(); return true;
+            case "ctrl+plus": case "ctrl+shift+plus": Zoom(+0.1); return true;
+            case "ctrl+minus": Zoom(-0.1); return true;
+            case "ctrl+0": Zoom(0); return true;
+            case "alt+left": if (cw != null && cw.CanGoBack) cw.GoBack(); return true;
+            case "alt+right": if (cw != null && cw.CanGoForward) cw.GoForward(); return true;
+            case "alt+home": Go(string.IsNullOrWhiteSpace(S.HomePage) ? null : S.HomePage); return true;
+            case "ctrl+comma": _ = AddTabAsync("gb://settings"); return true;
         }
+        if (combo.StartsWith("ctrl+") && combo.Length == 6 && char.IsDigit(combo[5]))
+        {
+            var n = combo[5] - '0';
+            if (n >= 1 && n <= 9 && _tabs.Count > 0) Select(n == 9 ? _tabs[^1] : _tabs[Math.Min(n - 1, _tabs.Count - 1)]);
+            return true;
+        }
+        return false;
     }
 
-    // ---------- pełny ekran (np. wideo) ----------
-
-    private void SetFullscreen(bool fullscreen)
+    private void SwitchTab(int dir)
     {
-        TitleBar.Visibility = fullscreen ? Visibility.Collapsed : Visibility.Visible;
-        ToolBarGrid.Visibility = fullscreen ? Visibility.Collapsed : Visibility.Visible;
-        WebHost.Margin = fullscreen ? new Thickness(0) : new Thickness(6, 0, 6, 6);
+        if (_tabs.Count < 2 || _current == null) return;
+        var i = (_tabs.IndexOf(_current) + dir + _tabs.Count) % _tabs.Count;
+        Select(_tabs[i]);
+    }
 
-        if (fullscreen)
-        {
-            _stateBeforeFullscreen = WindowState;
-            WindowState = WindowState.Maximized;
-        }
-        else
-        {
-            WindowState = _stateBeforeFullscreen;
-        }
+    private void Zoom(double delta)
+    {
+        if (_current == null) return;
+        var z = delta == 0 ? 1.0 : Math.Clamp(Math.Round(_current.View.ZoomFactor + delta, 2), 0.25, 5.0);
+        _current.View.ZoomFactor = z;
     }
 }
