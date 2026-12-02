@@ -29,5 +29,6 @@ tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
 Wrzuć projekt na GitHuba (gałąź `main`). Workflow „Build Glass Browser Ultimate” zbuduje instalator i wersję
 przenośną i opublikuje je w **Releases**. Pliki są samodzielne (nie wymagają .NET); potrzebny jest tylko WebView2 Runtime
 (jest w Windows 11 i w nowszych Windows 10 razem z Edge).
+ W storzeniu przeglądarki pomógł claude ai
 
 Lokalnie: .NET 8 SDK, potem `dotnet run --project src/GlassBrowserUltimate`.
