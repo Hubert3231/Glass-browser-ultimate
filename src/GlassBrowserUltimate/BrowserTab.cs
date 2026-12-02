@@ -37,7 +37,7 @@ internal sealed class BrowserTab
     public bool Pinned;
     public string TopHost = "";
     public int Blocked;
-    public bool Loading, Suspended, Playing, Muted;
+    public bool Loading, Suspended, Playing, Muted, NeedsTranslate;
     public DateTime LastActive = DateTime.UtcNow;
     public List<string> ScriptIds = new();
     public string PendingUrl = "";
@@ -98,8 +98,7 @@ internal sealed class BrowserTab
 
     public void ApplyIcons(string pack)
     {
-        CloseBtn.FontFamily = Icons.Font(pack);
-        CloseBtn.Content = Icons.Glyph(pack, "close");
+        Icons.Apply(CloseBtn, pack, "close", 11);
     }
 
     public void SetPinned(bool pinned)

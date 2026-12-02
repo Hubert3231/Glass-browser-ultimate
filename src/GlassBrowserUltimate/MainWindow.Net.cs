@@ -94,7 +94,7 @@ public partial class MainWindow
         cw.SourceChanged += (_, _) =>
         {
             if (Uri.TryCreate(cw.Source, UriKind.Absolute, out var u)) tab.TopHost = u.Host;
-            if (tab == _current) { UpdateAddress(); UpdateStar(); UpdateShield(); }
+            if (tab == _current) { UpdateAddress(); UpdateStar(); UpdateShield(); UpdateTranslateIcon(); }
         };
 
         cw.HistoryChanged += (_, _) => { if (tab == _current) UpdateNav(); };
@@ -104,6 +104,7 @@ public partial class MainWindow
             tab.Loading = false;
             if (tab == _current) { UpdateReloadIcon(); SetLoadBar(false); UpdateNav(); UpdateStar(); UpdateAddress(); }
             if (e.IsSuccess && !tab.Private) _store.AddHistory(cw.Source, cw.DocumentTitle);
+            if (e.IsSuccess && cw.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) _ = DetectLanguageAsync(tab, cw);
         };
 
         cw.NewWindowRequested += async (_, e) =>
@@ -124,7 +125,14 @@ public partial class MainWindow
         cw.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => CloseTab(tab)));
         cw.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(cw.ContainsFullScreenElement);
         cw.WebMessageReceived += (_, e) => OnWebMessage(tab, cw, e);
-        cw.FaviconChanged += async (_, _) => await LoadFaviconAsync(tab, cw);
+        cw.FaviconChanged += async (_, _) =>
+        {
+            var host = FaviconCache.Key(tab.TopHost);
+            var had = FaviconCache.Has(host);
+            await LoadFaviconAsync(tab, cw);
+            if (!had && FaviconCache.Has(host) && _store.Bookmarks.Any(b => FaviconCache.HostOf(b.Url) == host)) RefreshBookmarksBar();
+        };
+        cw.PermissionRequested += (_, e) => OnPermission(e);
         cw.IsDocumentPlayingAudioChanged += (_, _) => { tab.Playing = cw.IsDocumentPlayingAudio; UpdateAudioIcon(tab); };
         cw.DownloadStarting += (_, e) => OnDownload(e);
 
@@ -151,6 +159,7 @@ public partial class MainWindow
 
         tab.Loading = true;
         tab.Blocked = 0;
+        tab.NeedsTranslate = false;
         if (tab == _current) { UpdateReloadIcon(); SetLoadBar(true); UpdateShield(); }
     }
 
@@ -160,10 +169,14 @@ public partial class MainWindow
         {
             using var stream = await cw.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
             if (stream == null) return;
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var bytes = ms.ToArray();
+            if (!tab.Private && tab.TopHost.Length > 0) FaviconCache.Save(FaviconCache.Key(tab.TopHost), bytes);
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.StreamSource = stream;
+            bmp.StreamSource = new MemoryStream(bytes);
             bmp.EndInit();
             bmp.Freeze();
             tab.Favicon.Source = bmp;
@@ -173,6 +186,82 @@ public partial class MainWindow
         {
             if (!tab.Pinned) tab.Favicon.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private async Task DetectLanguageAsync(BrowserTab tab, CoreWebView2 cw)
+    {
+        try
+        {
+            if (Translator.IsTranslated(cw.Source) || cw.Source.Contains("gb.internal"))
+            {
+                tab.NeedsTranslate = false;
+                if (tab == _current) UpdateTranslateIcon();
+                return;
+            }
+            var raw = await cw.ExecuteScriptAsync("(document.documentElement.lang||'')");
+            var lang = (JsonSerializer.Deserialize<string>(raw) ?? "").Trim().ToLowerInvariant();
+            if (lang.Length >= 2) lang = lang[..2];
+            var need = lang.Length == 2 && lang != S.TranslateTo;
+            tab.NeedsTranslate = need;
+            if (tab == _current) UpdateTranslateIcon();
+            if (need && S.AutoTranslate)
+            {
+                var url = Translator.ToTranslated(cw.Source, S.TranslateTo);
+                if (url != null) cw.Navigate(url);
+            }
+        }
+        catch { }
+    }
+
+    // ---------- uprawnienia stron (kamera, mikrofon, powiadomienia – komunikatory) ----------
+
+    private static string? PermLabel(CoreWebView2PermissionKind kind) => kind switch
+    {
+        CoreWebView2PermissionKind.Microphone => "mikrofonu",
+        CoreWebView2PermissionKind.Camera => "kamery",
+        CoreWebView2PermissionKind.Geolocation => "lokalizacji",
+        CoreWebView2PermissionKind.Notifications => "powiadomień",
+        CoreWebView2PermissionKind.ClipboardRead => "odczytu schowka",
+        _ => null,
+    };
+
+    private void OnPermission(CoreWebView2PermissionRequestedEventArgs e)
+    {
+        if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var u)) return;
+        if (u.Host == "gb.internal") { e.State = CoreWebView2PermissionState.Allow; e.Handled = true; return; }
+        var label = PermLabel(e.PermissionKind);
+        if (label == null) return;
+
+        var host = SiteKey(u.Host);
+        var key = host + "|" + e.PermissionKind;
+        if (S.Permissions.TryGetValue(key, out var saved))
+        {
+            e.State = saved == "allow" ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+            e.Handled = true;
+            return;
+        }
+
+        var call = e.PermissionKind is CoreWebView2PermissionKind.Microphone or CoreWebView2PermissionKind.Camera or CoreWebView2PermissionKind.Notifications;
+        if (call && S.AutoAllowCalls && Sites.IsMessenger(u.Host))
+        {
+            e.State = CoreWebView2PermissionState.Allow;
+            e.Handled = true;
+            return;
+        }
+
+        var deferral = e.GetDeferral();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                var answer = AskPermission(host, label);
+                if (answer == "allow") { e.State = CoreWebView2PermissionState.Allow; S.Permissions[key] = "allow"; SaveSettings(); }
+                else if (answer == "deny") { e.State = CoreWebView2PermissionState.Deny; S.Permissions[key] = "deny"; SaveSettings(); }
+                else e.State = CoreWebView2PermissionState.Deny;
+                e.Handled = true;
+            }
+            finally { deferral.Complete(); }
+        }));
     }
 
     // ---------- skrypty wstrzykiwane (skróty, bloker) ----------
@@ -221,8 +310,38 @@ public partial class MainWindow
     private void ServeInternal(BrowserTab tab, Uri uri, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var path = uri.AbsolutePath.Trim('/').ToLowerInvariant();
+
+        if (path.StartsWith("fav/", StringComparison.Ordinal))
+        {
+            var host = path[4..];
+            if (host.EndsWith(".png")) host = host[..^4];
+            var data = FaviconCache.Read(host);
+            if (data == null)
+            {
+                _ = FaviconCache.EnsureAsync(host, () => Dispatcher.BeginInvoke(new Action(() => PushToInternal(new { t = "favs" }))));
+                e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", "");
+                return;
+            }
+            var type = FaviconCache.ContentType(data) ?? "image/png";
+            e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(data), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: max-age=600");
+            return;
+        }
+        if (path == "logo.png")
+        {
+            try
+            {
+                var res = Application.GetResourceStream(new Uri("pack://application:,,,/logo.png"));
+                using var ms = new MemoryStream();
+                res.Stream.CopyTo(ms);
+                e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(ms.ToArray()), 200, "OK", "Content-Type: image/png");
+            }
+            catch { e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", ""); }
+            return;
+        }
+
         string? html = path switch
         {
+            "welcome" => Pages.Welcome(S),
             "" or "newtab" => Pages.NewTab(S, _store, _blocker),
             "settings" => Pages.SettingsPage(S, _blocker, _env?.BrowserVersionString ?? ""),
             "bookmarks" => Pages.BookmarksPage(S, _store),
@@ -296,7 +415,8 @@ public partial class MainWindow
                 {
                     var url = ToUrl(r.GetProperty("url").GetString() ?? "");
                     var title = r.GetProperty("title").GetString() ?? url;
-                    if (_store.FindBookmark(url) == null) _store.Bookmarks.Add(new Bookmark { Title = title, Url = url });
+                    var folder = r.TryGetProperty("folder", out var fp) ? fp.GetString() ?? "" : "";
+                    if (_store.FindBookmark(url) == null) _store.Bookmarks.Add(new Bookmark { Title = title, Url = url, Folder = folder });
                     BookmarksChanged();
                     break;
                 }
@@ -308,6 +428,7 @@ public partial class MainWindow
                     {
                         b.Title = r.GetProperty("title").GetString() ?? b.Title;
                         b.Url = ToUrl(r.GetProperty("url").GetString() ?? b.Url);
+                        if (r.TryGetProperty("folder", out var ef)) b.Folder = ef.GetString() ?? "";
                         BookmarksChanged();
                     }
                     break;
@@ -322,6 +443,32 @@ public partial class MainWindow
                     UpdateStar();
                     break;
                 }
+                case "fld-add":
+                {
+                    var name = (r.GetProperty("name").GetString() ?? "").Trim();
+                    if (name.Length > 0 && !_store.Folders.Contains(name)) { _store.Folders.Add(name); BookmarksChanged(); }
+                    break;
+                }
+                case "fld-rename":
+                {
+                    var old = r.GetProperty("old").GetString() ?? "";
+                    var name = (r.GetProperty("name").GetString() ?? "").Trim();
+                    if (name.Length > 0 && name != old && !_store.Folders.Contains(name)) RenameFolder(old, name);
+                    break;
+                }
+                case "fld-del": DeleteFolder(r.GetProperty("name").GetString() ?? ""); break;
+                case "bm-move":
+                {
+                    var id = r.GetProperty("id").GetString();
+                    var b = _store.Bookmarks.FirstOrDefault(x => x.Id == id);
+                    if (b != null) { b.Folder = r.GetProperty("folder").GetString() ?? ""; BookmarksChanged(); }
+                    break;
+                }
+                case "welcome-done":
+                    S.WelcomeDone = true;
+                    SaveSettings();
+                    cw.Navigate(NewTabUrl);
+                    break;
                 case "bm-import": ImportBookmarks(); break;
                 case "bm-export": ExportBookmarks(); break;
                 case "hist-del": _store.RemoveHistory(r.GetProperty("url").GetString() ?? ""); _store.FlushIfDirty(); break;
@@ -352,12 +499,15 @@ public partial class MainWindow
             case "updateLists": _ = UpdateListsAsync(cw); break;
             case "clearData": _ = ClearDataAsync(cw); break;
             case "openDlFolder": OpenDownloadFolder(); break;
+            case "resetPerms": S.Permissions.Clear(); SaveSettings(); Post(cw, new { t = "toast", text = "Zapamiętane uprawnienia wyczyszczone" }); break;
             case "addExt": _ = AddExtensionAsync(cw); break;
             case "reset":
             {
                 var def = new Settings();
                 foreach (var p in typeof(Settings).GetProperties())
                     if (p.CanWrite) p.SetValue(S, p.GetValue(def));
+                S.WelcomeDone = true;
+                S.SettingsVersion = 2;
                 SaveSettings();
                 ApplyAll();
                 ReinstallScripts();
@@ -401,13 +551,34 @@ public partial class MainWindow
         {
             var html = File.ReadAllText(dlg.FileName);
             var added = 0;
-            foreach (Match m in Regex.Matches(html, "<A[^>]*?HREF=\"([^\"]+)\"[^>]*>(.*?)</A>", RegexOptions.IgnoreCase | RegexOptions.Singleline))
+            var stack = new Stack<string>();
+            var pending = "";
+            var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Pasek zakładek", "Bookmarks bar", "Bookmarks", "Zakładki", "Favorites bar", "Ulubione" };
+            foreach (Match m in Regex.Matches(html, @"<H3[^>]*>(.*?)</H3>|<DL[^>]*>|</DL>|<A[^>]*?HREF=""([^""]+)""[^>]*>(.*?)</A>", RegexOptions.IgnoreCase | RegexOptions.Singleline))
             {
-                var url = WebUtility.HtmlDecode(m.Groups[1].Value);
-                var title = WebUtility.HtmlDecode(Regex.Replace(m.Groups[2].Value, "<.*?>", "")).Trim();
-                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || _store.FindBookmark(url) != null) continue;
-                _store.Bookmarks.Add(new Bookmark { Title = string.IsNullOrWhiteSpace(title) ? url : title, Url = url });
-                added++;
+                var tag = m.Value;
+                if (tag.StartsWith("<H3", StringComparison.OrdinalIgnoreCase))
+                    pending = WebUtility.HtmlDecode(Regex.Replace(m.Groups[1].Value, "<.*?>", "")).Trim();
+                else if (tag.StartsWith("<DL", StringComparison.OrdinalIgnoreCase))
+                {
+                    stack.Push(pending.Length > 0 ? pending : (stack.Count > 0 ? stack.Peek() : ""));
+                    pending = "";
+                }
+                else if (tag.StartsWith("</DL", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (stack.Count > 0) stack.Pop();
+                }
+                else
+                {
+                    var url = WebUtility.HtmlDecode(m.Groups[2].Value);
+                    var title = WebUtility.HtmlDecode(Regex.Replace(m.Groups[3].Value, "<.*?>", "")).Trim();
+                    if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || _store.FindBookmark(url) != null) continue;
+                    var folder = stack.Count > 0 ? stack.Peek() : "";
+                    if (skip.Contains(folder)) folder = "";
+                    if (folder.Length > 0 && !_store.Folders.Contains(folder)) _store.Folders.Add(folder);
+                    _store.Bookmarks.Add(new Bookmark { Title = string.IsNullOrWhiteSpace(title) ? url : title, Url = url, Folder = folder });
+                    added++;
+                }
             }
             BookmarksChanged();
             MessageBox.Show("Zaimportowano zakładek: " + added, "Zakładki", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -422,8 +593,15 @@ public partial class MainWindow
         try
         {
             var sb = new StringBuilder("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Zakładki</TITLE>\n<H1>Zakładki</H1>\n<DL><p>\n");
-            foreach (var b in _store.Bookmarks)
-                sb.Append("    <DT><A HREF=\"").Append(WebUtility.HtmlEncode(b.Url)).Append("\">").Append(WebUtility.HtmlEncode(b.Title)).Append("</A>\n");
+            void Add(Bookmark b, string indent) =>
+                sb.Append(indent).Append("<DT><A HREF=\"").Append(WebUtility.HtmlEncode(b.Url)).Append("\">").Append(WebUtility.HtmlEncode(b.Title)).Append("</A>\n");
+            foreach (var f in _store.Folders)
+            {
+                sb.Append("    <DT><H3>").Append(WebUtility.HtmlEncode(f)).Append("</H3>\n    <DL><p>\n");
+                foreach (var b in _store.Bookmarks.Where(x => x.Folder == f)) Add(b, "        ");
+                sb.Append("    </DL><p>\n");
+            }
+            foreach (var b in _store.Bookmarks.Where(x => string.IsNullOrEmpty(x.Folder) || !_store.Folders.Contains(x.Folder))) Add(b, "    ");
             sb.Append("</DL><p>\n");
             File.WriteAllText(dlg.FileName, sb.ToString(), Encoding.UTF8);
         }

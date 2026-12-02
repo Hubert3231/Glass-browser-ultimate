@@ -44,10 +44,10 @@ const el=(tag,props,...kids)=>{const e=document.createElement(tag);for(const k i
             tiles = new[] { ("Spotify", "https://open.spotify.com"), ("YouTube", "https://www.youtube.com"), ("Messenger", "https://www.messenger.com"),
                             ("WhatsApp", "https://web.whatsapp.com"), ("Discord", "https://discord.com/app"), ("GitHub", "https://github.com") }
                     .Select(x => new { t = x.Item1, u = x.Item2 }).ToList();
-        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.Greeting, s.UserName, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked };
+        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked };
         const string css = """
 .nt{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px}
-#clock{font-size:76px;font-weight:300;letter-spacing:-1px;line-height:1}#greet{font-size:20px;opacity:.8;margin-top:-6px}
+#clock{font-size:76px;font-weight:300;letter-spacing:-1px;line-height:1}h1#title{margin:0;font-size:34px;font-weight:600;letter-spacing:.3px}h1#title span{opacity:.55;font-weight:400}.ic{position:relative;overflow:hidden}.fav{width:26px;height:26px;object-fit:contain}
 #f{width:min(640px,88vw)}#q{width:100%;height:52px;border-radius:26px;padding:0 24px;font-size:16px;backdrop-filter:blur(12px)}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(96px,120px));gap:14px;justify-content:center}
 .tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:16px 8px;border-radius:20px;background:var(--panel);border:1px solid var(--edge);font-size:12.5px;transition:transform .15s,background .15s;animation:fade .5s ease both;max-width:120px}
@@ -57,20 +57,24 @@ const el=(tag,props,...kids)=>{const e=document.createElement(tag);for(const k i
 .stat{font-size:12.5px;opacity:.65}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}#clock{font-size:54px}}
 """;
-        const string body = """<div class="nt"><div id="clock"></div><div id="greet"></div><form id="f"><input id="q" type="text" autocomplete="off" autofocus></form><div class="tiles" id="tiles"></div><div class="stat" id="stat"></div><div class="foot"><a href="https://gb.internal/bookmarks">Zakładki</a><a href="https://gb.internal/history">Historia</a><a href="https://gb.internal/settings">Ustawienia</a></div></div>""";
+        const string body = """<div class="nt"><h1 id="title">Glass Browser <span>Ultimate</span></h1><div id="clock"></div><form id="f"><input id="q" type="text" autocomplete="off" autofocus></form><div class="tiles" id="tiles"></div><div class="stat" id="stat"></div><div class="foot"><a href="https://gb.internal/bookmarks">Zakładki</a><a href="https://gb.internal/history">Historia</a><a href="https://gb.internal/settings">Ustawienia</a></div></div>""";
         const string script = """
 function tick(){const d=new Date();let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),sec=String(d.getSeconds()).padStart(2,'0'),suf='';
  if(D.Hour12){suf=h>=12?' PM':' AM';h=h%12||12;}else h=String(h).padStart(2,'0');
  clock.textContent=h+':'+m+(D.ClockSeconds?':'+sec:'')+suf;}
 if(D.ShowClock){tick();setInterval(tick,1000);}else clock.style.display='none';
-if(D.Greeting){const h=new Date().getHours();const g=h<5?'Dobrej nocy':h<12?'Dzień dobry':h<18?'Miłego popołudnia':'Dobry wieczór';greet.textContent=g+(D.UserName?', '+D.UserName:'')+'!';}else greet.style.display='none';
+if(!D.ShowTitle)title.style.display='none';
 if(!D.ShowSearch)f.style.display='none';
 q.placeholder='Szukaj w '+D.engine+' lub wpisz adres';
 f.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();if(!v)return;let u;
  if(/^https?:\/\//i.test(v))u=v;else if(/^[^\s]+\.[^\s]+$/.test(v))u='https://'+v;else u=D.tpl.replace('%s',encodeURIComponent(v));location.href=u;});
 const cols=['#4f8cff','#8a5cff','#e0479e','#1fa971','#f08a24','#e5484d','#14a3c7'];
-if(D.ShowTiles)D.tiles.forEach((t,i)=>{let host=t.u;try{host=new URL(t.u).hostname.replace(/^www\./,'');}catch(e){}
- const a=el('a',{class:'tile',href:t.u,style:'animation-delay:'+(i*40)+'ms'},el('div',{class:'ic',style:'background:'+cols[(host.charCodeAt(0)+host.length)%cols.length]},(t.t||host).charAt(0).toUpperCase()),el('span',{},t.t||host));tiles.append(a);});
+function drawTiles(){tiles.replaceChildren();if(!D.ShowTiles)return;D.tiles.forEach((t,i)=>{let host=t.u;try{host=new URL(t.u).hostname.replace(/^www\./,'');}catch(e){}
+ const ic=el('div',{class:'ic',style:'background:'+cols[(host.charCodeAt(0)+host.length)%cols.length]},(t.t||host).charAt(0).toUpperCase());
+ const img=new Image();img.className='fav';img.onload=()=>{ic.style.background='rgba(255,255,255,.92)';ic.textContent='';ic.append(img);};img.src='https://gb.internal/fav/'+host+'.png?'+Date.now();
+ tiles.append(el('a',{class:'tile',href:t.u,style:'animation-delay:'+(i*40)+'ms'},ic,el('span',{},t.t||host)));});}
+drawTiles();
+window.onMsg=m=>{if(m.t==='favs')drawTiles();};
 if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleString('pl-PL')+' reklam i trackerów';
 """;
         return Render("Nowa karta", s, css, body, script, data);
@@ -82,9 +86,15 @@ if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleStrin
         var data = new
         {
             s,
+            langs = Settings.Langs.Select(l => new[] { l.Key, l.Value }),
             themes = Themes.All.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
             engines = Engines.All.Select(e => new { id = e.Id, name = e.Name }),
-            packs = Icons.Packs.Select(p => new { id = p.Id, name = p.Name, sample = new[] { "back", "forward", "reload", "home", "starOn", "download" }.Select(k => Icons.Glyph(p.Id, k)), font = p.Font }),
+            packs = Icons.Packs.Select(p => new
+            {
+                id = p.Id, name = p.Name, font = p.Font,
+                sample = new[] { "back", "forward", "reload", "home", "star", "download" }.Select(k => Icons.Glyph(p.Id == "brave" ? "fluent" : p.Id, k)),
+                paths = p.Id == "brave" ? new[] { "back", "forward", "reload", "home", "star", "download" }.Select(k => Icons.PathOf(k)).ToArray() : null,
+            }),
             summary = b.Summary,
             ver = "1.0",
             engine = engineVersion,
@@ -112,7 +122,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#szukaj">Wyszukiwanie</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -129,7 +139,8 @@ function pick(containerSel,node){document.querySelectorAll(containerSel).forEach
 function themeCards(){return el('div',{class:'cards'},D.themes.map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
 function tabCards(){const st=[['round','Okrągłe','Zaokrąglone, miękkie','16px'],['semi','Półkwadratowe','Lekko zaokrąglone rogi','5px'],['classic','Klasyczne','Jak w przeglądarkach desktop','9px 9px 0 0']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[3]}))),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;}));}
-function iconCards(){return el('div',{class:'cards'},D.packs.map(p=>{const c=el('div',{class:'card ip'+(S.IconPack===p.id?' sel':'')},el('div',{class:'gl',style:'font-family:'+p.font},p.sample.map(g=>el('span',{},g))),el('div',{class:'cn'},p.name));c.onclick=()=>{set('IconPack',p.id);pick('.ip',c);};return c;}));}
+function svgIcon(d){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','20');s.setAttribute('height','20');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);s.append(p);return s;}
+function iconCards(){return el('div',{class:'cards'},D.packs.map(p=>{const c=el('div',{class:'card ip'+(S.IconPack===p.id?' sel':'')},el('div',{class:'gl',style:'font-family:'+p.font},p.paths?p.paths.map(svgIcon):p.sample.map(g=>el('span',{},g))),el('div',{class:'cn'},p.name));c.onclick=()=>{set('IconPack',p.id);pick('.ip',c);};return c;}));}
 function accents(){const cs=['#4F8CFF','#8A5CFF','#E0479E','#1FA971','#F08A24','#E5484D','#14A3C7','#C0A060'];const w=el('div',{class:'swatches'});
  cs.forEach(c=>{const a=el('div',{class:'sa'+(S.Accent.toLowerCase()===c.toLowerCase()?' sel':''),style:'background:'+c});a.onclick=()=>{set('Accent',c);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');custom.value=c;};w.append(a);});
  const custom=el('input',{type:'color'});custom.value=S.Accent;custom.onchange=()=>{set('Accent',custom.value);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));};w.append(custom);return w;}
@@ -154,12 +165,19 @@ main.append(
  sec('szukaj','Wyszukiwanie','Wyszukiwarka używana w pasku adresu i na stronie startowej.',
   row('Domyślna wyszukiwarka','',select('Search',D.engines.map(e=>[e.id,e.name]))),
   row('Adres własnej wyszukiwarki','Użyj %s w miejscu zapytania.',text('CustomSearch','https://example.com/?q=%s','280px'))),
+ sec('tlumacz','Tłumacz i komunikatory','Tłumaczenie stron, czytnik PDF i rozmowy przez komunikatory.',
+  row('Język tłumaczenia','Na ten język tłumaczone są strony (przycisk w pasku adresu, Ctrl+Shift+L).',select('TranslateTo',D.langs)),
+  row('Tłumacz automatycznie','Gdy język strony jest inny niż docelowy.',toggle('AutoTranslate')),
+  row('Komunikatory: zezwalaj na kamerę, mikrofon i powiadomienia','Messenger, WhatsApp, Discord, Teams, Meet, Zoom i inne – bez pytania.',toggle('AutoAllowCalls')),
+  row('Nie usypiaj kart komunikatorów','Żeby nie tracić wiadomości i połączeń w tle.',toggle('NoSleepMessengers')),
+  row('Zapamiętane uprawnienia stron','Zapisane odpowiedzi „Zezwól” i „Zablokuj”.',btn('Wyczyść',()=>post({t:'act',a:'resetPerms'}))),
+  el('p',{class:'note'},'Pliki PDF otwierają się we wbudowanym czytniku (drukowanie, zapis, powiększanie). Plik z dysku otworzysz skrótem Ctrl+O.')),
  sec('start','Strona startowa','Co widać po otwarciu nowej karty.',
   row('Przy uruchomieniu','',select('Startup',[['newtab','Nowa karta'],['restore','Przywróć poprzednie karty'],['home','Strona domowa']])),
   row('Strona domowa','',text('HomePage','https://','280px')),
   row('Pasek zakładek','',toggle('ShowBookmarksBar')),
   row('Zegar','',toggle('ShowClock')),row('Zegar 12-godzinny','',toggle('Hour12')),row('Sekundy w zegarze','',toggle('ClockSeconds')),
-  row('Powitanie','',toggle('Greeting')),row('Twoje imię','Do powitania.',text('UserName','Imię','180px')),
+  row('Nazwa przeglądarki na stronie startowej','Napis „Glass Browser Ultimate” nad zegarem.',toggle('ShowTitle')),
   row('Pole wyszukiwania','',toggle('ShowSearch')),row('Kafelki z ulubionymi stronami','',toggle('ShowTiles')),
   row('Tło strony startowej','',select('Wallpaper',wall))),
  sec('bloker','Bloker i prywatność','Blokuje reklamy i trackery na poziomie sieci, z listami filtrów.',
@@ -196,30 +214,44 @@ post({t:'ext-list'});
     // ================= ZAKŁADKI =================
     public static string BookmarksPage(Settings s, Store st)
     {
-        var data = new { items = st.Bookmarks.Select(b => new { b.Id, b.Title, b.Url }) };
+        var data = new { items = st.Bookmarks.Select(b => new { b.Id, b.Title, b.Url, b.Folder }), folders = st.Folders };
         const string css = """
-.wrap{max-width:860px;margin:0 auto;padding:34px 22px 80px}h1{margin:0 0 6px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.bar input[type=text]{flex:1;min-width:160px}
-.it{display:flex;align-items:center;gap:12px;padding:11px 14px;margin-bottom:8px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);animation:fade .35s ease both;transition:transform .15s}.it:hover{transform:translateX(3px)}
-.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--accent);flex:none}.tx{flex:1;min-width:0}.tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx small{opacity:.6;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tx input{width:100%;margin-bottom:4px}.empty{opacity:.6;padding:30px;text-align:center}
+.wrap{max-width:900px;margin:0 auto;padding:34px 22px 80px}h1{margin:0 0 6px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:center}.bar input[type=text]{flex:1;min-width:150px}.bar.panel{padding:12px}
+.fh{display:flex;align-items:center;gap:10px;margin:24px 0 8px;font-weight:600;font-size:15px}.fh .sp{flex:1}.fh input{max-width:260px}
+.it{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:7px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);animation:fade .35s ease both;transition:transform .15s}.it:hover{transform:translateX(3px)}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--accent);flex:none;overflow:hidden}.ic img{width:22px;height:22px;object-fit:contain}
+.tx{flex:1;min-width:0}.tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx small{opacity:.6;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx input{width:100%;margin-bottom:4px}.empty{opacity:.6;padding:16px;text-align:center}.it select{max-width:150px;padding:6px 8px}
 """;
-        const string body = """<div class="wrap"><h1>Zakładki</h1><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj (HTML)</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel" style="padding:12px"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><button class="b pri" id="add">Dodaj zakładkę</button></div><div id="list"></div></div>""";
+        const string body = """<div class="wrap"><h1>Zakładki</h1><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj (HTML)</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><select id="nf"></select><button class="b pri" id="add">Dodaj zakładkę</button></div><div class="bar panel"><input type="text" id="fn" placeholder="Nazwa nowego folderu"><button class="b pri" id="fadd">Utwórz folder</button></div><div id="list"></div></div>""";
         const string script = """
-let items=D.items.slice();
-function draw(){const f=s.value.toLowerCase();list.replaceChildren();const sh=items.filter(x=>(x.Title+' '+x.Url).toLowerCase().includes(f));
- if(!sh.length){list.append(el('div',{class:'empty'},'Brak zakładek.'));return;}
- sh.forEach((x,i)=>{const row=el('div',{class:'it',style:'animation-delay:'+Math.min(i,12)*25+'ms'});
-  const view=()=>{row.replaceChildren(el('div',{class:'ic'},(x.Title||x.Url).charAt(0).toUpperCase()),el('div',{class:'tx'},el('b',{},x.Title||x.Url),el('small',{},x.Url)),
-   el('a',{class:'b',href:x.Url},'Otwórz'),el('button',{class:'b',onclick:edit},'Zmień nazwę'),el('button',{class:'b dng',onclick:()=>{post({t:'bm-del',id:x.Id});items=items.filter(y=>y.Id!==x.Id);draw();}},'Usuń'));};
-  const edit=()=>{const a=el('input',{type:'text'}),u=el('input',{type:'text'});a.value=x.Title;u.value=x.Url;
-   const save=()=>{x.Title=a.value.trim()||x.Title;x.Url=u.value.trim()||x.Url;post({t:'bm-edit',id:x.Id,title:x.Title,url:x.Url});view();};
-   a.onkeydown=u.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')view();};
-   row.replaceChildren(el('div',{class:'ic'},'✎'),el('div',{class:'tx'},a,u),el('button',{class:'b pri',onclick:save},'Zapisz'),el('button',{class:'b',onclick:view},'Anuluj'));a.focus();a.select();};
-  view();list.append(row);});}
+let items=D.items.slice(),folders=D.folders.slice();
+const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}};
+function ico(x){const d=el('div',{class:'ic'},(x.Title||x.Url).charAt(0).toUpperCase());const h=hostOf(x.Url);if(h){const img=new Image();img.onload=()=>{d.style.background='rgba(255,255,255,.92)';d.textContent='';d.append(img);};img.src='https://gb.internal/fav/'+h+'.png?'+Date.now();}return d;}
+function fsel(cur,fn){const sel=el('select');sel.append(el('option',{value:''},'Pasek zakładek'));folders.forEach(f=>{const o=el('option',{value:f},f);if(f===cur)o.selected=true;sel.append(o);});sel.onchange=()=>fn(sel.value);return sel;}
+function fillNf(){nf.replaceChildren();nf.append(el('option',{value:''},'Pasek zakładek'));folders.forEach(f=>nf.append(el('option',{value:f},f)));}
+function rowOf(x,i){const row=el('div',{class:'it',style:'animation-delay:'+Math.min(i,10)*25+'ms'});
+ const view=()=>{row.replaceChildren(ico(x),el('div',{class:'tx'},el('b',{},x.Title||x.Url),el('small',{},x.Url)),fsel(x.Folder||'',v=>{x.Folder=v;post({t:'bm-move',id:x.Id,folder:v});draw();}),
+  el('a',{class:'b',href:x.Url},'Otwórz'),el('button',{class:'b',onclick:edit},'Zmień nazwę'),el('button',{class:'b dng',onclick:()=>{post({t:'bm-del',id:x.Id});items=items.filter(y=>y.Id!==x.Id);draw();}},'Usuń'));};
+ const edit=()=>{const a=el('input',{type:'text'}),u=el('input',{type:'text'});a.value=x.Title;u.value=x.Url;
+  const save=()=>{x.Title=a.value.trim()||x.Title;x.Url=u.value.trim()||x.Url;post({t:'bm-edit',id:x.Id,title:x.Title,url:x.Url,folder:x.Folder||''});view();};
+  a.onkeydown=u.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')view();};
+  row.replaceChildren(el('div',{class:'ic'},'✎'),el('div',{class:'tx'},a,u),el('button',{class:'b pri',onclick:save},'Zapisz'),el('button',{class:'b',onclick:view},'Anuluj'));a.focus();a.select();};
+ view();return row;}
+function draw(){const f=s.value.toLowerCase();list.replaceChildren();fillNf();
+ const match=x=>(x.Title+' '+x.Url).toLowerCase().includes(f);let n=0;
+ const sect=(name,head)=>{const its=items.filter(x=>(x.Folder||'')===name&&match(x));if(f&&!its.length)return;list.append(head);if(!its.length)list.append(el('div',{class:'empty'},'Pusto.'));its.forEach((x,i)=>list.append(rowOf(x,n++)));};
+ sect('',el('div',{class:'fh'},'Pasek zakładek'));
+ folders.forEach(name=>{const head=el('div',{class:'fh'},'📁 '+name,el('span',{class:'sp'}),
+  el('button',{class:'b',onclick:()=>{const inp=el('input',{type:'text'});inp.value=name;const ok=()=>{const v=inp.value.trim();if(v&&v!==name&&!folders.includes(v)){post({t:'fld-rename',old:name,name:v});folders=folders.map(z=>z===name?v:z);items.forEach(z=>{if(z.Folder===name)z.Folder=v;});}draw();};inp.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')draw();};head.replaceChildren(inp,el('button',{class:'b pri',onclick:ok},'Zapisz'));inp.focus();inp.select();}},'Zmień nazwę'),
+  el('button',{class:'b dng',onclick:()=>{if(confirm('Usunąć folder „'+name+'”? Zakładki zostaną na pasku.')){post({t:'fld-del',name:name});folders=folders.filter(z=>z!==name);items.forEach(z=>{if(z.Folder===name)z.Folder='';});draw();}}},'Usuń folder'));
+  sect(name,head);});
+ if(!list.children.length)list.append(el('div',{class:'empty'},'Brak zakładek.'));}
 s.oninput=draw;draw();
-add.onclick=()=>{const t=nt.value.trim(),u=nu.value.trim();if(!u)return;post({t:'bm-add',title:t||u,url:u});nt.value='';nu.value='';};
+add.onclick=()=>{const t=nt.value.trim(),u=nu.value.trim();if(!u)return;post({t:'bm-add',title:t||u,url:u,folder:nf.value});nt.value='';nu.value='';};
+fadd.onclick=()=>{const v=fn.value.trim();if(!v||folders.includes(v))return;post({t:'fld-add',name:v});folders.push(v);fn.value='';draw();};
 imp.onclick=()=>post({t:'bm-import'});exp.onclick=()=>post({t:'bm-export'});
-window.onMsg=m=>{if(m.t==='bms'){items=m.items;draw();}};
+window.onMsg=m=>{if(m.t==='bms'){items=m.items;folders=m.folders||folders;draw();}if(m.t==='favs')draw();};
 """;
         return Render("Zakładki", s, css, body, script, data);
     }
@@ -245,5 +277,64 @@ s.oninput=draw;draw();
 clr.onclick=()=>{if(confirm('Wyczyścić całą historię?')){post({t:'hist-clear'});items=[];draw();}};
 """;
         return Render("Historia", s, css, body, script, data);
+    }
+
+    // ================= POWITANIE (pierwsze uruchomienie) =================
+    public static string Welcome(Settings s)
+    {
+        var data = new
+        {
+            s,
+            themes = Themes.All.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
+            engines = Engines.All.Where(e => e.Id != "custom").Select(e => new { id = e.Id, name = e.Name }),
+        };
+        const string css = """
+.wz{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.wiz{width:min(760px,96vw);padding:34px 36px 26px;animation:fade .6s ease both}
+.step{animation:fade .45s ease both;min-height:330px}.step h2{margin:6px 0 6px;font-size:26px}.step p{opacity:.75;margin:0 0 18px;line-height:1.55}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:10px}.hero img{width:104px;height:104px;margin-bottom:12px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35));animation:pop .8s ease both}
+@keyframes pop{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.chip{padding:6px 14px;border-radius:999px;background:var(--field);border:1px solid var(--edge);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.card{border-radius:16px;padding:8px;border:2px solid transparent;background:var(--panel);cursor:pointer;transition:transform .15s,border-color .15s}.card:hover{transform:translateY(-2px)}.card.sel{border-color:var(--accent)}
+.prev{height:62px;border-radius:10px;margin-bottom:7px;position:relative;overflow:hidden}.prev i{position:absolute;left:8px;right:8px;top:8px;height:13px;border-radius:7px;background:rgba(255,255,255,.35)}
+.prev u{position:absolute;left:8px;right:8px;bottom:8px;top:27px;border-radius:8px;background:rgba(255,255,255,.18)}
+.cn{font-size:13px;font-weight:600}.cs{font-size:11px;opacity:.65}
+.tabprev{display:flex;gap:4px;align-items:flex-end;height:50px;margin-bottom:6px}.tabprev i{flex:1;height:24px;background:var(--hover);opacity:.8}.tabprev i:first-child{background:var(--accent);opacity:.9}
+.row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid var(--edge)}.row .d{font-size:12px;opacity:.62;margin-top:2px}
+.sw{position:relative;display:inline-block;width:46px;height:26px}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;background:var(--field);border:1px solid var(--edge);border-radius:999px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:2px;background:#fff;border-radius:50%;transition:.2s}.sw input:checked+span{background:var(--accent);border-color:transparent}.sw input:checked+span:before{transform:translateX(19px)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px}.dots{display:flex;gap:7px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--edge);transition:.25s}.dots i.on{background:var(--accent);width:22px;border-radius:6px}
+.skip{opacity:.6;cursor:pointer;font-size:13px;background:none;border:none}
+""";
+        const string body = """<div class="wz"><div class="panel wiz"><div id="step"></div><div class="nav"><button class="skip" id="skip">Pomiń</button><div class="dots" id="dots"></div><div style="display:flex;gap:8px"><button class="b" id="back">Wstecz</button><button class="b pri" id="next">Dalej</button></div></div></div></div>""";
+        const string script = """
+const S=D.s;let cur=0;
+function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
+function pick(sel,node){document.querySelectorAll(sel).forEach(x=>x.classList.remove('sel'));node.classList.add('sel');}
+function toggle(k){const i=el('input',{type:'checkbox'});i.checked=!!S[k];i.onchange=()=>set(k,i.checked);return el('label',{class:'sw'},i,el('span'));}
+function row(l,d,c){return el('div',{class:'row'},el('div',{},el('div',{},l),d?el('div',{class:'d'},d):null),c);}
+const steps=[
+ ()=>el('div',{class:'step hero'},el('img',{src:'https://gb.internal/logo.png'}),el('h2',{},'Witaj w Glass Browser Ultimate'),el('p',{},'Szybka, szklana przeglądarka z blokerem reklam, grupami kart i tłumaczem stron. Ustawimy kilka rzeczy w minutę.'),
+  el('div',{class:'chips'},['Bloker reklam','Grupy kart','Tłumacz stron','Czytnik PDF','Komunikatory','Zakładki z folderami'].map(x=>el('span',{class:'chip'},x)))),
+ ()=>el('div',{class:'step'},el('h2',{},'Wybierz motyw'),el('p',{},'Zawsze możesz go zmienić w ustawieniach.'),el('div',{class:'cards'},D.themes.map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}))),
+ ()=>{const sel=el('select');D.engines.forEach(e=>{const o=el('option',{value:e.id},e.name);if(S.Search===e.id)o.selected=true;sel.append(o);});sel.onchange=()=>set('Search',sel.value);
+  const st=[['round','Okrągłe','16px'],['semi','Półkwadratowe','5px'],['classic','Klasyczne','9px 9px 0 0']];
+  return el('div',{class:'step'},el('h2',{},'Wyszukiwarka i karty'),el('p',{},'Wybierz wyszukiwarkę i kształt kart.'),row('Wyszukiwarka',null,sel),
+   el('div',{class:'cards',style:'margin-top:16px'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[2]}))),el('div',{class:'cn'},x[1]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;})));},
+ ()=>el('div',{class:'step'},el('h2',{},'Prywatność'),el('p',{},'Bloker działa na poziomie sieci i nie wysyła danych na zewnątrz.'),
+  row('Blokuj reklamy',null,toggle('BlockAds')),row('Blokuj trackery',null,toggle('BlockTrackers')),row('Reklamy YouTube','Pomijanie reklam w odtwarzaczu.',toggle('YoutubeAds')),row('Usuwaj parametry śledzące z adresów','utm_*, fbclid, gclid…',toggle('StripParams')),
+  row('Komunikatory bez pytania o zgodę','Kamera, mikrofon i powiadomienia dla Messengera, WhatsAppa, Discorda, Teams, Meet…',toggle('AutoAllowCalls'))),
+ ()=>el('div',{class:'step hero'},el('img',{src:'https://gb.internal/logo.png'}),el('h2',{},'Wszystko gotowe!'),el('p',{},'Miłego przeglądania. Ustawienia znajdziesz w menu ⋯ → Ustawienia (Ctrl+,).'))
+];
+function show(){const box=document.getElementById('step');box.replaceChildren(steps[cur]());
+ dots.replaceChildren(...steps.map((_,i)=>el('i',{class:i===cur?'on':''})));
+ back.style.visibility=cur===0?'hidden':'visible';next.textContent=cur===steps.length-1?'Zaczynamy':(cur===0?'Rozpocznij':'Dalej');}
+const done=()=>post({t:'welcome-done'});
+next.onclick=()=>{if(cur===steps.length-1)done();else{cur++;show();}};
+back.onclick=()=>{if(cur>0){cur--;show();}};
+skip.onclick=done;show();
+""";
+        return Render("Witaj", s, css, body, script, data);
     }
 }

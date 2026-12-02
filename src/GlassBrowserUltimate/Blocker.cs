@@ -56,7 +56,11 @@ internal sealed class Blocker
         "/pixel.gif?", "/track.gif", "/beacon.js", "/collect?v=1",
     };
 
-    private static readonly string[] BypassDomains = { "spotify.com", "scdn.co", "spotifycdn.com", "gb.internal" };
+    private static readonly string[] BypassDomains =
+    {
+        "spotify.com", "scdn.co", "spotifycdn.com", "gb.internal", "messenger.com", "whatsapp.com", "whatsapp.net", "discord.com",
+        "discordapp.com", "teams.microsoft.com", "teams.live.com", "zoom.us", "slack.com", "telegram.org", "skype.com", "webex.com",
+    };
 
     private static readonly HashSet<string> AllowedOpts = new()
         { "third-party", "3p", "script", "image", "stylesheet", "xmlhttprequest", "xhr", "subdocument", "media", "font", "ping", "websocket", "other", "important" };

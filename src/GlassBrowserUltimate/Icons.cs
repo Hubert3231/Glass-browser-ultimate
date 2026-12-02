@@ -1,4 +1,7 @@
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace GlassBrowserUltimate;
 
@@ -6,6 +9,7 @@ internal static class Icons
 {
     public static readonly (string Id, string Name, string Font)[] Packs =
     {
+        ("brave", "Brave (liniowe)", "Segoe Fluent Icons, Segoe MDL2 Assets"),
         ("fluent", "Fluent (Windows 11)", "Segoe Fluent Icons, Segoe MDL2 Assets"),
         ("emoji", "Kolorowe", "Segoe UI Emoji"),
         ("minimal", "Minimalne", "Segoe UI Symbol"),
@@ -33,4 +37,56 @@ internal static class Icons
 
     public static FontFamily Font(string pack) =>
         new((Packs.FirstOrDefault(p => p.Id == pack).Font) ?? Packs[0].Font);
+
+    // ---------- ikony wektorowe (siatka 24x24, cienka linia, zaokrąglone końce) ----------
+
+    private static readonly Dictionary<string, string> PathData = new()
+    {
+        ["back"] = "M19,12 H5 M12,19 L5,12 L12,5",
+        ["forward"] = "M5,12 H19 M12,5 L19,12 L12,19",
+        ["reload"] = "M20,12 A8,8 0 1 1 17.66,6.34 M20.5,3.5 V8.5 H15.5",
+        ["stop"] = "M18,6 L6,18 M6,6 L18,18",
+        ["close"] = "M18,6 L6,18 M6,6 L18,18",
+        ["closeWin"] = "M18,6 L6,18 M6,6 L18,18",
+        ["home"] = "M3,10 L12,3 L21,10 V20 A1,1 0 0 1 20,21 H4 A1,1 0 0 1 3,20 Z M9,21 V13 H15 V21",
+        ["newtab"] = "M12,5 V19 M5,12 H19",
+        ["menu"] = "M4,6 H20 M4,12 H20 M4,18 H20",
+        ["star"] = "M6,3 H18 A1,1 0 0 1 19,4 V21 L12,16.5 L5,21 V4 A1,1 0 0 1 6,3 Z",
+        ["shield"] = "M12,3 L20,6 V12 C20,16.5 16.5,19.8 12,21 C7.5,19.8 4,16.5 4,12 V6 Z",
+        ["download"] = "M12,3 V15 M7,10 L12,15 L17,10 M4,17 V19 A2,2 0 0 0 6,21 H18 A2,2 0 0 0 20,19 V17",
+        ["min"] = "M5,12 H19",
+        ["max"] = "M5,5 H19 V19 H5 Z",
+        ["restore"] = "M8,8 V5 H19 V16 H16 M5,8 H16 V19 H5 Z",
+        ["find"] = "M10.5,3 A7.5,7.5 0 1 1 10.5,18 A7.5,7.5 0 1 1 10.5,3 Z M21,21 L16,16",
+        ["translate"] = "M4,5 H13 M9,3 V5 M11,5 C11,9 8,12 4,14 M6,8 C7,10 9,12 12,13.5 M13,21 L17,11 L21,21 M14.5,18 H19.5",
+        ["folder"] = "M3,6 A1,1 0 0 1 4,5 H9 L11,7 H20 A1,1 0 0 1 21,8 V18 A1,1 0 0 1 20,19 H4 A1,1 0 0 1 3,18 Z",
+        ["globe"] = "M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M3,12 H21 M12,3 C15,6 15,18 12,21 C9,18 9,6 12,3",
+    };
+
+    public static string PathOf(string key) => PathData.TryGetValue(key, out var d) ? d : PathData["globe"];
+
+    public static FrameworkElement Vector(string key, double size = 18, bool accent = false)
+    {
+        var filled = key == "starOn";
+        if (key == "starOn") key = "star";
+        if (!PathData.TryGetValue(key, out var d)) d = PathData["globe"];
+        var path = new System.Windows.Shapes.Path
+        {
+            Data = Geometry.Parse(d), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+        };
+        path.SetResourceReference(Shape.StrokeProperty, filled || accent ? "AccentBrush" : "FgBrush");
+        if (filled) path.SetResourceReference(Shape.FillProperty, "AccentBrush");
+        var canvas = new Canvas { Width = 24, Height = 24 };
+        canvas.Children.Add(path);
+        return new Viewbox { Width = size, Height = size, Child = canvas };
+    }
+
+    /// <summary>Ustawia ikonę przycisku w wybranym zestawie (wektorowym albo czcionkowym).</summary>
+    public static void Apply(Button b, string pack, string key, double size = 18, bool accent = false)
+    {
+        if (pack == "brave") { b.Content = Vector(key, size, accent); return; }
+        b.FontFamily = Font(pack);
+        b.Content = Glyph(pack, key);
+    }
 }

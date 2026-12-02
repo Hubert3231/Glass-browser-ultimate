@@ -8,6 +8,8 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
+using System.Windows.Threading;
 using System.Windows.Shell;
 using Microsoft.Web.WebView2.Core;
 
@@ -15,8 +17,8 @@ namespace GlassBrowserUltimate;
 
 public partial class MainWindow
 {
-    private static readonly string[] GroupColors = { "#4F8CFF", "#E5484D", "#F08A24", "#1FA971", "#8A5CFF", "#E0479E", "#14A3C7" };
-    private static readonly string[] GroupColorNames = { "Niebieski", "Czerwony", "Pomarańczowy", "Zielony", "Fioletowy", "Różowy", "Turkusowy" };
+    private static readonly string[] GroupColors = { "#80868B", "#4F8CFF", "#E5484D", "#F5C518", "#1FA971", "#E0479E", "#8A5CFF", "#14A3C7", "#F08A24" };
+    private static readonly string[] GroupColorNames = { "Szary", "Niebieski", "Czerwony", "Żółty", "Zielony", "Różowy", "Fioletowy", "Turkusowy", "Pomarańczowy" };
 
     // ---------- motyw, ikony, układ ----------
 
@@ -72,23 +74,20 @@ public partial class MainWindow
         else Background = (Brush)Application.Current.Resources["WindowBrush"];
     }
 
-    private void SetIcon(Button b, string key)
-    {
-        b.FontFamily = Icons.Font(S.IconPack);
-        b.Content = Icons.Glyph(S.IconPack, key);
-    }
-
     private void ApplyIcons()
     {
-        SetIcon(BackBtn, "back"); SetIcon(FwdBtn, "forward"); SetIcon(ReloadBtn, "reload"); SetIcon(HomeBtn, "home");
-        SetIcon(NewTabBtn, "newtab"); SetIcon(MenuBtn, "menu"); SetIcon(DownloadBtn, "download"); SetIcon(ShieldBtn, "shield");
-        SetIcon(MinBtn, "min"); SetIcon(CloseBtn, "closeWin"); SetIcon(FindClose, "close"); SetIcon(StarBtn, "star"); SetIcon(MaxBtn, "max");
+        var p = S.IconPack;
+        Icons.Apply(BackBtn, p, "back"); Icons.Apply(FwdBtn, p, "forward"); Icons.Apply(HomeBtn, p, "home");
+        Icons.Apply(NewTabBtn, p, "newtab", 17); Icons.Apply(MenuBtn, p, "menu"); Icons.Apply(DownloadBtn, p, "download");
+        Icons.Apply(ShieldBtn, p, "shield", 17); Icons.Apply(MinBtn, p, "min", 12); Icons.Apply(CloseBtn, p, "closeWin", 12);
+        Icons.Apply(FindClose, p, "close", 14);
         UpdateReloadIcon();
         UpdateMaxIcon();
         UpdateStar();
+        UpdateTranslateIcon();
     }
 
-    private void UpdateMaxIcon() => MaxBtn.Content = Icons.Glyph(S.IconPack, WindowState == WindowState.Maximized ? "restore" : "max");
+    private void UpdateMaxIcon() => Icons.Apply(MaxBtn, S.IconPack, WindowState == WindowState.Maximized ? "restore" : "max", 12);
 
     private void OnStateChanged(object? sender, EventArgs e)
     {
@@ -158,15 +157,15 @@ public partial class MainWindow
 
     private static void AddSep(ContextMenu m) => m.Items.Add(new Separator());
 
-    // ---------- grupy kart ----------
+    // ---------- grupy kart (jak w Brave) ----------
 
     private TabGroup MakeGroup(string name, string color, bool collapsed)
     {
         var g = new TabGroup { Name = name, Color = color, Collapsed = collapsed };
-        g.ChipText = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        g.ChipText = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         g.Chip = new Border
         {
-            Tag = g, Height = 26, CornerRadius = new CornerRadius(13), Padding = new Thickness(11, 0, 11, 0), Margin = new Thickness(4, 0, 4, 0),
+            Tag = g, Height = 24, MinWidth = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(4, 0, 4, 0),
             VerticalAlignment = VerticalAlignment.Center, Child = g.ChipText, Cursor = Cursors.Hand,
         };
         WindowChrome.SetIsHitTestVisibleInChrome(g.Chip, true);
@@ -184,9 +183,12 @@ public partial class MainWindow
 
     private static void StyleChip(TabGroup g)
     {
-        g.ChipText.Text = (g.Collapsed ? "▸ " : "") + g.Name;
+        var named = !string.IsNullOrWhiteSpace(g.Name);
+        g.ChipText.Text = (g.Collapsed ? "▸ " : "") + (named ? g.Name : (g.Collapsed ? "" : ""));
+        g.Chip.Padding = named ? new Thickness(10, 0, 10, 0) : new Thickness(0);
         g.Chip.Background = new SolidColorBrush(Themes.Parse(g.Color));
-        g.Chip.Opacity = g.Collapsed ? 0.75 : 1;
+        g.Chip.Opacity = g.Collapsed ? 0.72 : 1;
+        g.Chip.ToolTip = named ? g.Name : "Grupa kart";
     }
 
     private void SetTabGroup(BrowserTab tab, TabGroup? g, bool rebuild)
@@ -202,6 +204,22 @@ public partial class MainWindow
         if (rebuild) { RebuildStrip(); UpdateTabWidths(true); }
     }
 
+    private void CreateGroupFor(BrowserTab tab)
+    {
+        var g = MakeGroup("", GroupColors[(_groups.Count + 1) % GroupColors.Length], false);
+        _groups.Add(g);
+        SetTabGroup(tab, g, true);
+        Dispatcher.BeginInvoke(new Action(() => ShowGroupEditor(g)), DispatcherPriority.Loaded);
+    }
+
+    private async Task NewTabInGroupAsync(TabGroup g)
+    {
+        var t = await CreateTabAsync(false);
+        if (t?.View.CoreWebView2 == null) return;
+        t.View.CoreWebView2.Navigate(NewTabUrl);
+        SetTabGroup(t, g, true);
+    }
+
     private void TogglePin(BrowserTab tab)
     {
         tab.SetPinned(!tab.Pinned);
@@ -212,6 +230,49 @@ public partial class MainWindow
         UpdateTabWidths(true);
     }
 
+    private Border PopupCard(UIElement content) => new()
+    {
+        Child = content, Margin = new Thickness(12), Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
+        BorderThickness = new Thickness(1),
+        Background = (Brush)Application.Current.Resources["PanelBrush"],
+        BorderBrush = (Brush)Application.Current.Resources["FieldBorderBrush"],
+        Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.35, ShadowDepth = 2 },
+    };
+
+    private void ShowGroupEditor(TabGroup g)
+    {
+        var popup = new Popup { PlacementTarget = g.Chip, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
+        var title = new TextBlock { Text = "Grupa kart", FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 0, 0, 10) };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        var name = new TextBox { Text = g.Name, Width = 230, Padding = new Thickness(8, 6, 8, 6), FontSize = 13 };
+        name.TextChanged += (_, _) => { g.Name = name.Text; StyleChip(g); };
+        name.KeyDown += (_, e) => { if (e.Key == Key.Enter || e.Key == Key.Escape) popup.IsOpen = false; };
+
+        var colors = new WrapPanel { Width = 230, Margin = new Thickness(0, 12, 0, 0) };
+        var dots = new List<Border>();
+        foreach (var c in GroupColors)
+        {
+            var color = c;
+            var dot = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(3), Cursor = Cursors.Hand, Background = new SolidColorBrush(Themes.Parse(c)), BorderThickness = new Thickness(2.5) };
+            dot.MouseLeftButtonUp += (_, _) =>
+            {
+                g.Color = color;
+                StyleChip(g);
+                foreach (var t in _tabs.Where(x => x.Group == g)) t.SetGroup(g);
+                foreach (var d in dots) d.BorderBrush = Brushes.Transparent;
+                dot.SetResourceReference(Border.BorderBrushProperty, "FgBrush");
+            };
+            if (c == g.Color) dot.SetResourceReference(Border.BorderBrushProperty, "FgBrush"); else dot.BorderBrush = Brushes.Transparent;
+            dots.Add(dot);
+            colors.Children.Add(dot);
+        }
+        var panel = new StackPanel();
+        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(colors);
+        popup.Child = PopupCard(panel);
+        popup.IsOpen = true;
+        Dispatcher.BeginInvoke(new Action(() => { name.Focus(); name.SelectAll(); }), DispatcherPriority.Input);
+    }
+
     private void ShowTabMenu(BrowserTab tab)
     {
         var m = NewMenu(tab.Header);
@@ -220,16 +281,12 @@ public partial class MainWindow
         AddItem(m, tab.Pinned ? "Odepnij kartę" : "Przypnij kartę", () => TogglePin(tab));
         AddItem(m, tab.Muted ? "Włącz dźwięk karty" : "Wycisz kartę", () => ToggleMute(tab));
         AddSep(m);
-        AddItem(m, "Dodaj do nowej grupy…", () =>
-        {
-            var name = Ask("Nowa grupa", "Grupa " + (_groups.Count + 1));
-            if (name == null) return;
-            var g = MakeGroup(string.IsNullOrWhiteSpace(name) ? "Grupa" : name, GroupColors[_groups.Count % GroupColors.Length], false);
-            _groups.Add(g);
-            SetTabGroup(tab, g, true);
-        });
+        AddItem(m, "Dodaj do nowej grupy", () => CreateGroupFor(tab));
         foreach (var g in _groups.ToList())
-            if (tab.Group != g) AddItem(m, "Do grupy: " + g.Name, () => SetTabGroup(tab, g, true));
+        {
+            var group = g;
+            if (tab.Group != group) AddItem(m, "Dodaj do grupy: " + (string.IsNullOrWhiteSpace(group.Name) ? GroupColorNames[Math.Max(0, Array.IndexOf(GroupColors, group.Color))] : group.Name), () => SetTabGroup(tab, group, true));
+        }
         if (tab.Group != null) AddItem(m, "Usuń z grupy", () => SetTabGroup(tab, null, true));
         AddSep(m);
         AddItem(m, "Zamknij kartę", () => CloseTab(tab));
@@ -245,21 +302,8 @@ public partial class MainWindow
     private void ShowGroupMenu(TabGroup g)
     {
         var m = NewMenu(g.Chip);
-        AddItem(m, "Zmień nazwę grupy…", () =>
-        {
-            var n = Ask("Nazwa grupy", g.Name);
-            if (!string.IsNullOrWhiteSpace(n)) { g.Name = n; StyleChip(g); UpdateTabWidths(false); }
-        });
-        for (var i = 0; i < GroupColors.Length; i++)
-        {
-            var color = GroupColors[i];
-            AddItem(m, "● " + GroupColorNames[i], () =>
-            {
-                g.Color = color;
-                StyleChip(g);
-                foreach (var t in _tabs.Where(x => x.Group == g)) t.SetGroup(g);
-            });
-        }
+        AddItem(m, "Nowa karta w grupie", () => _ = NewTabInGroupAsync(g));
+        AddItem(m, "Edytuj grupę (nazwa, kolor)…", () => ShowGroupEditor(g));
         AddSep(m);
         AddItem(m, g.Collapsed ? "Rozwiń grupę" : "Zwiń grupę", () => { g.Collapsed = !g.Collapsed; StyleChip(g); RebuildStrip(); UpdateTabWidths(true); });
         AddItem(m, "Rozgrupuj", () => { foreach (var t in _tabs.Where(x => x.Group == g).ToList()) SetTabGroup(t, null, false); RebuildStrip(); UpdateTabWidths(true); });
@@ -267,13 +311,13 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    // ---------- zakładki ----------
+    // ---------- zakładki (foldery, ikony stron, edytor) ----------
 
     private void UpdateStar()
     {
         var url = _current?.View.CoreWebView2?.Source ?? "";
         var on = url.StartsWith("http", StringComparison.OrdinalIgnoreCase) && _store.FindBookmark(url) != null;
-        StarBtn.Content = Icons.Glyph(S.IconPack, on ? "starOn" : "star");
+        Icons.Apply(StarBtn, S.IconPack, on ? "starOn" : "star", 17, on);
         StarBtn.SetResourceReference(ForegroundProperty, on ? "AccentBrush" : "FgBrush");
     }
 
@@ -284,10 +328,15 @@ public partial class MainWindow
         if (_current?.View.CoreWebView2 is not { } cw) return;
         var url = cw.Source;
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
-        var existing = _store.FindBookmark(url);
-        if (existing != null) _store.Bookmarks.Remove(existing);
-        else _store.Bookmarks.Add(new Bookmark { Title = string.IsNullOrWhiteSpace(cw.DocumentTitle) ? url : cw.DocumentTitle, Url = url });
-        BookmarksChanged();
+        var b = _store.FindBookmark(url);
+        var isNew = b == null;
+        if (b == null)
+        {
+            b = new Bookmark { Title = string.IsNullOrWhiteSpace(cw.DocumentTitle) ? url : cw.DocumentTitle, Url = url };
+            _store.Bookmarks.Add(b);
+            BookmarksChanged();
+        }
+        ShowBookmarkEditor(b, isNew, StarBtn);
     }
 
     private void BookmarksChanged()
@@ -296,21 +345,126 @@ public partial class MainWindow
         _store.FlushIfDirty();
         RefreshBookmarksBar();
         UpdateStar();
-        PushToInternal(new { t = "bms", items = _store.Bookmarks.Select(b => new { b.Id, b.Title, b.Url }) });
+        PushToInternal(new { t = "bms", items = _store.Bookmarks.Select(b => new { b.Id, b.Title, b.Url, b.Folder }), folders = _store.Folders });
+    }
+
+    private static FrameworkElement BmIcon(string url)
+    {
+        var host = FaviconCache.HostOf(url);
+        var bmp = host.Length > 0 ? FaviconCache.Load(host) : null;
+        if (bmp != null) return new Image { Source = bmp, Width = 16, Height = 16 };
+        return Icons.Vector("globe", 15);
+    }
+
+    private static FrameworkElement BmContent(FrameworkElement icon, string text)
+    {
+        var tb = new TextBlock { Text = text, FontSize = 12, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150 };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(icon);
+        sp.Children.Add(tb);
+        return sp;
     }
 
     private void RefreshBookmarksBar()
     {
-        BmBar.Visibility = S.ShowBookmarksBar && _store.Bookmarks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BmBar.Visibility = S.ShowBookmarksBar && (_store.Bookmarks.Count > 0 || _store.Folders.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
         BmPanel.Children.Clear();
-        foreach (var b in _store.Bookmarks)
+
+        foreach (var f in _store.Folders.ToList())
         {
-            var btn = new Button { Content = string.IsNullOrWhiteSpace(b.Title) ? b.Url : b.Title, Style = (Style)FindResource("BmButton"), ToolTip = b.Url };
-            btn.Click += (_, _) => Go(b.Url);
-            btn.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) _ = AddTabAsync(b.Url); };
-            btn.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(b, btn); e.Handled = true; };
+            var folder = f;
+            var btn = new Button { Content = BmContent(Icons.Vector("folder", 15), folder), Style = (Style)FindResource("BmButton"), ToolTip = folder };
+            btn.Click += (_, _) => ShowFolderMenu(folder, btn);
+            btn.MouseRightButtonUp += (_, e) => { ShowFolderContextMenu(folder, btn); e.Handled = true; };
             BmPanel.Children.Add(btn);
         }
+
+        foreach (var b in _store.Bookmarks.Where(x => string.IsNullOrEmpty(x.Folder)).ToList())
+        {
+            var bm = b;
+            var btn = new Button { Content = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title), Style = (Style)FindResource("BmButton"), ToolTip = bm.Url };
+            btn.Click += (_, _) => Go(bm.Url);
+            btn.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) _ = AddTabAsync(bm.Url); };
+            btn.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, btn); e.Handled = true; };
+            BmPanel.Children.Add(btn);
+        }
+
+        FetchMissingFavicons(_store.Bookmarks.Select(x => FaviconCache.HostOf(x.Url)).Where(h => h.Length > 0 && !FaviconCache.Has(h)).Distinct().ToList());
+    }
+
+    private bool _favBusy;
+
+    private void FetchMissingFavicons(List<string> hosts)
+    {
+        if (hosts.Count == 0 || _favBusy) return;
+        _favBusy = true;
+        _ = Task.Run(async () =>
+        {
+            var any = false;
+            foreach (var h in hosts.Take(40)) await FaviconCache.EnsureAsync(h, () => any = true);
+            Dispatcher.Invoke(() =>
+            {
+                _favBusy = false;
+                if (any) { RefreshBookmarksBar(); PushToInternal(new { t = "favs" }); }
+            });
+        });
+    }
+
+    private void ShowFolderMenu(string folder, UIElement target)
+    {
+        var m = NewMenu(target);
+        var items = _store.Bookmarks.Where(b => b.Folder == folder).ToList();
+        if (items.Count == 0) AddItem(m, "(pusty folder)", () => { }, false);
+        foreach (var b in items)
+        {
+            var bm = b;
+            var item = new MenuItem { Header = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title) };
+            item.Click += (_, _) => Go(bm.Url);
+            m.Items.Add(item);
+        }
+        if (items.Count > 1)
+        {
+            AddSep(m);
+            AddItem(m, "Otwórz wszystkie w kartach", () => { foreach (var b in items) _ = AddTabAsync(b.Url); });
+        }
+        m.IsOpen = true;
+    }
+
+    private void ShowFolderContextMenu(string folder, UIElement target)
+    {
+        var m = NewMenu(target);
+        AddItem(m, "Zmień nazwę folderu…", () =>
+        {
+            var n = Ask("Nazwa folderu", folder);
+            if (!string.IsNullOrWhiteSpace(n) && n != folder && !_store.Folders.Contains(n)) RenameFolder(folder, n);
+        });
+        AddItem(m, "Usuń folder (zakładki zostają)", () => DeleteFolder(folder));
+        m.IsOpen = true;
+    }
+
+    private void NewFolderPrompt()
+    {
+        var n = Ask("Nowy folder zakładek", "");
+        if (string.IsNullOrWhiteSpace(n) || _store.Folders.Contains(n)) return;
+        _store.Folders.Add(n);
+        BookmarksChanged();
+    }
+
+    private void RenameFolder(string oldName, string name)
+    {
+        var i = _store.Folders.IndexOf(oldName);
+        if (i >= 0) _store.Folders[i] = name;
+        foreach (var b in _store.Bookmarks.Where(x => x.Folder == oldName)) b.Folder = name;
+        BookmarksChanged();
+    }
+
+    private void DeleteFolder(string name)
+    {
+        _store.Folders.Remove(name);
+        foreach (var b in _store.Bookmarks.Where(x => x.Folder == name)) b.Folder = "";
+        BookmarksChanged();
     }
 
     private void ShowBookmarkMenu(Bookmark b, UIElement target)
@@ -318,19 +472,47 @@ public partial class MainWindow
         var m = NewMenu(target);
         AddItem(m, "Otwórz", () => Go(b.Url));
         AddItem(m, "Otwórz w nowej karcie", () => _ = AddTabAsync(b.Url));
-        AddItem(m, "Zmień nazwę…", () =>
-        {
-            var n = Ask("Nazwa zakładki", b.Title);
-            if (!string.IsNullOrWhiteSpace(n)) { b.Title = n; BookmarksChanged(); }
-        });
-        AddItem(m, "Zmień adres…", () =>
-        {
-            var u = Ask("Adres zakładki", b.Url);
-            if (!string.IsNullOrWhiteSpace(u)) { b.Url = u; BookmarksChanged(); }
-        });
+        AddItem(m, "Edytuj zakładkę (nazwa, folder)…", () => ShowBookmarkEditor(b, false, target));
         AddSep(m);
         AddItem(m, "Usuń zakładkę", () => { _store.Bookmarks.Remove(b); BookmarksChanged(); });
         m.IsOpen = true;
+    }
+
+    private void ShowBookmarkEditor(Bookmark b, bool isNew, UIElement anchor)
+    {
+        var popup = new Popup { PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
+        var removed = false;
+        var title = new TextBlock { Text = isNew ? "Dodano zakładkę" : "Edytuj zakładkę", FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 0, 0, 10) };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        var name = new TextBox { Text = b.Title, Width = 290, Padding = new Thickness(8, 6, 8, 6), FontSize = 13 };
+        var folder = new ComboBox { Width = 290, Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(8, 5, 8, 5) };
+        folder.Items.Add("Pasek zakładek");
+        foreach (var f in _store.Folders) folder.Items.Add(f);
+        folder.SelectedIndex = string.IsNullOrEmpty(b.Folder) ? 0 : Math.Max(0, _store.Folders.IndexOf(b.Folder) + 1);
+
+        var remove = new Button { Content = "Usuń", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
+        var done = new Button { Content = "Gotowe", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
+        remove.Click += (_, _) => { removed = true; _store.Bookmarks.Remove(b); popup.IsOpen = false; };
+        done.Click += (_, _) => popup.IsOpen = false;
+        name.KeyDown += (_, e) => { if (e.Key == Key.Enter || e.Key == Key.Escape) popup.IsOpen = false; };
+        popup.Closed += (_, _) =>
+        {
+            if (!removed)
+            {
+                if (!string.IsNullOrWhiteSpace(name.Text)) b.Title = name.Text.Trim();
+                b.Folder = folder.SelectedIndex <= 0 ? "" : _store.Folders[folder.SelectedIndex - 1];
+            }
+            BookmarksChanged();
+        };
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(remove);
+        buttons.Children.Add(done);
+        var panel = new StackPanel();
+        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(folder); panel.Children.Add(buttons);
+        popup.Child = PopupCard(panel);
+        popup.IsOpen = true;
+        Dispatcher.BeginInvoke(new Action(() => { name.Focus(); name.SelectAll(); }), DispatcherPriority.Input);
     }
 
     // ---------- szukanie na stronie ----------
@@ -370,23 +552,20 @@ public partial class MainWindow
         AddItem(m, "Nowa karta\tCtrl+T", () => _ = NewTabAndFocusAsync(false));
         AddItem(m, "Nowa karta prywatna\tCtrl+Shift+N", () => _ = NewTabAndFocusAsync(true));
         AddSep(m);
-        AddItem(m, "Zakładki", () => _ = AddTabAsync("gb://bookmarks"));
-        AddItem(m, "Historia", () => _ = AddTabAsync("gb://history"));
-        AddItem(m, "Pobieranie", ShowDownloads);
+        AddItem(m, "Zakładki\tCtrl+Shift+O", () => _ = AddTabAsync("gb://bookmarks"));
+        AddItem(m, "Nowy folder zakładek…", NewFolderPrompt);
+        AddItem(m, "Historia\tCtrl+H", () => _ = AddTabAsync("gb://history"));
+        AddItem(m, "Pobieranie\tCtrl+J", ShowDownloads);
         AddSep(m);
         AddItem(m, "Znajdź na stronie\tCtrl+F", OpenFind);
+        AddItem(m, "Przetłumacz stronę\tCtrl+Shift+L", TranslateCurrent);
+        AddItem(m, "Otwórz plik (PDF, obraz)…\tCtrl+O", OpenLocalFile);
         AddItem(m, "Drukuj\tCtrl+P", () => { try { cw?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); } catch { } });
-        AddItem(m, "Przetłumacz stronę", () =>
-        {
-            var src = cw?.Source ?? "";
-            if (src.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Go("https://translate.google.com/translate?sl=auto&tl=pl&u=" + Uri.EscapeDataString(src));
-        });
         AddItem(m, "Zrzut ekranu strony", () => _ = ScreenshotAsync());
         AddItem(m, "Narzędzia deweloperskie\tF12", () => cw?.OpenDevToolsWindow());
         AddSep(m);
-        AddItem(m, "Ustawienia", () => _ = AddTabAsync("gb://settings"));
-        AddItem(m, "O programie", () => MessageBox.Show("Glass Browser Ultimate 1.0\nSilnik WebView2: " + (_env?.BrowserVersionString ?? "brak"),
-            "Informacje", MessageBoxButton.OK, MessageBoxImage.Information));
+        AddItem(m, "Ustawienia\tCtrl+,", () => _ = AddTabAsync("gb://settings"));
+        AddItem(m, "O programie", ShowAbout);
         m.IsOpen = true;
     }
 
@@ -513,5 +692,66 @@ public partial class MainWindow
 
         if (fullscreen) { _stateBeforeFullscreen = WindowState; WindowState = WindowState.Maximized; }
         else WindowState = _stateBeforeFullscreen;
+    }
+
+    // ---------- tłumacz stron ----------
+
+    private void TranslateBtn_Click(object sender, RoutedEventArgs e) => TranslateCurrent();
+
+    private void TranslateCurrent()
+    {
+        if (_current?.View.CoreWebView2 is not { } cw) return;
+        var src = cw.Source;
+        var original = Translator.Original(src);
+        if (original != null) { cw.Navigate(original); return; }
+        var translated = Translator.ToTranslated(src, S.TranslateTo);
+        if (translated != null) cw.Navigate(translated);
+    }
+
+    private void UpdateTranslateIcon()
+    {
+        var src = _current?.View.CoreWebView2?.Source ?? "";
+        var translated = Translator.IsTranslated(src);
+        var can = src.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+        Icons.Apply(TranslateBtn, S.IconPack, "translate", 17, translated || (_current?.NeedsTranslate ?? false));
+        TranslateBtn.IsEnabled = can;
+        TranslateBtn.Opacity = can ? 1 : 0.35;
+        TranslateBtn.ToolTip = translated ? "Pokaż oryginał" : "Przetłumacz stronę na: " + (Settings.Langs.TryGetValue(S.TranslateTo, out var n) ? n : S.TranslateTo) + " (Ctrl+Shift+L)";
+    }
+
+    // ---------- plik lokalny (PDF), O programie, uprawnienia ----------
+
+    private void OpenLocalFile()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "PDF i strony|*.pdf;*.html;*.htm;*.svg;*.png;*.jpg;*.jpeg;*.gif;*.webp|Wszystkie pliki|*.*", Title = "Otwórz plik" };
+        if (dlg.ShowDialog(this) != true) return;
+        _ = AddTabAsync(new Uri(dlg.FileName).AbsoluteUri);
+    }
+
+    private void ShowAbout() => new AboutWindow(S, _env?.BrowserVersionString ?? "brak") { Owner = this }.ShowDialog();
+
+    /// <summary>Pyta o zgodę dla strony. Zwraca „allow”, „deny” albo „later”.</summary>
+    private string AskPermission(string host, string what)
+    {
+        var result = "later";
+        var text = new TextBlock { Text = host + " chce uzyskać dostęp do " + what + ".", TextWrapping = TextWrapping.Wrap, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 16), MaxWidth = 360 };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        var allow = new Button { Content = "Zezwól", Width = 100, Height = 32, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var deny = new Button { Content = "Zablokuj", Width = 100, Height = 32, Margin = new Thickness(0, 0, 8, 0) };
+        var later = new Button { Content = "Nie teraz", Width = 100, Height = 32, IsCancel = true };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.Add(allow); row.Children.Add(deny); row.Children.Add(later);
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        panel.Children.Add(text); panel.Children.Add(row);
+        var win = new Window
+        {
+            Title = "Uprawnienia strony", SizeToContent = SizeToContent.WidthAndHeight, Owner = this, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = panel,
+        };
+        win.SetResourceReference(BackgroundProperty, "WindowBrush");
+        allow.Click += (_, _) => { result = "allow"; win.Close(); };
+        deny.Click += (_, _) => { result = "deny"; win.Close(); };
+        win.ShowDialog();
+        return result;
     }
 }

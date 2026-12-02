@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.IO;
+using System.Net.Http;
+using System.Windows.Media.Imaging;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
@@ -9,12 +11,29 @@ namespace GlassBrowserUltimate;
 
 internal static class AppData
 {
-    public static readonly string Dir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GlassBrowserUltimate");
+    public static bool Portable { get; private set; }
+    public static readonly string Dir = ComputeDir();
+
+    private static string ComputeDir()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath ?? "";
+            var dir = Path.GetDirectoryName(exe) ?? "";
+            var name = Path.GetFileNameWithoutExtension(exe);
+            if (name.Contains("Portable", StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(dir, "portable.flag")))
+            {
+                Portable = true;
+                return Path.Combine(dir, "GlassBrowserData");
+            }
+        }
+        catch { }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GlassBrowserUltimate");
+    }
 
     private static readonly JsonSerializerOptions Opt = new() { WriteIndented = true };
 
-    static AppData() => Directory.CreateDirectory(Dir);
+    static AppData() { try { Directory.CreateDirectory(Dir); } catch { } }
 
     public static T Load<T>(string name) where T : new()
     {
@@ -56,7 +75,7 @@ internal sealed class Settings
     public string Theme { get; set; } = "crystal";
     public string Accent { get; set; } = "#4F8CFF";
     public string TabStyle { get; set; } = "round";      // round, semi, classic
-    public string IconPack { get; set; } = "fluent";     // fluent, emoji, minimal, bold
+    public string IconPack { get; set; } = "brave";      // brave, fluent, emoji, minimal, bold
     public string TabWidth { get; set; } = "normal";     // narrow, normal, wide
     public string Density { get; set; } = "normal";      // compact, normal, comfy
     public int Glass { get; set; } = 55;                 // 0-100
@@ -71,11 +90,18 @@ internal sealed class Settings
     public bool ShowClock { get; set; } = true;
     public bool Hour12 { get; set; } = false;
     public bool ClockSeconds { get; set; } = false;
-    public bool Greeting { get; set; } = true;
-    public string UserName { get; set; } = "";
+    public bool ShowTitle { get; set; } = true;
     public bool ShowTiles { get; set; } = true;
     public bool ShowSearch { get; set; } = true;
     public string Wallpaper { get; set; } = "theme";
+    // komunikatory, tłumacz, powitanie
+    public bool AutoAllowCalls { get; set; } = true;
+    public bool NoSleepMessengers { get; set; } = true;
+    public bool AutoTranslate { get; set; } = false;
+    public Dictionary<string, string> Permissions { get; set; } = new();
+    public string TranslateTo { get; set; } = "pl";
+    public bool WelcomeDone { get; set; } = false;
+    public int SettingsVersion { get; set; } = 0;
     // prywatność i bloker
     public bool BlockAds { get; set; } = true;
     public bool BlockTrackers { get; set; } = true;
@@ -100,7 +126,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -123,18 +149,26 @@ internal sealed class Settings
     {
         if (!Themes.All.Any(t => t.Id == Theme)) Theme = "crystal";
         if (!new[] { "round", "semi", "classic" }.Contains(TabStyle)) TabStyle = "round";
-        if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "fluent";
+        if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "brave";
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
         if (!new[] { "compact", "normal", "comfy" }.Contains(Density)) Density = "normal";
         if (!new[] { "acrylic", "mica", "none" }.Contains(Backdrop)) Backdrop = "acrylic";
         if (!new[] { "newtab", "restore", "home" }.Contains(Startup)) Startup = "newtab";
         if (!Engines.All.Any(e => e.Id == Search)) Search = "duckduckgo";
         if (!System.Text.RegularExpressions.Regex.IsMatch(Accent ?? "", "^#[0-9a-fA-F]{6}$")) Accent = "#4F8CFF";
+        if (!Langs.ContainsKey(TranslateTo)) TranslateTo = "pl";
         Glass = Math.Clamp(Glass, 0, 100);
         SleepMinutes = Math.Clamp(SleepMinutes, 1, 240);
         DisabledSites ??= new();
         CustomRules ??= "";
+        Permissions ??= new();
     }
+
+    public static readonly Dictionary<string, string> Langs = new()
+    {
+        ["pl"] = "Polski", ["en"] = "English", ["de"] = "Deutsch", ["fr"] = "Français", ["es"] = "Español", ["it"] = "Italiano",
+        ["uk"] = "Українська", ["cs"] = "Čeština", ["ru"] = "Русский", ["pt"] = "Português", ["nl"] = "Nederlands", ["sv"] = "Svenska",
+    };
 
     public string SearchUrl(string query)
     {
@@ -152,6 +186,7 @@ internal sealed class Bookmark
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Title { get; set; } = "";
     public string Url { get; set; } = "";
+    public string Folder { get; set; } = "";
     public DateTime Added { get; set; } = DateTime.Now;
 }
 
@@ -163,7 +198,7 @@ internal sealed class HistoryEntry
     public int Visits { get; set; } = 1;
 }
 
-internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); }
+internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); public List<string> Folders { get; set; } = new(); }
 internal sealed class HistoryFile { public List<HistoryEntry> Items { get; set; } = new(); }
 
 internal sealed class SessionTab { public string Url { get; set; } = ""; public string Group { get; set; } = ""; public bool Pinned { get; set; } }
@@ -179,14 +214,16 @@ internal sealed class DownloadFile { public List<DownloadRecord> Items { get; se
 
 internal sealed class Store
 {
-    public List<Bookmark> Bookmarks { get; } = AppData.Load<BookmarkFile>("bookmarks.json").Items;
+    private readonly BookmarkFile _bf = AppData.Load<BookmarkFile>("bookmarks.json");
+    public List<Bookmark> Bookmarks => _bf.Items;
+    public List<string> Folders => _bf.Folders;
     public List<HistoryEntry> History { get; } = AppData.Load<HistoryFile>("history.json").Items;
     private bool _dirtyB, _dirtyH;
 
     public void SaveBookmarks() => _dirtyB = true;
     public void FlushIfDirty()
     {
-        if (_dirtyB) { AppData.Save("bookmarks.json", new BookmarkFile { Items = Bookmarks }); _dirtyB = false; }
+        if (_dirtyB) { AppData.Save("bookmarks.json", _bf); _dirtyB = false; }
         if (_dirtyH) { AppData.Save("history.json", new HistoryFile { Items = History }); _dirtyH = false; }
     }
 
@@ -285,4 +322,76 @@ internal sealed class DownloadItem : INotifyPropertyChanged
     public void Pause() { try { Op?.Pause(); } catch { } }
     public void Resume() { try { Op?.Resume(); } catch { } }
     public void Cancel() { try { Op?.Cancel(); } catch { } State = "cancelled"; Raise(); Changed?.Invoke(); }
+}
+
+internal static class FaviconCache
+{
+    private static readonly HashSet<string> Pending = new();
+
+    private static string Folder
+    {
+        get { var d = Path.Combine(AppData.Dir, "favicons"); try { Directory.CreateDirectory(d); } catch { } return d; }
+    }
+
+    public static string Key(string host)
+    {
+        host = (host ?? "").ToLowerInvariant();
+        return host.StartsWith("www.") ? host[4..] : host;
+    }
+
+    public static string HostOf(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? Key(u.Host) : "";
+    private static string FileFor(string host) => Path.Combine(Folder, Key(host).Replace(':', '_') + ".bin");
+    public static bool Has(string host) => host.Length > 0 && File.Exists(FileFor(host));
+
+    public static string? ContentType(byte[] b)
+    {
+        if (b.Length < 6) return null;
+        if (b[0] == 0x89 && b[1] == 0x50) return "image/png";
+        if (b[0] == 0 && b[1] == 0 && b[2] == 1 && b[3] == 0) return "image/x-icon";
+        if (b[0] == 0xFF && b[1] == 0xD8) return "image/jpeg";
+        if (b[0] == 0x47 && b[1] == 0x49) return "image/gif";
+        return null;
+    }
+
+    public static void Save(string host, byte[] bytes)
+    {
+        if (host.Length == 0 || bytes.Length < 50 || bytes.Length > 300_000 || ContentType(bytes) == null) return;
+        try { File.WriteAllBytes(FileFor(host), bytes); } catch { }
+    }
+
+    public static byte[]? Read(string host)
+    {
+        try { var f = FileFor(host); return File.Exists(f) ? File.ReadAllBytes(f) : null; } catch { return null; }
+    }
+
+    public static BitmapImage? Load(string host)
+    {
+        var b = Read(host);
+        if (b == null) return null;
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = new MemoryStream(b);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Pobiera /favicon.ico strony w tle (np. dla zaimportowanych zakładek).</summary>
+    public static async Task EnsureAsync(string host, Action? done)
+    {
+        host = Key(host);
+        if (host.Length == 0 || Has(host) || !Pending.Add(host)) return;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            var bytes = await http.GetByteArrayAsync("https://" + host + "/favicon.ico");
+            if (ContentType(bytes) != null) { Save(host, bytes); done?.Invoke(); }
+        }
+        catch { }
+    }
 }

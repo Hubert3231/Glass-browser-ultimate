@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         S.Validate();
+        if (S.SettingsVersion < 2) { S.IconPack = "brave"; S.SettingsVersion = 2; }
         InitializeComponent();
         DownloadsList.ItemsSource = _downloads;
         ApplyAll();
@@ -52,6 +53,9 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => UpdateTabWidths(false);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+        TabStrip.MouseMove += TabStrip_MouseMove;
+        TabStrip.MouseLeftButtonUp += (_, _) => EndDrag();
+        TabStrip.LostMouseCapture += (_, _) => { if (_dragTab != null) EndDrag(); };
     }
 
     // ---------- start ----------
@@ -93,6 +97,8 @@ public partial class MainWindow : Window
 
     private async Task RestoreOrOpenAsync()
     {
+        if (!S.WelcomeDone) { await AddTabAsync("gb://welcome"); return; }
+
         if (S.Startup == "restore")
         {
             var ses = AppData.Load<SessionFile>("session.json");
@@ -128,7 +134,7 @@ public partial class MainWindow : Window
         tab.Header.Tag = tab;
         tab.ApplyStyle(S);
         if (priv) tab.TitleText.Text = "Prywatna karta";
-        tab.Header.MouseLeftButtonDown += (_, _) => Select(tab);
+        tab.Header.MouseLeftButtonDown += (_, _) => { Select(tab); BeginDrag(tab); };
         tab.Header.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
         tab.Header.MouseRightButtonUp += (_, e) => { ShowTabMenu(tab); e.Handled = true; };
         tab.CloseBtn.Click += (_, _) => CloseTab(tab);
@@ -189,6 +195,7 @@ public partial class MainWindow : Window
         UpdateNav();
         UpdateStar();
         UpdateShield();
+        UpdateTranslateIcon();
         SetLoadBar(tab.Loading);
     }
 
@@ -269,6 +276,7 @@ public partial class MainWindow : Window
         {
             if (t == _current || t.Suspended || t.View.CoreWebView2 is not { } cw) continue;
             if (DateTime.UtcNow - t.LastActive < TimeSpan.FromMinutes(S.SleepMinutes) || cw.IsDocumentPlayingAudio) continue;
+            if (S.NoSleepMessengers && Sites.IsMessenger(t.TopHost)) continue;
             try { t.Suspended = await cw.TrySuspendAsync(); } catch { }
         }
     }
@@ -327,7 +335,7 @@ public partial class MainWindow : Window
 
     private void UpdateReloadIcon()
     {
-        ReloadBtn.Content = Icons.Glyph(S.IconPack, _current?.Loading == true ? "stop" : "reload");
+        Icons.Apply(ReloadBtn, S.IconPack, _current?.Loading == true ? "stop" : "reload");
     }
 
     private void Go(string? input)
@@ -430,6 +438,8 @@ public partial class MainWindow : Window
             case "alt+right": if (cw != null && cw.CanGoForward) cw.GoForward(); return true;
             case "alt+home": Go(string.IsNullOrWhiteSpace(S.HomePage) ? null : S.HomePage); return true;
             case "ctrl+comma": _ = AddTabAsync("gb://settings"); return true;
+            case "ctrl+shift+l": TranslateCurrent(); return true;
+            case "ctrl+o": OpenLocalFile(); return true;
         }
         if (combo.StartsWith("ctrl+") && combo.Length == 6 && char.IsDigit(combo[5]))
         {
@@ -452,5 +462,116 @@ public partial class MainWindow : Window
         if (_current == null) return;
         var z = delta == 0 ? 1.0 : Math.Clamp(Math.Round(_current.View.ZoomFactor + delta, 2), 0.25, 5.0);
         _current.View.ZoomFactor = z;
+    }
+
+    // ---------- przesuwanie kart (przeciągnij i upuść) ----------
+
+    private BrowserTab? _dragTab;
+    private bool _dragging;
+    private Point _dragStart;
+    private double _dragGrab;
+
+    private void BeginDrag(BrowserTab tab)
+    {
+        _dragTab = tab;
+        _dragging = false;
+        _dragStart = Mouse.GetPosition(TabStrip);
+        _dragGrab = Mouse.GetPosition(tab.Header).X;
+        TabStrip.CaptureMouse();
+    }
+
+    private static double SlotWidth(FrameworkElement e)
+    {
+        var w = double.IsNaN(e.Width) ? e.ActualWidth : e.Width;
+        return w + e.Margin.Left + e.Margin.Right;
+    }
+
+    private double LeftOf(FrameworkElement child)
+    {
+        double x = 0;
+        foreach (var c in TabStrip.Children.OfType<FrameworkElement>())
+        {
+            if (c == child) return x + child.Margin.Left;
+            x += SlotWidth(c);
+        }
+        return x;
+    }
+
+    private double CenterOf(FrameworkElement c) => LeftOf(c) + (SlotWidth(c) - c.Margin.Left - c.Margin.Right) / 2;
+
+    private void TabStrip_MouseMove(object sender, MouseEventArgs e)
+    {
+        var tab = _dragTab;
+        if (tab == null) return;
+        if (e.LeftButton != MouseButtonState.Pressed) { EndDrag(); return; }
+
+        var pos = e.GetPosition(TabStrip);
+        if (!_dragging)
+        {
+            if (Math.Abs(pos.X - _dragStart.X) < 6) return;
+            _dragging = true;
+            Panel.SetZIndex(tab.Header, 10);
+        }
+
+        var h = tab.Header;
+        var width = double.IsNaN(h.Width) ? h.ActualWidth : h.Width;
+        var wantLeft = Math.Max(0, pos.X - _dragGrab);
+        var center = wantLeft + width / 2;
+
+        for (var step = 0; step < 4; step++)
+        {
+            var kids = TabStrip.Children.OfType<FrameworkElement>().ToList();
+            var i = kids.IndexOf(h);
+            if (i < 0) break;
+            var left = i > 0 ? kids[i - 1] : null;
+            var right = i < kids.Count - 1 ? kids[i + 1] : null;
+
+            if (left?.Tag is BrowserTab lt && center < CenterOf(left)) { if (!SwapTabs(tab, lt)) break; }
+            else if (right?.Tag is BrowserTab rt && center > CenterOf(right)) { if (!SwapTabs(tab, rt)) break; }
+            else if (left?.Tag is TabGroup lg && tab.Group == lg && center < CenterOf(left)) { tab.SetGroup(null); RebuildStrip(); UpdateTabWidths(false); }
+            else if (right?.Tag is TabGroup rg && tab.Group != rg && center > CenterOf(right))
+            {
+                var first = _tabs.FirstOrDefault(t => t.Group == rg);
+                if (first == null || !SwapTabs(tab, first)) break;
+            }
+            else break;
+        }
+
+        h.RenderTransform = new TranslateTransform(wantLeft - LeftOf(h), 0);
+    }
+
+    private bool SwapTabs(BrowserTab tab, BrowserTab neighbour)
+    {
+        if (tab.Pinned != neighbour.Pinned) return false;
+        var movingRight = _tabs.IndexOf(neighbour) > _tabs.IndexOf(tab);
+        _tabs.Remove(tab);
+        var n = _tabs.IndexOf(neighbour);
+        _tabs.Insert(movingRight ? n + 1 : n, tab);
+
+        var idx = _tabs.IndexOf(tab);
+        var prev = idx > 0 ? _tabs[idx - 1] : null;
+        var next = idx < _tabs.Count - 1 ? _tabs[idx + 1] : null;
+        if (prev?.Group != null && prev.Group == next?.Group && tab.Group != prev.Group) tab.SetGroup(prev.Group);
+        else if (tab.Group != null && prev?.Group != tab.Group && next?.Group != tab.Group) tab.SetGroup(null);
+        foreach (var empty in _groups.Where(g => !_tabs.Any(t => t.Group == g)).ToList()) _groups.Remove(empty);
+
+        RebuildStrip();
+        UpdateTabWidths(false);
+        return true;
+    }
+
+    private void EndDrag()
+    {
+        var tab = _dragTab;
+        _dragTab = null;
+        var was = _dragging;
+        _dragging = false;
+        if (tab != null)
+        {
+            tab.Header.RenderTransform = null;
+            Panel.SetZIndex(tab.Header, 0);
+        }
+        TabStrip.ReleaseMouseCapture();
+        if (was) { RebuildStrip(); UpdateTabWidths(false); }
     }
 }

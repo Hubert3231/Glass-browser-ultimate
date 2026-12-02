@@ -94,6 +94,7 @@
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="4,0,0,0">
             <Button x:Name="ShieldBtn" Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="Bloker reklam i trackerów" Click="ShieldBtn_Click"/>
@@ -103,7 +104,8 @@
                    Foreground="{DynamicResource FgBrush}" CaretBrush="{DynamicResource FgBrush}" SelectionBrush="{DynamicResource AccentBrush}"
                    FontSize="13.5" Padding="6,0" VerticalContentAlignment="Center" VerticalAlignment="Center"
                    KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotKeyboardFocus"/>
-          <Button x:Name="StarBtn" Grid.Column="2" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,4,0" ToolTip="Dodaj zakładkę (Ctrl+D)" Click="StarBtn_Click"/>
+          <Button x:Name="TranslateBtn" Grid.Column="2" Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="Przetłumacz stronę (Ctrl+Shift+L)" Click="TranslateBtn_Click"/>
+          <Button x:Name="StarBtn" Grid.Column="3" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,4,0" ToolTip="Dodaj zakładkę (Ctrl+D)" Click="StarBtn_Click"/>
         </Grid>
       </Border>
 
