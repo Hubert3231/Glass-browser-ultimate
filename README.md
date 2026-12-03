@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 1.6
+# Glass Browser Ultimate 1.7
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -45,3 +45,21 @@ przenośną i opublikuje je w **Releases**. Pliki są samodzielne (nie wymagają
 (jest w Windows 11 i w nowszych Windows 10 razem z Edge).
 
 Lokalnie: .NET 8 SDK, potem `dotnet run --project src/GlassBrowserUltimate`.
+
+## Nowości w 1.7
+- **Wiele okien** (Ctrl+N), nowe okno prywatne (Ctrl+Shift+N), „Przenieś do nowego okna” w menu karty.
+- **Import zakładek** z Chrome, Edge, Brave, Vivaldi i Opery (razem z folderami) oraz z pliku HTML (np. z Firefoksa).
+- **Podpowiedzi w pasku adresu** (zakładki, historia, szybkie wyszukiwanie; strzałki + Enter).
+- **Pasek zakładek**: zawsze / tylko na stronie startowej / nigdy (Ustawienia, menu ⋯ albo Ctrl+Shift+B).
+- **Pobieranie i mini odtwarzacz** otwierają się jako panele z prawej strony okna i zmieniają kolory razem z motywem.
+- Pewniejszy **mini odtwarzacz** (wykrywa odtwarzanie i pauzę z samej strony).
+- Zmiana nazwy zakładki wprost z menu prawego przycisku.
+
+## Podpisywanie programu (opcjonalne)
+Bez podpisu Windows (SmartScreen) może ostrzegać przy pobieraniu i instalacji. Workflow podpisze plik exe i instalator
+automatycznie, jeśli dodasz sekrety w repozytorium (Settings → Secrets and variables → Actions):
+- `SIGN_PFX_BASE64` – certyfikat kodu w formacie PFX zakodowany w Base64 (w PowerShellu: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`),
+- `SIGN_PFX_PASSWORD` – hasło do pliku PFX.
+
+Certyfikat trzeba zdobyć u wystawcy (płatny certyfikat OV/EV albo usługi typu Azure Trusted Signing czy SignPath dla projektów open source).
+Reputacja SmartScreen narasta z czasem, nawet po podpisaniu.

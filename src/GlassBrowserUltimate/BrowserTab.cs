@@ -47,7 +47,8 @@ internal sealed class BrowserTab
     public bool Pinned;
     public string TopHost = "";
     public int Blocked;
-    public bool Loading, Suspended, Playing, Muted, NeedsTranslate;
+    public bool Loading, Suspended, Playing, Muted, NeedsTranslate, MediaSeen;
+    public DateTime MediaAt = DateTime.MinValue;
     public DateTime LastActive = DateTime.UtcNow;
     public List<string> ScriptIds = new();
     public string PendingUrl = "";

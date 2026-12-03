@@ -92,7 +92,7 @@ internal static class Icons
     /// <summary>Ustawia ikonę przycisku w wybranym zestawie (wektorowym albo czcionkowym).</summary>
     public static void Apply(Button b, string pack, string key, double size = 18, bool accent = false)
     {
-        if (pack == "brave") { b.Content = Vector(key, size, accent); return; }
+        if (pack == "brave" || Array.IndexOf(Keys, key) < 0) { b.Content = Vector(key, size, accent); return; }
         b.FontFamily = Font(pack);
         b.Content = Glyph(pack, key);
     }

@@ -14,13 +14,13 @@ public partial class MainWindow
     // Skróty, które strona przekazuje do przeglądarki (WebView2 przechwytuje klawisze).
     private static readonly HashSet<string> ShortcutKeys = new()
     {
-        "ctrl+t", "ctrl+shift+n", "ctrl+w", "ctrl+shift+t", "ctrl+l", "f6", "ctrl+tab", "ctrl+shift+tab", "ctrl+d", "ctrl+shift+o",
+        "ctrl+t", "ctrl+n", "ctrl+shift+b", "ctrl+shift+n", "ctrl+w", "ctrl+shift+t", "ctrl+l", "f6", "ctrl+tab", "ctrl+shift+tab", "ctrl+d", "ctrl+shift+o",
         "ctrl+h", "ctrl+j", "ctrl+f", "ctrl+comma", "alt+home", "ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4", "ctrl+5", "ctrl+6", "ctrl+7", "ctrl+8", "ctrl+9",
     };
 
     private const string ShortcutJs = """
         (function(){
-          var ok={'ctrl+t':1,'ctrl+shift+n':1,'ctrl+w':1,'ctrl+shift+t':1,'ctrl+l':1,'f6':1,'ctrl+tab':1,'ctrl+shift+tab':1,'ctrl+d':1,'ctrl+shift+o':1,'ctrl+h':1,'ctrl+j':1,'ctrl+f':1,'ctrl+comma':1,'alt+home':1};
+          var ok={'ctrl+t':1,'ctrl+n':1,'ctrl+shift+b':1,'ctrl+shift+n':1,'ctrl+w':1,'ctrl+shift+t':1,'ctrl+l':1,'f6':1,'ctrl+tab':1,'ctrl+shift+tab':1,'ctrl+d':1,'ctrl+shift+o':1,'ctrl+h':1,'ctrl+j':1,'ctrl+f':1,'ctrl+comma':1,'alt+home':1};
           for(var i=1;i<10;i++)ok['ctrl+'+i]=1;
           window.addEventListener('keydown',function(e){
             var k=e.key; if(!k) return; k=k.toLowerCase();
@@ -88,13 +88,13 @@ public partial class MainWindow
             if (string.IsNullOrWhiteSpace(title) || title.StartsWith("https://gb.internal", StringComparison.OrdinalIgnoreCase)) title = tab.Private ? "Prywatna karta" : "Nowa karta";
             tab.TitleText.Text = title;
             tab.Header.ToolTip = title;
-            if (tab == _current) Title = title + " – Glass Browser Ultimate";
+            if (tab == _current) Title = title + (_privateWindow ? " – Prywatne" : "") + " – Glass Browser Ultimate";
         };
 
         cw.SourceChanged += (_, _) =>
         {
             if (Uri.TryCreate(cw.Source, UriKind.Absolute, out var u)) tab.TopHost = u.Host;
-            if (tab == _current) { UpdateAddress(); UpdateStar(); UpdateShield(); UpdateTranslateIcon(); }
+            if (tab == _current) { UpdateAddress(); UpdateStar(); UpdateShield(); UpdateTranslateIcon(); UpdateBmBarVisibility(); }
         };
 
         cw.HistoryChanged += (_, _) => { if (tab == _current) UpdateNav(); };
@@ -167,6 +167,7 @@ public partial class MainWindow
         tab.Loading = true;
         tab.Blocked = 0;
         tab.NeedsTranslate = false;
+        tab.MediaSeen = false;
         if (tab == _current) { UpdateReloadIcon(); SetLoadBar(true); UpdateShield(); }
     }
 
@@ -376,6 +377,7 @@ public partial class MainWindow
         try { str = e.TryGetWebMessageAsString(); } catch { }
         if (str != null)
         {
+            if (str.StartsWith("m:", StringComparison.Ordinal)) { OnMediaMessage(tab, str[2..]); return; }
             if (str.StartsWith("k:", StringComparison.Ordinal) && ShortcutKeys.Contains(str[2..])) HandleCombo(str[2..]);
             return;
         }
@@ -388,12 +390,13 @@ public partial class MainWindow
     private void OnSettingChanged(string key)
     {
         SaveSettings();
-        ApplyAll();
+        ApplyEverywhere();
         if (BlockerKeys.Contains(key))
         {
             if (key == "CustomRules") _blocker.SetCustom(S.CustomRules);
-            ReinstallScripts();
+            foreach (var w in AllWindows()) w.ReinstallScripts();
         }
+        foreach (var w in AllWindows()) w.UpdateBmBarVisibility();
         if (key is "Autofill" or "SavePasswords")
             foreach (var t in _tabs)
                 if (t.View.CoreWebView2 is { } c)
@@ -481,7 +484,7 @@ public partial class MainWindow
                     SaveSettings();
                     cw.Navigate(NewTabUrl);
                     break;
-                case "bm-import": ImportBookmarks(); break;
+                case "bm-import": ShowImportDialog(); break;
                 case "bm-export": ExportBookmarks(); break;
                 case "hist-del": _store.RemoveHistory(r.GetProperty("url").GetString() ?? ""); _store.FlushIfDirty(); break;
                 case "hist-clear": _store.ClearHistory(); _store.FlushIfDirty(); break;
@@ -521,7 +524,7 @@ public partial class MainWindow
                 S.WelcomeDone = true;
                 S.SettingsVersion = 2;
                 SaveSettings();
-                ApplyAll();
+                ApplyEverywhere();
                 ReinstallScripts();
                 cw.Reload();
                 break;
@@ -709,6 +712,7 @@ public partial class MainWindow
         item.Changed = () => { SaveDownloads(); UpdateDownloadsEmpty(); };
         _downloads.Insert(0, item);
         UpdateDownloadsEmpty();
+        PlaceSidePopup(DownloadsPopup, 414);
         DownloadsPopup.IsOpen = true;
     }
 
@@ -733,7 +737,7 @@ public partial class MainWindow
         S.WinLeft = rb.Left; S.WinTop = rb.Top; S.WinWidth = rb.Width; S.WinHeight = rb.Height;
         S.WinMaximized = WindowState == WindowState.Maximized;
         SaveSettings();
-        SaveSession();
+        if (Application.Current.Windows.OfType<MainWindow>().Count() <= 1) SaveSession();
         SaveDownloads();
         _store.FlushIfDirty();
     }

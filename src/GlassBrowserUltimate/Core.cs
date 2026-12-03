@@ -87,6 +87,7 @@ internal sealed class Settings
     public string Startup { get; set; } = "newtab";      // newtab, restore, home
     public string HomePage { get; set; } = "https://duckduckgo.com";
     public bool ShowBookmarksBar { get; set; } = true;
+    public string BookmarksBar { get; set; } = "always"; // always, newtab, never
     public bool ShowClock { get; set; } = true;
     public bool Hour12 { get; set; } = false;
     public bool ClockSeconds { get; set; } = false;
@@ -171,6 +172,7 @@ internal sealed class Settings
         SleepMinutes = Math.Clamp(SleepMinutes, 1, 240);
         DisabledSites ??= new();
         CustomRules ??= "";
+        if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
         Permissions ??= new();
         HttpAllowed ??= new();
         Profiles ??= new();

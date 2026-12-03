@@ -82,7 +82,7 @@ public partial class MainWindow
         Icons.Apply(NewTabBtn, p, "newtab", 17); Icons.Apply(MenuBtn, p, "menu"); Icons.Apply(DownloadBtn, p, "download");
         Icons.Apply(ShieldBtn, p, "shield", 17); Icons.Apply(MinBtn, p, "min", 12); Icons.Apply(CloseBtn, p, "closeWin", 12);
         Icons.Apply(FindClose, p, "close", 14);
-        Icons.Apply(MediaBtn, p, "music", 17);
+        MediaBtn.Content = Icons.Vector("music", 17, _lastMediaPlaying);
         UpdateReloadIcon();
         UpdateMaxIcon();
         UpdateStar();
@@ -233,14 +233,19 @@ public partial class MainWindow
         UpdateTabWidths(true);
     }
 
-    private Border PopupCard(UIElement content) => new()
+    private Border PopupCard(UIElement content)
     {
-        Child = content, Margin = new Thickness(12), Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
-        BorderThickness = new Thickness(1),
-        Background = (Brush)Application.Current.Resources["PanelBrush"],
-        BorderBrush = (Brush)Application.Current.Resources["FieldBorderBrush"],
-        Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.35, ShadowDepth = 2 },
-    };
+        var card = new Border
+        {
+            Child = content, Margin = new Thickness(12), Padding = new Thickness(16), CornerRadius = new CornerRadius(16),
+            BorderThickness = new Thickness(1),
+            Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.35, ShadowDepth = 2 },
+        };
+        // kolory „na żywo”: panel zmienia się razem z motywem
+        card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
+        return card;
+    }
 
     private void ShowGroupEditor(TabGroup g)
     {
@@ -281,6 +286,7 @@ public partial class MainWindow
         var m = NewMenu(tab.Header);
         AddItem(m, "Nowa karta", () => _ = NewTabAndFocusAsync(false));
         AddItem(m, "Duplikuj kartę", () => _ = AddTabAsync(tab.View.CoreWebView2?.Source, tab.Private));
+        AddItem(m, "Przenieś do nowego okna", () => { OpenNewWindow(tab.View.CoreWebView2?.Source, tab.Private); CloseTab(tab); });
         AddItem(m, tab.Pinned ? "Odepnij kartę" : "Przypnij kartę", () => TogglePin(tab));
         AddItem(m, tab.Muted ? "Włącz dźwięk karty" : "Wycisz kartę", () => ToggleMute(tab));
         AddSep(m);
@@ -346,9 +352,12 @@ public partial class MainWindow
     {
         _store.SaveBookmarks();
         _store.FlushIfDirty();
-        RefreshBookmarksBar();
-        UpdateStar();
-        PushToInternal(new { t = "bms", items = _store.Bookmarks.Select(b => new { b.Id, b.Title, b.Url, b.Folder }), folders = _store.Folders });
+        foreach (var w in AllWindows())
+        {
+            w.RefreshBookmarksBar();
+            w.UpdateStar();
+            w.PushToInternal(new { t = "bms", items = _store.Bookmarks.Select(b => new { b.Id, b.Title, b.Url, b.Folder }), folders = _store.Folders });
+        }
     }
 
     private static FrameworkElement BmIcon(string url)
@@ -372,7 +381,7 @@ public partial class MainWindow
 
     private void RefreshBookmarksBar()
     {
-        BmBar.Visibility = S.ShowBookmarksBar && (_store.Bookmarks.Count > 0 || _store.Folders.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBmBarVisibility();
         BmPanel.Children.Clear();
 
         foreach (var f in _store.Folders.ToList())
@@ -491,6 +500,11 @@ public partial class MainWindow
         var m = NewMenu(target);
         AddItem(m, "Otwórz", () => Go(b.Url));
         AddItem(m, "Otwórz w nowej karcie", () => _ = AddTabAsync(b.Url));
+        AddItem(m, "Zmień nazwę…", () =>
+        {
+            var n = Ask("Nazwa zakładki", b.Title);
+            if (!string.IsNullOrWhiteSpace(n)) { b.Title = n; BookmarksChanged(); }
+        });
         AddItem(m, "Edytuj zakładkę (nazwa, folder)…", () => ShowBookmarkEditor(b, false, target));
         AddSep(m);
         foreach (var f in _store.Folders.ToList())
@@ -598,10 +612,14 @@ public partial class MainWindow
         var m = NewMenu(MenuBtn);
         var cw = _current?.View.CoreWebView2;
         AddItem(m, "Nowa karta\tCtrl+T", () => _ = NewTabAndFocusAsync(false));
-        AddItem(m, "Nowa karta prywatna\tCtrl+Shift+N", () => _ = NewTabAndFocusAsync(true));
+        AddItem(m, "Nowe okno\tCtrl+N", () => OpenNewWindow());
+        AddItem(m, "Nowe okno prywatne\tCtrl+Shift+N", () => OpenNewWindow(null, true));
+        AddItem(m, "Nowa karta prywatna", () => _ = NewTabAndFocusAsync(true));
         AddSep(m);
         AddItem(m, "Zakładki\tCtrl+Shift+O", () => _ = AddTabAsync("gb://bookmarks"));
         AddItem(m, "Nowy folder zakładek…", NewFolderPrompt);
+        AddItem(m, "Importuj zakładki z przeglądarki…", ShowImportDialog);
+        AddItem(m, "Pasek zakładek: " + (S.BookmarksBar == "always" ? "zawsze" : S.BookmarksBar == "newtab" ? "tylko na stronie startowej" : "ukryty") + " (zmień)", CycleBookmarksBar);
         AddItem(m, "Historia\tCtrl+H", () => _ = AddTabAsync("gb://history"));
         AddItem(m, "Pobieranie\tCtrl+J", ShowDownloads);
         AddItem(m, "Ciasteczka", () => _ = AddTabAsync("gb://cookies"));
@@ -678,7 +696,7 @@ public partial class MainWindow
     // ---------- pobieranie (interfejs) ----------
 
     private void DownloadBtn_Click(object sender, RoutedEventArgs e) => ShowDownloads();
-    private void ShowDownloads() { UpdateDownloadsEmpty(); DownloadsPopup.IsOpen = !DownloadsPopup.IsOpen; }
+    private void ShowDownloads() { UpdateDownloadsEmpty(); PlaceSidePopup(DownloadsPopup, 414); DownloadsPopup.IsOpen = !DownloadsPopup.IsOpen; }
     private void UpdateDownloadsEmpty() => DlEmpty.Visibility = _downloads.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private static DownloadItem? ItemOf(object sender) => (sender as FrameworkElement)?.Tag as DownloadItem;

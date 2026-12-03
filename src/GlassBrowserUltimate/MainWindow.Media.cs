@@ -10,22 +10,30 @@ namespace GlassBrowserUltimate;
 
 public partial class MainWindow
 {
-    // Skrypt przechwytuje procedury obsługi mediów strony (następny / poprzedni utwór).
+    // Skrypt wstrzykiwany do każdej strony: wybiera właściwy element multimediów, zgłasza odtwarzanie/pauzę
+    // oraz przechwytuje procedury „następny / poprzedni utwór”.
     private const string MediaHookJs = """
-        (function(){try{var ms=navigator.mediaSession;if(!ms||window.__gbMS)return;window.__gbMS={};var o=ms.setActionHandler.bind(ms);
-        ms.setActionHandler=function(a,h){window.__gbMS[a]=h;return o(a,h);};}catch(e){}})();
+        (function(){try{
+        if(!window.__gbPick){window.__gbPick=function(){var a=[].slice.call(document.querySelectorAll('video,audio'));
+        return a.find(function(e){return !e.paused&&!e.ended;})||a.find(function(e){return e.readyState>0&&e.duration>0;})||a[0];};}
+        if(!window.__gbEv){window.__gbEv=1;['play','pause','ended'].forEach(function(n){document.addEventListener(n,function(e){
+        var t=e.target;if(!t||!t.tagName)return;var g=t.tagName.toLowerCase();if(g!=='video'&&g!=='audio')return;
+        try{window.chrome.webview.postMessage('m:'+(n==='ended'?'end':n));}catch(x){}},true);});}
+        var ms=navigator.mediaSession;if(ms&&!window.__gbMS){window.__gbMS={};var o=ms.setActionHandler.bind(ms);
+        ms.setActionHandler=function(a,h){window.__gbMS[a]=h;return o(a,h);};}
+        }catch(e){}})();
         """;
 
     private const string MediaInfoJs = """
-        (function(){var ms=navigator.mediaSession,m=ms&&ms.metadata,v=document.querySelector('video,audio');var art='';
+        (function(){var v=window.__gbPick&&window.__gbPick();var ms=navigator.mediaSession,m=ms&&ms.metadata;var art='';
         if(m&&m.artwork&&m.artwork.length){art=m.artwork[m.artwork.length-1].src||'';}
         var h=window.__gbMS||{};
-        return JSON.stringify({title:m?m.title:(document.title||''),artist:m?m.artist:'',art:art,paused:v?v.paused:true,
+        return JSON.stringify({title:(m&&m.title)?m.title:(document.title||''),artist:m?m.artist:'',art:art,paused:v?v.paused:true,
         pos:v?v.currentTime:0,dur:(v&&isFinite(v.duration))?v.duration:0,next:!!h.nexttrack,prev:!!h.previoustrack,has:!!(m||v)});})()
         """;
 
     private const string PlayPauseJs = """
-        (function(){var v=document.querySelector('video,audio');if(v){if(v.paused)v.play();else v.pause();return;}
+        (function(){var v=window.__gbPick&&window.__gbPick();if(v){if(v.paused)v.play();else v.pause();return;}
         var h=window.__gbMS;if(h){var f=h.pause||h.play;if(f)f({action:'pause'});}})()
         """;
 
@@ -34,7 +42,7 @@ public partial class MainWindow
         """;
 
     private const string PrevJs = """
-        (function(){var h=window.__gbMS;if(h&&h.previoustrack){h.previoustrack({action:'previoustrack'});return;}var v=document.querySelector('video,audio');if(v)v.currentTime=0;})()
+        (function(){var h=window.__gbMS;if(h&&h.previoustrack){h.previoustrack({action:'previoustrack'});return;}var v=window.__gbPick&&window.__gbPick();if(v)v.currentTime=0;})()
         """;
 
     private MediaInfo? _media;
@@ -56,26 +64,39 @@ public partial class MainWindow
 
     private void MediaBtn_Click(object sender, RoutedEventArgs e) => ShowMedia();
 
+    private void OnMediaMessage(BrowserTab tab, string kind)
+    {
+        if (kind != "play" && kind != "pause" && kind != "end") return;
+        tab.MediaSeen = true;
+        if (kind == "play") tab.MediaAt = DateTime.UtcNow;
+        _ = PollMediaAsync();
+    }
+
     private async Task PollMediaAsync()
     {
         if (_mediaBusy) return;
         _mediaBusy = true;
         try
         {
-            var playing = _tabs.Where(t => t.Playing && !t.Suspended && t.View.CoreWebView2 != null).ToList();
-            var pick = playing.FirstOrDefault(t => t == _mediaTab) ?? playing.FirstOrDefault()
-                       ?? (_mediaTab != null && _tabs.Contains(_mediaTab) && !_mediaTab.Suspended && _mediaPopup?.IsOpen == true ? _mediaTab : null);
-            if (pick?.View.CoreWebView2 is not { } cw)
+            var pick = _tabs.Where(t => t.MediaSeen && !t.Suspended && t.View.CoreWebView2 != null)
+                            .OrderByDescending(t => t.MediaAt).FirstOrDefault();
+            if (pick == null)
             {
                 if (_mediaTab != null && !_tabs.Contains(_mediaTab)) SetMedia(null, null);
                 return;
             }
 
-            var raw = await cw.ExecuteScriptAsync(MediaInfoJs);
+            var raw = await pick.View.CoreWebView2!.ExecuteScriptAsync(MediaInfoJs);
             var json = JsonSerializer.Deserialize<string>(raw) ?? "";
+            if (json.Length == 0) return;
             using var doc = JsonDocument.Parse(json);
             var r = doc.RootElement;
-            if (!r.GetProperty("has").GetBoolean()) return;
+            if (!r.GetProperty("has").GetBoolean())
+            {
+                pick.MediaSeen = false;
+                if (pick == _mediaTab) SetMedia(null, null);
+                return;
+            }
             var info = new MediaInfo
             {
                 Title = r.GetProperty("title").GetString() ?? "",
@@ -86,6 +107,7 @@ public partial class MainWindow
                 Playing = !r.GetProperty("paused").GetBoolean(),
             };
             if (string.IsNullOrWhiteSpace(info.Title)) info.Title = pick.TitleText.Text;
+            if (info.Playing) pick.MediaAt = DateTime.UtcNow;
             SetMedia(pick, info);
         }
         catch { }
@@ -100,7 +122,11 @@ public partial class MainWindow
         if (info != null)
         {
             MediaBtn.ToolTip = info.Title;
-            if (info.Playing != _lastMediaPlaying) { _lastMediaPlaying = info.Playing; Icons.Apply(MediaBtn, S.IconPack, "music", 17, info.Playing); }
+            if (info.Playing != _lastMediaPlaying || MediaBtn.Content == null)
+            {
+                _lastMediaPlaying = info.Playing;
+                MediaBtn.Content = Icons.Vector("music", 17, info.Playing);
+            }
         }
         if (_mediaPopup?.IsOpen == true) UpdateMediaUi();
     }
@@ -166,7 +192,8 @@ public partial class MainWindow
     private void ShowMedia()
     {
         EnsureMediaPopup();
-        _mediaPopup!.IsOpen = !_mediaPopup.IsOpen;
+        PlaceSidePopup(_mediaPopup!, 396);
+        _mediaPopup.IsOpen = !_mediaPopup.IsOpen;
         if (_mediaPopup.IsOpen) { UpdateMediaUi(); _ = PollMediaAsync(); }
     }
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
@@ -32,12 +33,12 @@ public partial class MainWindow
     {
         S.SideCompact = !S.SideCompact;
         SaveSettings();
-        ApplyAll();
+        ApplyEverywhere();
     }
 
     // ---------- profile (osobne ciasteczka i dane stron) ----------
 
-    private readonly Dictionary<string, CoreWebView2Environment> _profileEnvs = new();
+    private static readonly Dictionary<string, CoreWebView2Environment> _profileEnvs = new();
 
     private async Task<CoreWebView2Environment?> GetProfileEnvAsync(string id)
     {
@@ -78,7 +79,7 @@ public partial class MainWindow
 
     // ---------- tryb HTTPS i ostrzeżenia o niebezpiecznych stronach ----------
 
-    private readonly HashSet<string> _certAllowed = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> _certAllowed = new(StringComparer.OrdinalIgnoreCase);
 
     private static bool IsLocalHost(string host)
     {
@@ -194,7 +195,7 @@ public partial class MainWindow
                 if (i >= 0) S.CustomThemes[i] = ct; else S.CustomThemes.Add(ct);
                 Themes.SetCustom(S.CustomThemes);
                 S.Theme = ct.Id; S.Accent = ct.Accent;
-                SaveSettings(); ApplyAll();
+                SaveSettings(); ApplyEverywhere();
                 Post(cw, new { t = "customs", items = S.CustomThemes, theme = S.Theme });
                 return true;
             }
@@ -204,7 +205,7 @@ public partial class MainWindow
                 S.CustomThemes.RemoveAll(x => x.Id == id);
                 Themes.SetCustom(S.CustomThemes);
                 if (S.Theme == id) S.Theme = "crystal";
-                SaveSettings(); ApplyAll();
+                SaveSettings(); ApplyEverywhere();
                 Post(cw, new { t = "customs", items = S.CustomThemes, theme = S.Theme });
                 return true;
             }
@@ -214,7 +215,7 @@ public partial class MainWindow
                 var ct = S.CustomThemes.FirstOrDefault(x => x.Id == id);
                 if (ct == null) return true;
                 S.Theme = ct.Id; S.Accent = ct.Accent;
-                SaveSettings(); ApplyAll();
+                SaveSettings(); ApplyEverywhere();
                 Post(cw, new { t = "customs", items = S.CustomThemes, theme = S.Theme });
                 return true;
             }
@@ -454,5 +455,171 @@ public partial class MainWindow
         _tabs.Insert(i >= 0 ? i + 1 : _tabs.Count, created);
         RebuildStrip();
         UpdateTabWidths(false);
+    }
+
+    // ---------- wiele okien ----------
+
+    private static List<MainWindow> AllWindows() => Application.Current.Windows.OfType<MainWindow>().ToList();
+
+    private static void ApplyEverywhere()
+    {
+        foreach (var w in AllWindows()) w.ApplyAll();
+    }
+
+    private void OpenNewWindow(string? url = null, bool priv = false)
+    {
+        var w = new MainWindow(url, priv);
+        w.Show();
+        w.Activate();
+    }
+
+    // ---------- panele boczne (pobieranie, odtwarzacz) ----------
+
+    private void PlaceSidePopup(Popup p, double totalWidth)
+    {
+        p.PlacementTarget = RootGrid;
+        p.Placement = PlacementMode.Relative;
+        p.HorizontalOffset = Math.Max(0, RootGrid.ActualWidth - totalWidth - 6);
+        p.VerticalOffset = TitleBar.ActualHeight + ToolBarGrid.ActualHeight - 4;
+    }
+
+    // ---------- pasek zakładek: tylko na stronie startowej ----------
+
+    private bool OnNewTabPage() =>
+        (_current?.View.CoreWebView2?.Source ?? "").StartsWith("https://gb.internal/newtab", StringComparison.OrdinalIgnoreCase);
+
+    private void UpdateBmBarVisibility()
+    {
+        var has = _store.Bookmarks.Count > 0 || _store.Folders.Count > 0;
+        var show = S.BookmarksBar switch { "never" => false, "newtab" => OnNewTabPage(), _ => true };
+        BmBar.Visibility = show && has ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CycleBookmarksBar()
+    {
+        S.BookmarksBar = S.BookmarksBar switch { "always" => "newtab", "newtab" => "never", _ => "always" };
+        SaveSettings();
+        foreach (var w in AllWindows()) w.UpdateBmBarVisibility();
+    }
+
+    // ---------- import zakładek z innych przeglądarek ----------
+
+    private sealed record ImportSource(string Label, string Path);
+
+    private static List<ImportSource> FindBrowserSources()
+    {
+        var list = new List<ImportSource>();
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        (string Name, string Dir)[] roots =
+        {
+            ("Google Chrome", Path.Combine(local, "Google", "Chrome", "User Data")),
+            ("Microsoft Edge", Path.Combine(local, "Microsoft", "Edge", "User Data")),
+            ("Brave", Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data")),
+            ("Vivaldi", Path.Combine(local, "Vivaldi", "User Data")),
+            ("Opera", Path.Combine(roaming, "Opera Software", "Opera Stable")),
+            ("Opera GX", Path.Combine(roaming, "Opera Software", "Opera GX Stable")),
+        };
+        foreach (var (name, dir) in roots)
+        {
+            if (!Directory.Exists(dir)) continue;
+            var direct = Path.Combine(dir, "Bookmarks");
+            if (File.Exists(direct)) { list.Add(new ImportSource(name, direct)); continue; }
+            foreach (var p in Directory.GetDirectories(dir))
+            {
+                var n = Path.GetFileName(p);
+                if (n != "Default" && !n.StartsWith("Profile ", StringComparison.Ordinal)) continue;
+                var f = Path.Combine(p, "Bookmarks");
+                if (File.Exists(f)) list.Add(new ImportSource(name + " – profil " + n, f));
+            }
+        }
+        return list;
+    }
+
+    private int ImportChromiumBookmarks(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var doc = JsonDocument.Parse(fs);
+        var roots = doc.RootElement.GetProperty("roots");
+        var added = 0;
+
+        void Walk(JsonElement node, string folder)
+        {
+            var type = node.TryGetProperty("type", out var tp) ? tp.GetString() : "";
+            var name = node.TryGetProperty("name", out var np) ? np.GetString() ?? "" : "";
+            if (type == "url")
+            {
+                var url = node.TryGetProperty("url", out var up) ? up.GetString() ?? "" : "";
+                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || _store.FindBookmark(url) != null) return;
+                if (folder.Length > 0 && !_store.Folders.Contains(folder)) _store.Folders.Add(folder);
+                _store.Bookmarks.Add(new Bookmark { Title = string.IsNullOrWhiteSpace(name) ? url : name, Url = url, Folder = folder });
+                added++;
+            }
+            else if (node.TryGetProperty("children", out var kids))
+            {
+                foreach (var c in kids.EnumerateArray()) Walk(c, folder.Length == 0 ? name : folder + " / " + name);
+            }
+        }
+
+        foreach (var (key, label) in new[] { ("bookmark_bar", ""), ("other", "Inne zakładki"), ("synced", "Zakładki mobilne") })
+            if (roots.TryGetProperty(key, out var root) && root.TryGetProperty("children", out var top))
+                foreach (var c in top.EnumerateArray()) Walk(c, label);
+        return added;
+    }
+
+    private void ShowImportDialog()
+    {
+        var sources = FindBrowserSources();
+        var panel = new StackPanel { Margin = new Thickness(22), Width = 400 };
+        var title = new TextBlock { Text = "Importuj zakładki", FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        panel.Children.Add(title);
+
+        var boxes = new List<(CheckBox Box, ImportSource Src)>();
+        foreach (var src in sources)
+        {
+            var cb = new CheckBox { Content = src.Label, IsChecked = true, Margin = new Thickness(0, 4, 0, 4), FontSize = 13 };
+            cb.SetResourceReference(Control.ForegroundProperty, "FgBrush");
+            boxes.Add((cb, src));
+            panel.Children.Add(cb);
+        }
+        var info = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 10, 0, 14),
+            Text = sources.Count == 0
+                ? "Nie znaleziono zakładek w Chrome, Edge, Brave, Vivaldi ani Operze. Firefox: wyeksportuj zakładki do pliku HTML i użyj przycisku „Z pliku HTML…”."
+                : "Zakładki zostaną zaimportowane razem z folderami. Przeglądarka może być otwarta. Firefox: wyeksportuj zakładki do pliku HTML i użyj „Z pliku HTML…”.",
+        };
+        info.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+        panel.Children.Add(info);
+
+        var go = new Button { Content = "Importuj zaznaczone", Height = 32, Padding = new Thickness(14, 0, 14, 0), IsDefault = true, Margin = new Thickness(0, 0, 8, 0), IsEnabled = sources.Count > 0 };
+        var file = new Button { Content = "Z pliku HTML…", Height = 32, Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Anuluj", Height = 32, Padding = new Thickness(14, 0, 14, 0), IsCancel = true };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.Add(go); row.Children.Add(file); row.Children.Add(cancel);
+        panel.Children.Add(row);
+
+        var win = new Window
+        {
+            Title = "Import zakładek", SizeToContent = SizeToContent.WidthAndHeight, Owner = this, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = panel,
+        };
+        win.SetResourceReference(BackgroundProperty, "WindowBrush");
+        go.Click += (_, _) =>
+        {
+            var total = 0;
+            var errors = new List<string>();
+            foreach (var (box, src) in boxes.Where(x => x.Box.IsChecked == true))
+            {
+                try { total += ImportChromiumBookmarks(src.Path); }
+                catch (Exception ex) { errors.Add(src.Label + ": " + ex.Message); }
+            }
+            BookmarksChanged();
+            win.Close();
+            MessageBox.Show("Zaimportowano zakładek: " + total + (errors.Count > 0 ? "\n\nBłędy:\n" + string.Join("\n", errors) : ""), "Import zakładek", MessageBoxButton.OK, MessageBoxImage.Information);
+        };
+        file.Click += (_, _) => { win.Close(); ImportBookmarks(); };
+        win.ShowDialog();
     }
 }

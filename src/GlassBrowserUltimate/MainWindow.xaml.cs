@@ -13,16 +13,19 @@ namespace GlassBrowserUltimate;
 
 public partial class MainWindow : Window
 {
-    private readonly Settings S = AppData.Load<Settings>("settings.json");
-    private readonly Store _store = new();
-    private readonly Blocker _blocker = new();
+    private static readonly Settings S = AppData.Load<Settings>("settings.json");
+    private static readonly Store _store = new();
+    private static readonly Blocker _blocker = new();
     private readonly List<BrowserTab> _tabs = new();
     private readonly List<TabGroup> _groups = new();
-    private readonly ObservableCollection<DownloadItem> _downloads = new();
+    private static readonly ObservableCollection<DownloadItem> _downloads = new();
     private readonly Stack<string> _closed = new();
     private BrowserTab? _current;
-    private CoreWebView2Environment? _env, _privEnv;
-    private string _privDir = "";
+    private static CoreWebView2Environment? _env, _privEnv;
+    private static bool _booted;
+    private readonly string? _startUrl;
+    private readonly bool _privateWindow;
+    private static string _privDir = "";
     private IntPtr _hwnd;
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly DispatcherTimer _flushTimer = new() { Interval = TimeSpan.FromSeconds(5) };
@@ -31,11 +34,16 @@ public partial class MainWindow : Window
 
     private const string NewTabUrl = "https://gb.internal/newtab";
 
-    public MainWindow()
+    public MainWindow() : this(null, false) { }
+
+    public MainWindow(string? startUrl, bool privateWindow)
     {
+        _startUrl = startUrl;
+        _privateWindow = privateWindow;
         Themes.SetCustom(S.CustomThemes ?? new());
         S.Validate();
         if (S.SettingsVersion < 2) { S.IconPack = "brave"; S.SettingsVersion = 2; }
+        if (S.SettingsVersion < 3) { if (!S.ShowBookmarksBar) S.BookmarksBar = "never"; S.SettingsVersion = 3; }
         InitializeComponent();
         DownloadsList.ItemsSource = _downloads;
         ApplyAll();
@@ -48,12 +56,25 @@ public partial class MainWindow : Window
         }
         if (S.WinMaximized) WindowState = WindowState.Maximized;
 
+        var other = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(w => w != this && w.IsLoaded);
+        if (other != null)
+        {
+            var b = other.WindowState == WindowState.Maximized ? other.RestoreBounds : new Rect(other.Left, other.Top, other.ActualWidth, other.ActualHeight);
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            WindowState = WindowState.Normal;
+            Left = b.Left + 32; Top = b.Top + 32; Width = b.Width; Height = b.Height;
+        }
+        if (_privateWindow) Title = "Prywatne okno – Glass Browser Ultimate";
+
         SourceInitialized += (_, _) => { _hwnd = new WindowInteropHelper(this).Handle; ApplyBackdrop(); };
         Loaded += async (_, _) => await InitAsync();
         StateChanged += OnStateChanged;
         SizeChanged += (_, _) => UpdateTabWidths(false);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+        AddressBox.TextChanged += (_, _) => UpdateSuggestions();
+        Deactivated += (_, _) => CloseSuggestions();
+        AddressBox.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(CloseSuggestions));
         foreach (var strip in new Panel[] { TabStrip, SideStrip })
         {
             strip.MouseMove += TabStrip_MouseMove;
@@ -74,7 +95,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppData.Dir, "WebView2"), MakeOptions());
+            _env ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppData.Dir, "WebView2"), MakeOptions());
         }
         catch (Exception ex)
         {
@@ -86,15 +107,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        _ = _blocker.LoadAsync(S.CustomRules);
+        var firstWindow = !_booted;
+        _booted = true;
+        if (firstWindow) _ = _blocker.LoadAsync(S.CustomRules);
         _sleepTimer.Tick += async (_, _) => await SleepTabsAsync();
         _sleepTimer.Start();
         _flushTimer.Tick += (_, _) => _store.FlushIfDirty();
         _flushTimer.Start();
-        Updater.CleanOld();
-        StartUpdateChecks();
+        if (firstWindow) { Updater.CleanOld(); StartUpdateChecks(); }
         StartMediaTimer();
 
+        if (firstWindow)
         foreach (var r in AppData.Load<DownloadFile>("downloads.json").Items.Take(60))
             _downloads.Add(new DownloadItem { Name = r.Name, Path = r.Path, Url = r.Url, Total = r.Size, Received = r.Size, State = r.State, Time = r.Time });
         UpdateDownloadsEmpty();
@@ -104,6 +127,7 @@ public partial class MainWindow : Window
 
     private async Task RestoreOrOpenAsync()
     {
+        if (_startUrl != null || _privateWindow) { await AddTabAsync(_startUrl); AddressBox.Focus(); return; }
         if (!S.WelcomeDone) { await AddTabAsync("gb://welcome"); return; }
 
         if (S.Startup == "restore")
@@ -134,6 +158,7 @@ public partial class MainWindow : Window
 
     private async Task<BrowserTab?> CreateTabAsync(bool priv, string profile = "main")
     {
+        priv |= _privateWindow;
         var env = priv ? await GetPrivEnvAsync() : profile == "main" ? _env : await GetProfileEnvAsync(profile);
         if (env == null) return null;
 
@@ -204,6 +229,7 @@ public partial class MainWindow : Window
         UpdateStar();
         UpdateShield();
         UpdateTranslateIcon();
+        UpdateBmBarVisibility();
         SetLoadBar(tab.Loading);
     }
 
@@ -363,6 +389,17 @@ public partial class MainWindow : Window
 
     private void AddressBox_KeyDown(object sender, KeyEventArgs e)
     {
+        if (_sugPopup?.IsOpen == true && (e.Key == Key.Down || e.Key == Key.Up)) { MoveSuggestion(e.Key == Key.Down ? 1 : -1); e.Handled = true; return; }
+        if (e.Key == Key.Enter && _sugPopup?.IsOpen == true && _sugIndex >= 0 && _sugIndex < _sugItems.Count)
+        {
+            var picked = _sugItems[_sugIndex].Url;
+            CloseSuggestions();
+            Go(picked);
+            _current?.View.Focus();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter || e.Key == Key.Escape) CloseSuggestions();
         if (e.Key == Key.Enter)
         {
             var text = AddressBox.Text;
@@ -432,7 +469,9 @@ public partial class MainWindow : Window
         switch (combo)
         {
             case "ctrl+t": _ = NewTabAndFocusAsync(false); return true;
-            case "ctrl+shift+n": _ = NewTabAndFocusAsync(true); return true;
+            case "ctrl+n": OpenNewWindow(); return true;
+            case "ctrl+shift+n": OpenNewWindow(null, true); return true;
+            case "ctrl+shift+b": S.BookmarksBar = S.BookmarksBar == "never" ? "always" : "never"; SaveSettings(); foreach (var w in AllWindows()) w.UpdateBmBarVisibility(); return true;
             case "ctrl+w": if (tab != null) Dispatcher.BeginInvoke(new Action(() => CloseTab(tab))); return true;
             case "ctrl+shift+t": if (_closed.Count > 0) _ = AddTabAsync(_closed.Pop()); return true;
             case "ctrl+l": case "f6": case "alt+d": AddressBox.Focus(); return true;

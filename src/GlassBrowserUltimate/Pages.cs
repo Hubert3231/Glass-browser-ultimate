@@ -207,7 +207,8 @@ main.append(
  sec('start','Strona startowa','Co widać po otwarciu nowej karty.',
   row('Przy uruchomieniu','',select('Startup',[['newtab','Nowa karta'],['restore','Przywróć poprzednie karty'],['home','Strona domowa']])),
   row('Strona domowa','',text('HomePage','https://','280px')),
-  row('Pasek zakładek','',toggle('ShowBookmarksBar')),
+  row('Pasek zakładek','Kiedy pokazywać pasek z zakładkami pod paskiem adresu (Ctrl+Shift+B).',select('BookmarksBar',[['always','Zawsze'],['newtab','Tylko na stronie startowej'],['never','Nigdy']])),
+  row('Import zakładek','Z Chrome, Edge, Brave, Vivaldi, Opery lub z pliku HTML (np. z Firefoksa).',btn('Importuj…',()=>post({t:'bm-import'}))),
   row('Zegar','',toggle('ShowClock')),row('Zegar 12-godzinny','',toggle('Hour12')),row('Sekundy w zegarze','',toggle('ClockSeconds')),
   row('Nazwa przeglądarki na stronie startowej','Napis „Glass Browser Ultimate” nad zegarem.',toggle('ShowTitle')),
   row('Pole wyszukiwania','',toggle('ShowSearch')),row('Kafelki z ulubionymi stronami','',toggle('ShowTiles')),
@@ -265,7 +266,7 @@ post({t:'ext-list'});
 .tx{flex:1;min-width:0}.tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx small{opacity:.6;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx input{width:100%;margin-bottom:4px}.empty{opacity:.6;padding:16px;text-align:center}.it select{max-width:150px;padding:6px 8px}
 """;
-        const string body = """<div class="wrap"><h1>Zakładki</h1><p style="opacity:.65;margin:0">Przeciągnij zakładkę na nagłówek folderu, aby ją tam przenieść.</p><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj (HTML)</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><select id="nf"></select><button class="b pri" id="add">Dodaj zakładkę</button></div><div class="bar panel"><input type="text" id="fn" placeholder="Nazwa nowego folderu"><button class="b pri" id="fadd">Utwórz folder</button></div><div id="list"></div></div>""";
+        const string body = """<div class="wrap"><h1>Zakładki</h1><p style="opacity:.65;margin:0">Przeciągnij zakładkę na nagłówek folderu, aby ją tam przenieść.</p><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj…</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><select id="nf"></select><button class="b pri" id="add">Dodaj zakładkę</button></div><div class="bar panel"><input type="text" id="fn" placeholder="Nazwa nowego folderu"><button class="b pri" id="fadd">Utwórz folder</button></div><div id="list"></div></div>""";
         const string script = """
 let items=D.items.slice(),folders=D.folders.slice();
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}};
