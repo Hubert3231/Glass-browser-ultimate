@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -27,7 +29,8 @@ internal sealed class AboutWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var v = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(1, 0, 0);
-        var version = v.Major + "." + v.Minor + "." + Math.Max(0, v.Build);
+        var version = v.Major + "." + v.Minor;
+        var build = Math.Max(0, v.Build);
 
         var logo = new Image
         {
@@ -59,8 +62,16 @@ internal sealed class AboutWindow : Window
         panel.Children.Add(Text("Glass Browser Ultimate", 22, fg, FontWeights.SemiBold));
         panel.Children.Add(pill);
         panel.Children.Add(Text("Szklana przeglądarka na silniku Chromium.", 12.5, dim, null, 16));
-        panel.Children.Add(Text("Silnik WebView2: " + engine, 12, dim, null, 6));
+        panel.Children.Add(Text("Kompilacja " + build + " · Silnik WebView2: " + engine, 12, dim, null, 6));
         panel.Children.Add(Text(AppData.Portable ? "Wersja przenośna" : "Wersja zainstalowana", 12, dim, null, 2));
+        panel.Children.Add(Text("Autor: Hubert3231 (GitHub)", 13, fg, FontWeights.SemiBold, 16));
+        panel.Children.Add(Text("Stworzone z pomocą Claude AI (Anthropic)", 12, dim, null, 3));
+        var link = new Hyperlink(new Run("github.com/Hubert3231/Glass-browser-ultimate")) { Foreground = new SolidColorBrush(accent) };
+        link.Click += (_, _) =>
+        {
+            try { Process.Start(new ProcessStartInfo("https://github.com/Hubert3231/Glass-browser-ultimate") { UseShellExecute = true }); } catch { }
+        };
+        panel.Children.Add(new TextBlock(link) { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) });
         panel.Children.Add(close);
 
         var card = new Border

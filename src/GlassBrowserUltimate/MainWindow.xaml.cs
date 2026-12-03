@@ -33,6 +33,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        Themes.SetCustom(S.CustomThemes ?? new());
         S.Validate();
         if (S.SettingsVersion < 2) { S.IconPack = "brave"; S.SettingsVersion = 2; }
         InitializeComponent();
@@ -53,9 +54,12 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => UpdateTabWidths(false);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
-        TabStrip.MouseMove += TabStrip_MouseMove;
-        TabStrip.MouseLeftButtonUp += (_, _) => EndDrag();
-        TabStrip.LostMouseCapture += (_, _) => { if (_dragTab != null) EndDrag(); };
+        foreach (var strip in new Panel[] { TabStrip, SideStrip })
+        {
+            strip.MouseMove += TabStrip_MouseMove;
+            strip.MouseLeftButtonUp += (_, _) => EndDrag();
+            strip.LostMouseCapture += (_, _) => { if (_dragTab != null) EndDrag(); };
+        }
     }
 
     // ---------- start ----------
@@ -87,6 +91,9 @@ public partial class MainWindow : Window
         _sleepTimer.Start();
         _flushTimer.Tick += (_, _) => _store.FlushIfDirty();
         _flushTimer.Start();
+        Updater.CleanOld();
+        StartUpdateChecks();
+        StartMediaTimer();
 
         foreach (var r in AppData.Load<DownloadFile>("downloads.json").Items.Take(60))
             _downloads.Add(new DownloadItem { Name = r.Name, Path = r.Path, Url = r.Url, Total = r.Size, Received = r.Size, State = r.State, Time = r.Time });
@@ -104,15 +111,15 @@ public partial class MainWindow : Window
             var ses = AppData.Load<SessionFile>("session.json");
             if (ses.Tabs.Count > 0)
             {
-                foreach (var g in ses.Groups) _groups.Add(MakeGroup(g.Name, g.Color, g.Collapsed));
+                foreach (var g in ses.Groups) _groups.Add(MakeGroup(g.Name, g.Color, g.Collapsed, g.Id));
                 BrowserTab? first = null;
                 foreach (var st in ses.Tabs)
                 {
-                    var t = await CreateTabAsync(false);
+                    var t = await CreateTabAsync(false, string.IsNullOrEmpty(st.Profile) || (st.Profile != "main" && !S.Profiles.Any(p => p.Id == st.Profile)) ? "main" : st.Profile);
                     if (t?.View.CoreWebView2 == null) continue;
                     first ??= t;
                     t.View.CoreWebView2.Navigate(string.IsNullOrWhiteSpace(st.Url) ? NewTabUrl : st.Url);
-                    if (!string.IsNullOrEmpty(st.Group)) SetTabGroup(t, _groups.FirstOrDefault(g => g.Name == st.Group), false);
+                    if (!string.IsNullOrEmpty(st.Group)) SetTabGroup(t, _groups.FirstOrDefault(g => g.Id == st.Group) ?? _groups.FirstOrDefault(g => g.Name == st.Group), false);
                     if (st.Pinned) { t.SetPinned(true); }
                 }
                 if (first != null) { Select(first); RebuildStrip(); UpdateTabWidths(false); return; }
@@ -125,14 +132,15 @@ public partial class MainWindow : Window
 
     // ---------- karty ----------
 
-    private async Task<BrowserTab?> CreateTabAsync(bool priv)
+    private async Task<BrowserTab?> CreateTabAsync(bool priv, string profile = "main")
     {
-        var env = priv ? await GetPrivEnvAsync() : _env;
+        var env = priv ? await GetPrivEnvAsync() : profile == "main" ? _env : await GetProfileEnvAsync(profile);
         if (env == null) return null;
 
-        var tab = new BrowserTab { Env = env, Private = priv };
+        var tab = new BrowserTab { Env = env, Private = priv, ProfileId = profile };
         tab.Header.Tag = tab;
         tab.ApplyStyle(S);
+        tab.SetProfile(profile, S.Profiles.FirstOrDefault(p => p.Id == profile)?.Color);
         if (priv) tab.TitleText.Text = "Prywatna karta";
         tab.Header.MouseLeftButtonDown += (_, _) => { Select(tab); BeginDrag(tab); };
         tab.Header.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) CloseTab(tab); };
@@ -166,9 +174,9 @@ public partial class MainWindow : Window
         return tab;
     }
 
-    private async Task AddTabAsync(string? input, bool priv = false)
+    private async Task AddTabAsync(string? input, bool priv = false, string profile = "main")
     {
-        var tab = await CreateTabAsync(priv);
+        var tab = await CreateTabAsync(priv, profile);
         if (tab?.View.CoreWebView2 == null) return;
         tab.View.CoreWebView2.Navigate(string.IsNullOrWhiteSpace(input) ? NewTabUrl : ToUrl(input));
     }
@@ -235,19 +243,27 @@ public partial class MainWindow : Window
 
     private void RebuildStrip()
     {
+        var side = S.TabLayout == "side";
+        Panel panel = side ? SideStrip : TabStrip;
         TabStrip.Children.Clear();
+        SideStrip.Children.Clear();
         TabGroup? last = null;
         foreach (var t in _tabs)
         {
-            if (t.Group != null && t.Group != last) TabStrip.Children.Add(t.Group.Chip);
+            if (t.Group != null && t.Group != last) panel.Children.Add(t.Group.Chip);
             last = t.Group;
             if (t.Group?.Collapsed == true && t != _current) continue;
-            TabStrip.Children.Add(t.Header);
+            panel.Children.Add(t.Header);
         }
     }
 
     private void UpdateTabWidths(bool animate)
     {
+        if (S.TabLayout == "side")
+        {
+            foreach (var t in _tabs) { t.Header.BeginAnimation(WidthProperty, null); t.Header.Width = double.NaN; }
+            return;
+        }
         var visible = TabStrip.Children.OfType<Border>().Select(b => b.Tag).OfType<BrowserTab>().Where(t => _tabs.Contains(t)).ToList();
         if (visible.Count == 0) return;
         var chips = TabStrip.Children.OfType<Border>().Where(b => b.Tag is TabGroup).Sum(b => (b.ActualWidth > 0 ? b.ActualWidth : 70) + 6);
@@ -468,36 +484,41 @@ public partial class MainWindow : Window
 
     private BrowserTab? _dragTab;
     private bool _dragging;
-    private Point _dragStart;
+    private double _dragStart;
     private double _dragGrab;
+
+    private bool Vert => S.TabLayout == "side";
+    private Panel ActiveStrip => Vert ? SideStrip : TabStrip;
+
+    private double Axis(Point p) => Vert ? p.Y : p.X;
 
     private void BeginDrag(BrowserTab tab)
     {
         _dragTab = tab;
         _dragging = false;
-        _dragStart = Mouse.GetPosition(TabStrip);
-        _dragGrab = Mouse.GetPosition(tab.Header).X;
-        TabStrip.CaptureMouse();
+        _dragStart = Axis(Mouse.GetPosition(ActiveStrip));
+        _dragGrab = Axis(Mouse.GetPosition(tab.Header));
+        ActiveStrip.CaptureMouse();
     }
 
-    private static double SlotWidth(FrameworkElement e)
+    private double Slot(FrameworkElement e)
     {
-        var w = double.IsNaN(e.Width) ? e.ActualWidth : e.Width;
-        return w + e.Margin.Left + e.Margin.Right;
+        if (Vert) return (double.IsNaN(e.Height) ? e.ActualHeight : e.Height) + e.Margin.Top + e.Margin.Bottom;
+        return (double.IsNaN(e.Width) ? e.ActualWidth : e.Width) + e.Margin.Left + e.Margin.Right;
     }
 
-    private double LeftOf(FrameworkElement child)
+    private double StartOf(FrameworkElement child)
     {
         double x = 0;
-        foreach (var c in TabStrip.Children.OfType<FrameworkElement>())
+        foreach (var c in ActiveStrip.Children.OfType<FrameworkElement>())
         {
-            if (c == child) return x + child.Margin.Left;
-            x += SlotWidth(c);
+            if (c == child) return x + (Vert ? child.Margin.Top : child.Margin.Left);
+            x += Slot(c);
         }
         return x;
     }
 
-    private double CenterOf(FrameworkElement c) => LeftOf(c) + (SlotWidth(c) - c.Margin.Left - c.Margin.Right) / 2;
+    private double MidOf(FrameworkElement c) => StartOf(c) + (Slot(c) - (Vert ? c.Margin.Top + c.Margin.Bottom : c.Margin.Left + c.Margin.Right)) / 2;
 
     private void TabStrip_MouseMove(object sender, MouseEventArgs e)
     {
@@ -505,31 +526,31 @@ public partial class MainWindow : Window
         if (tab == null) return;
         if (e.LeftButton != MouseButtonState.Pressed) { EndDrag(); return; }
 
-        var pos = e.GetPosition(TabStrip);
+        var pos = Axis(e.GetPosition(ActiveStrip));
         if (!_dragging)
         {
-            if (Math.Abs(pos.X - _dragStart.X) < 6) return;
+            if (Math.Abs(pos - _dragStart) < 6) return;
             _dragging = true;
             Panel.SetZIndex(tab.Header, 10);
         }
 
         var h = tab.Header;
-        var width = double.IsNaN(h.Width) ? h.ActualWidth : h.Width;
-        var wantLeft = Math.Max(0, pos.X - _dragGrab);
-        var center = wantLeft + width / 2;
+        var size = Vert ? (double.IsNaN(h.Height) ? h.ActualHeight : h.Height) : (double.IsNaN(h.Width) ? h.ActualWidth : h.Width);
+        var want = Math.Max(0, pos - _dragGrab);
+        var center = want + size / 2;
 
         for (var step = 0; step < 4; step++)
         {
-            var kids = TabStrip.Children.OfType<FrameworkElement>().ToList();
+            var kids = ActiveStrip.Children.OfType<FrameworkElement>().ToList();
             var i = kids.IndexOf(h);
             if (i < 0) break;
-            var left = i > 0 ? kids[i - 1] : null;
-            var right = i < kids.Count - 1 ? kids[i + 1] : null;
+            var before = i > 0 ? kids[i - 1] : null;
+            var after = i < kids.Count - 1 ? kids[i + 1] : null;
 
-            if (left?.Tag is BrowserTab lt && center < CenterOf(left)) { if (!SwapTabs(tab, lt)) break; }
-            else if (right?.Tag is BrowserTab rt && center > CenterOf(right)) { if (!SwapTabs(tab, rt)) break; }
-            else if (left?.Tag is TabGroup lg && tab.Group == lg && center < CenterOf(left)) { tab.SetGroup(null); RebuildStrip(); UpdateTabWidths(false); }
-            else if (right?.Tag is TabGroup rg && tab.Group != rg && center > CenterOf(right))
+            if (before?.Tag is BrowserTab lt && center < MidOf(before)) { if (!SwapTabs(tab, lt)) break; }
+            else if (after?.Tag is BrowserTab rt && center > MidOf(after)) { if (!SwapTabs(tab, rt)) break; }
+            else if (before?.Tag is TabGroup lg && tab.Group == lg && center < MidOf(before)) { tab.SetGroup(null); RebuildStrip(); UpdateTabWidths(false); }
+            else if (after?.Tag is TabGroup rg && tab.Group != rg && center > MidOf(after))
             {
                 var first = _tabs.FirstOrDefault(t => t.Group == rg);
                 if (first == null || !SwapTabs(tab, first)) break;
@@ -537,7 +558,8 @@ public partial class MainWindow : Window
             else break;
         }
 
-        h.RenderTransform = new TranslateTransform(wantLeft - LeftOf(h), 0);
+        var shift = want - StartOf(h);
+        h.RenderTransform = Vert ? new TranslateTransform(0, shift) : new TranslateTransform(shift, 0);
     }
 
     private bool SwapTabs(BrowserTab tab, BrowserTab neighbour)
@@ -572,6 +594,7 @@ public partial class MainWindow : Window
             Panel.SetZIndex(tab.Header, 0);
         }
         TabStrip.ReleaseMouseCapture();
+        SideStrip.ReleaseMouseCapture();
         if (was) { RebuildStrip(); UpdateTabWidths(false); }
     }
 }

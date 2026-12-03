@@ -60,12 +60,18 @@ internal static class Icons
         ["find"] = "M10.5,3 A7.5,7.5 0 1 1 10.5,18 A7.5,7.5 0 1 1 10.5,3 Z M21,21 L16,16",
         ["translate"] = "M4,5 H13 M9,3 V5 M11,5 C11,9 8,12 4,14 M6,8 C7,10 9,12 12,13.5 M13,21 L17,11 L21,21 M14.5,18 H19.5",
         ["folder"] = "M3,6 A1,1 0 0 1 4,5 H9 L11,7 H20 A1,1 0 0 1 21,8 V18 A1,1 0 0 1 20,19 H4 A1,1 0 0 1 3,18 Z",
+        ["play"] = "M7,4 L19,12 L7,20 Z",
+        ["pause"] = "M8,5 V19 M16,5 V19",
+        ["next"] = "M5,5 L15,12 L5,19 Z M19,5 V19",
+        ["prev"] = "M19,5 L9,12 L19,19 Z M5,5 V19",
+        ["music"] = "M9,18 V6 L19,4 V16 M9,18 A3,3 0 1 1 6,15 A3,3 0 0 1 9,18 Z M19,16 A3,3 0 1 1 16,13 A3,3 0 0 1 19,16 Z",
+        ["side"] = "M4,5 H20 V19 H4 Z M9,5 V19",
         ["globe"] = "M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M3,12 H21 M12,3 C15,6 15,18 12,21 C9,18 9,6 12,3",
     };
 
     public static string PathOf(string key) => PathData.TryGetValue(key, out var d) ? d : PathData["globe"];
 
-    public static FrameworkElement Vector(string key, double size = 18, bool accent = false)
+    public static FrameworkElement Vector(string key, double size = 18, bool accent = false, bool fill = false)
     {
         var filled = key == "starOn";
         if (key == "starOn") key = "star";
@@ -77,6 +83,7 @@ internal static class Icons
         };
         path.SetResourceReference(Shape.StrokeProperty, filled || accent ? "AccentBrush" : "FgBrush");
         if (filled) path.SetResourceReference(Shape.FillProperty, "AccentBrush");
+        else if (fill) path.SetResourceReference(Shape.FillProperty, accent ? "AccentBrush" : "FgBrush");
         var canvas = new Canvas { Width = 24, Height = 24 };
         canvas.Children.Add(path);
         return new Viewbox { Width = size, Height = size, Child = canvas };

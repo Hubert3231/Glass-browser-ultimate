@@ -29,12 +29,13 @@ public partial class MainWindow
         ApplyIcons();
         ToolRow.Height = new GridLength(S.Density == "compact" ? 40 : S.Density == "comfy" ? 52 : 46);
         foreach (var t in _tabs) t.ApplyStyle(S);
+        ApplyLayout();
         foreach (var g in _groups) StyleChip(g);
         UpdateTabWidths(false);
         RefreshBookmarksBar();
         var scheme = Themes.Get(S.Theme).Dark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
         foreach (var t in _tabs)
-            if (t.View.CoreWebView2 != null) { try { t.View.CoreWebView2.Profile.PreferredColorScheme = scheme; } catch { } }
+            if (t.View.CoreWebView2 != null) { try { t.View.CoreWebView2.Profile.PreferredColorScheme = scheme; } catch { } ApplyTracking(t); }
         PushToInternal(new { t = "css", css = Themes.CssVars(S) });
     }
 
@@ -81,6 +82,7 @@ public partial class MainWindow
         Icons.Apply(NewTabBtn, p, "newtab", 17); Icons.Apply(MenuBtn, p, "menu"); Icons.Apply(DownloadBtn, p, "download");
         Icons.Apply(ShieldBtn, p, "shield", 17); Icons.Apply(MinBtn, p, "min", 12); Icons.Apply(CloseBtn, p, "closeWin", 12);
         Icons.Apply(FindClose, p, "close", 14);
+        Icons.Apply(MediaBtn, p, "music", 17);
         UpdateReloadIcon();
         UpdateMaxIcon();
         UpdateStar();
@@ -159,13 +161,14 @@ public partial class MainWindow
 
     // ---------- grupy kart (jak w Brave) ----------
 
-    private TabGroup MakeGroup(string name, string color, bool collapsed)
+    private TabGroup MakeGroup(string name, string color, bool collapsed, string? id = null)
     {
         var g = new TabGroup { Name = name, Color = color, Collapsed = collapsed };
+        if (!string.IsNullOrEmpty(id)) g.Id = id;
         g.ChipText = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         g.Chip = new Border
         {
-            Tag = g, Height = 24, MinWidth = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(4, 0, 4, 0),
+            Tag = g, HorizontalAlignment = HorizontalAlignment.Left, Height = 24, MinWidth = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(4, 0, 4, 0),
             VerticalAlignment = VerticalAlignment.Center, Child = g.ChipText, Cursor = Cursors.Hand,
         };
         WindowChrome.SetIsHitTestVisibleInChrome(g.Chip, true);
@@ -377,6 +380,11 @@ public partial class MainWindow
             var folder = f;
             var btn = new Button { Content = BmContent(Icons.Vector("folder", 15), folder), Style = (Style)FindResource("BmButton"), ToolTip = folder };
             btn.Click += (_, _) => ShowFolderMenu(folder, btn);
+            btn.AllowDrop = true;
+            btn.DragEnter += (_, e) => { if (e.Data.GetDataPresent("gb-bookmark")) btn.Opacity = 0.6; };
+            btn.DragLeave += (_, _) => btn.Opacity = 1;
+            btn.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("gb-bookmark") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+            btn.Drop += (_, e) => { btn.Opacity = 1; if (e.Data.GetData("gb-bookmark") is string movedId) MoveBookmarkTo(movedId, folder); e.Handled = true; };
             btn.MouseRightButtonUp += (_, e) => { ShowFolderContextMenu(folder, btn); e.Handled = true; };
             BmPanel.Children.Add(btn);
         }
@@ -386,6 +394,16 @@ public partial class MainWindow
             var bm = b;
             var btn = new Button { Content = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title), Style = (Style)FindResource("BmButton"), ToolTip = bm.Url };
             btn.Click += (_, _) => Go(bm.Url);
+            Point? dragFrom = null;
+            btn.PreviewMouseLeftButtonDown += (_, e) => dragFrom = e.GetPosition(null);
+            btn.PreviewMouseMove += (_, e) =>
+            {
+                if (e.LeftButton != MouseButtonState.Pressed || dragFrom is not { } from) return;
+                var p = e.GetPosition(null);
+                if (Math.Abs(p.X - from.X) < 8 && Math.Abs(p.Y - from.Y) < 8) return;
+                dragFrom = null;
+                DragDrop.DoDragDrop(btn, new DataObject("gb-bookmark", bm.Id), DragDropEffects.Move);
+            };
             btn.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) _ = AddTabAsync(bm.Url); };
             btn.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, btn); e.Handled = true; };
             BmPanel.Children.Add(btn);
@@ -422,6 +440,7 @@ public partial class MainWindow
             var bm = b;
             var item = new MenuItem { Header = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title) };
             item.Click += (_, _) => Go(bm.Url);
+            item.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, item); e.Handled = true; };
             m.Items.Add(item);
         }
         if (items.Count > 1)
@@ -474,6 +493,20 @@ public partial class MainWindow
         AddItem(m, "Otwórz w nowej karcie", () => _ = AddTabAsync(b.Url));
         AddItem(m, "Edytuj zakładkę (nazwa, folder)…", () => ShowBookmarkEditor(b, false, target));
         AddSep(m);
+        foreach (var f in _store.Folders.ToList())
+        {
+            var folderName = f;
+            if (b.Folder != folderName) AddItem(m, "Przenieś do folderu: " + folderName, () => MoveBookmarkTo(b.Id, folderName));
+        }
+        if (!string.IsNullOrEmpty(b.Folder)) AddItem(m, "Przenieś na pasek zakładek", () => MoveBookmarkTo(b.Id, ""));
+        AddItem(m, "Przenieś do nowego folderu…", () =>
+        {
+            var n = Ask("Nowy folder", "");
+            if (string.IsNullOrWhiteSpace(n)) return;
+            if (!_store.Folders.Contains(n)) _store.Folders.Add(n);
+            MoveBookmarkTo(b.Id, n);
+        });
+        AddSep(m);
         AddItem(m, "Usuń zakładkę", () => { _store.Bookmarks.Remove(b); BookmarksChanged(); });
         m.IsOpen = true;
     }
@@ -488,8 +521,17 @@ public partial class MainWindow
         var folder = new ComboBox { Width = 290, Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(8, 5, 8, 5) };
         folder.Items.Add("Pasek zakładek");
         foreach (var f in _store.Folders) folder.Items.Add(f);
+        folder.Items.Add("➕ Nowy folder…");
         folder.SelectedIndex = string.IsNullOrEmpty(b.Folder) ? 0 : Math.Max(0, _store.Folders.IndexOf(b.Folder) + 1);
 
+        var newName = new TextBox { Width = 290, Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(8, 6, 8, 6), FontSize = 13, Visibility = Visibility.Collapsed, ToolTip = "Nazwa nowego folderu" };
+        folder.SelectionChanged += (_, _) =>
+        {
+            var isNewFolder = folder.SelectedIndex == folder.Items.Count - 1;
+            newName.Visibility = isNewFolder ? Visibility.Visible : Visibility.Collapsed;
+            if (isNewFolder) Dispatcher.BeginInvoke(new Action(() => newName.Focus()), DispatcherPriority.Input);
+        };
+        newName.KeyDown += (_, e) => { if (e.Key == Key.Enter) popup.IsOpen = false; };
         var remove = new Button { Content = "Usuń", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
         var done = new Button { Content = "Gotowe", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
         remove.Click += (_, _) => { removed = true; _store.Bookmarks.Remove(b); popup.IsOpen = false; };
@@ -500,7 +542,13 @@ public partial class MainWindow
             if (!removed)
             {
                 if (!string.IsNullOrWhiteSpace(name.Text)) b.Title = name.Text.Trim();
-                b.Folder = folder.SelectedIndex <= 0 ? "" : _store.Folders[folder.SelectedIndex - 1];
+                var idx = folder.SelectedIndex;
+                if (idx == folder.Items.Count - 1)
+                {
+                    var nn = newName.Text.Trim();
+                    if (nn.Length > 0) { if (!_store.Folders.Contains(nn)) _store.Folders.Add(nn); b.Folder = nn; }
+                }
+                else b.Folder = idx <= 0 ? "" : _store.Folders[idx - 1];
             }
             BookmarksChanged();
         };
@@ -509,7 +557,7 @@ public partial class MainWindow
         buttons.Children.Add(remove);
         buttons.Children.Add(done);
         var panel = new StackPanel();
-        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(folder); panel.Children.Add(buttons);
+        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(folder); panel.Children.Add(newName); panel.Children.Add(buttons);
         popup.Child = PopupCard(panel);
         popup.IsOpen = true;
         Dispatcher.BeginInvoke(new Action(() => { name.Focus(); name.SelectAll(); }), DispatcherPriority.Input);
@@ -556,6 +604,14 @@ public partial class MainWindow
         AddItem(m, "Nowy folder zakładek…", NewFolderPrompt);
         AddItem(m, "Historia\tCtrl+H", () => _ = AddTabAsync("gb://history"));
         AddItem(m, "Pobieranie\tCtrl+J", ShowDownloads);
+        AddItem(m, "Ciasteczka", () => _ = AddTabAsync("gb://cookies"));
+        AddItem(m, "Uprawnienia stron", () => _ = AddTabAsync("gb://permissions"));
+        foreach (var prof in S.Profiles.ToList())
+        {
+            var pid = prof.Id;
+            AddItem(m, "Nowa karta w profilu: " + prof.Name, () => _ = AddTabAsync(null, false, pid));
+        }
+        if (_media != null && _mediaTab != null) AddItem(m, "Odtwarzacz mediów", ShowMedia);
         AddSep(m);
         AddItem(m, "Znajdź na stronie\tCtrl+F", OpenFind);
         AddItem(m, "Przetłumacz stronę\tCtrl+Shift+L", TranslateCurrent);
@@ -565,6 +621,8 @@ public partial class MainWindow
         AddItem(m, "Narzędzia deweloperskie\tF12", () => cw?.OpenDevToolsWindow());
         AddSep(m);
         AddItem(m, "Ustawienia\tCtrl+,", () => _ = AddTabAsync("gb://settings"));
+        if (_upd != null) AddItem(m, "Dostępna aktualizacja " + _upd.Version + "…", ShowUpdateFound);
+        AddItem(m, "Sprawdź aktualizacje", () => _ = CheckUpdatesAsync(true, null));
         AddItem(m, "O programie", ShowAbout);
         m.IsOpen = true;
     }

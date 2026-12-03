@@ -110,6 +110,7 @@
       </Border>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+        <Button x:Name="MediaBtn" Style="{StaticResource IconButton}" Visibility="Collapsed" ToolTip="Teraz odtwarzane" Click="MediaBtn_Click"/>
         <Button x:Name="DownloadBtn" Style="{StaticResource IconButton}" ToolTip="Pobieranie (Ctrl+J)" Click="DownloadBtn_Click"/>
         <Button x:Name="MenuBtn" Style="{StaticResource IconButton}" ToolTip="Menu" Click="MenuBtn_Click"/>
       </StackPanel>
@@ -126,7 +127,21 @@
     </Border>
 
     <!-- Wyszukiwanie na stronie -->
-    <Border x:Name="FindBar" Grid.Row="3" Height="40" Visibility="Collapsed" Background="{DynamicResource ToolBrush}">
+    <StackPanel Grid.Row="3">
+    <Border x:Name="UpdateBar" Visibility="Collapsed" MinHeight="44" Background="{DynamicResource AccentBrush}">
+      <DockPanel Margin="16,6">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="UpdBtn1" Style="{StaticResource TextButton}" Visibility="Collapsed" Click="UpdBtn1_Click"/>
+          <Button x:Name="UpdBtn2" Style="{StaticResource TextButton}" Visibility="Collapsed" Click="UpdBtn2_Click"/>
+          <Button x:Name="UpdBtn3" Style="{StaticResource TextButton}" Visibility="Collapsed" Click="UpdBtn3_Click"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="UpdText" Foreground="White" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <ProgressBar x:Name="UpdProgress" Height="4" Margin="0,5,0,0" Visibility="Collapsed" Maximum="100" Foreground="White" Background="#44FFFFFF" BorderThickness="0"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border x:Name="FindBar" Height="40" Visibility="Collapsed" Background="{DynamicResource ToolBrush}">
       <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
         <Border CornerRadius="10" Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1" Width="280" Height="28">
           <TextBox x:Name="FindBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource FgBrush}"
@@ -138,8 +153,35 @@
       </StackPanel>
     </Border>
 
+    </StackPanel>
+
     <!-- Obszar stron -->
-    <Grid x:Name="WebHost" Grid.Row="4" Margin="6,0,6,6" Background="Transparent"/>
+    <Grid x:Name="BodyGrid" Grid.Row="4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition x:Name="SideCol" Width="0"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Boczny panel kart (jak w Zen / Arc) -->
+      <Border x:Name="SidePanel" Grid.Column="0" Visibility="Collapsed" Margin="6,0,0,6" CornerRadius="16"
+              Background="{DynamicResource BarBrush}" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1">
+        <DockPanel>
+          <Button x:Name="SideNewBtn" DockPanel.Dock="Top" Style="{StaticResource TextButton}" Margin="8,8,8,6" Padding="10,8" HorizontalContentAlignment="Left" Click="SideNewBtn_Click" ToolTip="Nowa karta (Ctrl+T)">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <ContentControl x:Name="SideNewIcon" VerticalAlignment="Center"/>
+              <TextBlock x:Name="SideNewTxt" Text="Nowa karta" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="SideToggleBtn" DockPanel.Dock="Bottom" Style="{StaticResource IconButton}" Width="34" Height="34" Margin="8,4,8,8" HorizontalAlignment="Left"
+                  Click="SideToggleBtn_Click" ToolTip="Zwiń / rozwiń panel"/>
+          <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="SideStrip"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <Grid x:Name="WebHost" Grid.Column="1" Margin="6,0,6,6" Background="Transparent"/>
+    </Grid>
 
     <!-- Panel pobierania -->
     <Popup x:Name="DownloadsPopup" PlacementTarget="{Binding ElementName=DownloadBtn}" Placement="Bottom" HorizontalOffset="-350"

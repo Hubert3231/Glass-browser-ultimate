@@ -102,6 +102,7 @@ public partial class MainWindow
         cw.NavigationCompleted += (_, e) =>
         {
             tab.Loading = false;
+            if (HandleUpgradeResult(tab, cw, e)) return;
             if (tab == _current) { UpdateReloadIcon(); SetLoadBar(false); UpdateNav(); UpdateStar(); UpdateAddress(); }
             if (e.IsSuccess && !tab.Private) _store.AddHistory(cw.Source, cw.DocumentTitle);
             if (e.IsSuccess && cw.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) _ = DetectLanguageAsync(tab, cw);
@@ -112,11 +113,12 @@ public partial class MainWindow
             var deferral = e.GetDeferral();
             try
             {
-                var created = await CreateTabAsync(tab.Private);
+                var created = await CreateTabAsync(tab.Private, tab.ProfileId);
                 if (created?.View.CoreWebView2 != null)
                 {
                     e.NewWindow = created.View.CoreWebView2;
                     e.Handled = true;
+                    PlaceNextTo(created, tab);
                 }
             }
             finally { deferral.Complete(); }
@@ -133,6 +135,9 @@ public partial class MainWindow
             if (!had && FaviconCache.Has(host) && _store.Bookmarks.Any(b => FaviconCache.HostOf(b.Url) == host)) RefreshBookmarksBar();
         };
         cw.PermissionRequested += (_, e) => OnPermission(e);
+        cw.ServerCertificateErrorDetected += (_, e) => OnCertError(tab, e);
+        try { cw.Settings.IsReputationCheckingRequired = true; } catch { }
+        ApplyTracking(tab);
         cw.IsDocumentPlayingAudioChanged += (_, _) => { tab.Playing = cw.IsDocumentPlayingAudio; UpdateAudioIcon(tab); };
         cw.DownloadStarting += (_, e) => OnDownload(e);
 
@@ -145,6 +150,8 @@ public partial class MainWindow
     private void OnNavStarting(BrowserTab tab, CoreWebView2 cw, CoreWebView2NavigationStartingEventArgs e)
     {
         if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u)) tab.TopHost = u.Host;
+
+        if (TryUpgradeHttps(tab, cw, e.Uri)) { e.Cancel = true; return; }
 
         if (S.StripParams && !e.IsRedirected)
         {
@@ -275,6 +282,7 @@ public partial class MainWindow
         {
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(ShortcutJs));
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(Blocker.BuildScript(S)));
+            tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(MediaHookJs));
         }
         catch { }
     }
@@ -342,6 +350,9 @@ public partial class MainWindow
         string? html = path switch
         {
             "welcome" => Pages.Welcome(S),
+            "cookies" => Pages.Cookies(S, ProfileLabel(tab)),
+            "permissions" => Pages.Permissions(S),
+            "warning" => Pages.Warning(S, QueryValue(uri, "k"), QueryValue(uri, "u"), QueryValue(uri, "d")),
             "" or "newtab" => Pages.NewTab(S, _store, _blocker),
             "settings" => Pages.SettingsPage(S, _blocker, _env?.BrowserVersionString ?? ""),
             "bookmarks" => Pages.BookmarksPage(S, _store),
@@ -399,6 +410,7 @@ public partial class MainWindow
             using var doc = JsonDocument.Parse(json);
             var r = doc.RootElement;
             if (r.ValueKind != JsonValueKind.Object || !r.TryGetProperty("t", out var tp)) return;
+            if (HandleExtraMessage(tab, cw, tp.GetString() ?? "", r)) return;
 
             switch (tp.GetString())
             {
@@ -705,12 +717,12 @@ public partial class MainWindow
     private void SaveSession()
     {
         var f = new SessionFile();
-        foreach (var g in _groups) f.Groups.Add(new SessionGroup { Name = g.Name, Color = g.Color, Collapsed = g.Collapsed });
+        foreach (var g in _groups) f.Groups.Add(new SessionGroup { Id = g.Id, Name = g.Name, Color = g.Color, Collapsed = g.Collapsed });
         foreach (var t in _tabs.Where(x => !x.Private))
         {
             var src = t.View.CoreWebView2?.Source ?? "";
             if (src.StartsWith("https://gb.internal/newtab", StringComparison.OrdinalIgnoreCase)) src = "";
-            f.Tabs.Add(new SessionTab { Url = src, Group = t.Group?.Name ?? "", Pinned = t.Pinned });
+            f.Tabs.Add(new SessionTab { Url = src, Group = t.Group?.Id ?? "", Pinned = t.Pinned, Profile = t.ProfileId });
         }
         AppData.Save("session.json", f);
     }
@@ -724,5 +736,21 @@ public partial class MainWindow
         SaveSession();
         SaveDownloads();
         _store.FlushIfDirty();
+    }
+
+    private static string QueryValue(Uri uri, string key)
+    {
+        foreach (var part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = part.Split('=', 2);
+            if (kv[0] == key) return kv.Length > 1 ? Uri.UnescapeDataString(kv[1].Replace('+', ' ')) : "";
+        }
+        return "";
+    }
+
+    private string ProfileLabel(BrowserTab tab)
+    {
+        if (tab.Private) return "Karta prywatna";
+        return tab.ProfileId == "main" ? "Główny" : S.Profiles.FirstOrDefault(p => p.Id == tab.ProfileId)?.Name ?? "Profil";
     }
 }

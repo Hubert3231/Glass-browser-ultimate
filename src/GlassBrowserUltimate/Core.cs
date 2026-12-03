@@ -98,6 +98,16 @@ internal sealed class Settings
     public bool AutoAllowCalls { get; set; } = true;
     public bool NoSleepMessengers { get; set; } = true;
     public bool AutoTranslate { get; set; } = false;
+    public bool HttpsOnly { get; set; } = true;
+    public List<string> HttpAllowed { get; set; } = new();
+    public string TrackingLevel { get; set; } = "balanced";   // none, basic, balanced, strict
+    public string TabLayout { get; set; } = "top";            // top, side
+    public bool SideCompact { get; set; } = false;
+    public bool AutoUpdateCheck { get; set; } = true;
+    public string UpdateRepo { get; set; } = "Hubert3231/Glass-browser-ultimate";
+    public string SkippedVersion { get; set; } = "";
+    public List<ProfileInfo> Profiles { get; set; } = new();
+    public List<CustomTheme> CustomThemes { get; set; } = new();
     public Dictionary<string, string> Permissions { get; set; } = new();
     public string TranslateTo { get; set; } = "pl";
     public bool WelcomeDone { get; set; } = false;
@@ -126,7 +136,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -147,7 +157,7 @@ internal sealed class Settings
 
     public void Validate()
     {
-        if (!Themes.All.Any(t => t.Id == Theme)) Theme = "crystal";
+        if (!Themes.Exists(Theme)) Theme = "crystal";
         if (!new[] { "round", "semi", "classic" }.Contains(TabStyle)) TabStyle = "round";
         if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "brave";
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
@@ -162,6 +172,12 @@ internal sealed class Settings
         DisabledSites ??= new();
         CustomRules ??= "";
         Permissions ??= new();
+        HttpAllowed ??= new();
+        Profiles ??= new();
+        CustomThemes ??= new();
+        if (!new[] { "top", "side" }.Contains(TabLayout)) TabLayout = "top";
+        if (!new[] { "none", "basic", "balanced", "strict" }.Contains(TrackingLevel)) TrackingLevel = "balanced";
+        UpdateRepo = string.IsNullOrWhiteSpace(UpdateRepo) ? "Hubert3231/Glass-browser-ultimate" : UpdateRepo.Trim();
     }
 
     public static readonly Dictionary<string, string> Langs = new()
@@ -201,8 +217,8 @@ internal sealed class HistoryEntry
 internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); public List<string> Folders { get; set; } = new(); }
 internal sealed class HistoryFile { public List<HistoryEntry> Items { get; set; } = new(); }
 
-internal sealed class SessionTab { public string Url { get; set; } = ""; public string Group { get; set; } = ""; public bool Pinned { get; set; } }
-internal sealed class SessionGroup { public string Name { get; set; } = ""; public string Color { get; set; } = "#4F8CFF"; public bool Collapsed { get; set; } }
+internal sealed class SessionTab { public string Url { get; set; } = ""; public string Group { get; set; } = ""; public bool Pinned { get; set; } public string Profile { get; set; } = "main"; }
+internal sealed class SessionGroup { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Color { get; set; } = "#4F8CFF"; public bool Collapsed { get; set; } }
 internal sealed class SessionFile { public List<SessionTab> Tabs { get; set; } = new(); public List<SessionGroup> Groups { get; set; } = new(); }
 
 internal sealed class DownloadRecord

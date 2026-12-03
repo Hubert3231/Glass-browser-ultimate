@@ -8,7 +8,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>GlassBrowserUltimate</AssemblyName>
     <RootNamespace>GlassBrowserUltimate</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.6.0</Version>
+    <Authors>Hubert3231</Authors>
+    <Company>Hubert3231</Company>
+    <Product>Glass Browser Ultimate</Product>
+    <Description>Szklana przeglądarka na silniku Chromium. Stworzona z pomocą Claude AI.</Description>
+    <Copyright>Hubert3231</Copyright>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

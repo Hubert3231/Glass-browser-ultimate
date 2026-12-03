@@ -27,7 +27,38 @@ internal static class Themes
         Solid("mocha", "Mocha", "Ciepły brąz", true, "#FF181210", "#FFF1E6D8", "#FF322824", "#FF231C19", "#FF1B1513", "#FF3D312C", "#FF2D2420", "#FF40342F", "#FF3A2F2A", "#FF201A17", "#FF261E1B", "#181210", "#181210", "#181210", "#181210"),
     };
 
-    public static ThemeDef Get(string id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
+    public static List<ThemeDef> Custom = new();
+    public static IEnumerable<ThemeDef> Every => All.Concat(Custom);
+    public static bool Exists(string id) => Every.Any(t => t.Id == id);
+    public static ThemeDef Get(string id) => Every.FirstOrDefault(t => t.Id == id) ?? All[0];
+
+    public static void SetCustom(IEnumerable<CustomTheme> list) => Custom = list.Select(FromCustom).ToList();
+
+    private static string Mix(string hex, string with, double t)
+    {
+        var a = Parse(hex); var b = Parse(with);
+        byte M(byte x, byte y) => (byte)Math.Clamp((int)Math.Round(x + (y - x) * t), 0, 255);
+        return "#FF" + M(a.R, b.R).ToString("X2") + M(a.G, b.G).ToString("X2") + M(a.B, b.B).ToString("X2");
+    }
+
+    public static ThemeDef FromCustom(CustomTheme c)
+    {
+        var rgb = c.Win.TrimStart('#');
+        var win = "#FF" + rgb;
+        switch (c.Kind)
+        {
+            case "light-glass": return LG(c.Id, c.Name, "Własny", win, c.P1, c.P2, c.P3, c.PB);
+            case "dark-solid":
+                return Solid(c.Id, c.Name, "Własny", true, win, "#FFF2F6FC", Mix(win, "#FFFFFFFF", .07), Mix(win, "#FFFFFFFF", .04), Mix(win, "#FF000000", .25),
+                    Mix(win, "#FFFFFFFF", .16), Mix(win, "#FFFFFFFF", .14), Mix(win, "#FFFFFFFF", .22), Mix(win, "#FFFFFFFF", .12), Mix(win, "#FF000000", .12),
+                    Mix(win, "#FFFFFFFF", .07), "#" + rgb, "#" + rgb, "#" + rgb, "#" + rgb);
+            case "light-solid":
+                return Solid(c.Id, c.Name, "Własny", false, win, "#FF1B2430", Mix(win, "#FFFFFFFF", .55), Mix(win, "#FFFFFFFF", .35), "#FFFFFFFF",
+                    Mix(win, "#FF000000", .12), Mix(win, "#FF000000", .07), Mix(win, "#FF000000", .12), "#FFFFFFFF", Mix(win, "#FF000000", .05),
+                    "#FFFFFFFF", "#" + rgb, "#" + rgb, "#" + rgb, "#" + rgb);
+            default: return DG(c.Id, c.Name, "Własny", win, c.P1, c.P2, c.P3, c.PB);
+        }
+    }
 
     private static ThemeDef DG(string id, string name, string sub, string win, string p1, string p2, string p3, string pb, string? bar = null) => new()
     {

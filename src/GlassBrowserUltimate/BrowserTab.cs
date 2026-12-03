@@ -11,6 +11,7 @@ namespace GlassBrowserUltimate;
 
 internal sealed class TabGroup
 {
+    public string Id = Guid.NewGuid().ToString("N")[..8];
     public string Name = "Grupa";
     public string Color = "#4F8CFF";
     public bool Collapsed;
@@ -31,7 +32,16 @@ internal sealed class BrowserTab
     public Button AudioBtn { get; }
     public Button CloseBtn { get; }
     public Border GroupBar { get; }
+    public Border GroupTint { get; }
+    private bool _side;
     public SolidColorBrush Bg { get; } = new(Colors.Transparent);
+    public Border ProfileDot { get; } = new()
+    {
+        Width = 8, Height = 8, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5, 5, 0, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false,
+    };
+    public string ProfileId = "main";
+    public string UpgradedFrom = "";
 
     public TabGroup? Group;
     public bool Pinned;
@@ -62,7 +72,8 @@ internal sealed class BrowserTab
         CloseBtn.Style = (Style)Application.Current.FindResource("IconButton");
         CloseBtn.Width = 22; CloseBtn.Height = 22;
 
-        GroupBar = new Border { Height = 3, CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 12, 1), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        GroupBar = new Border { Height = 3, VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        GroupTint = new Border { Visibility = Visibility.Collapsed, IsHitTestVisible = false };
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -71,7 +82,9 @@ internal sealed class BrowserTab
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(TitleText, 1); Grid.SetColumn(AudioBtn, 2); Grid.SetColumn(CloseBtn, 3);
         Grid.SetColumnSpan(GroupBar, 4);
-        grid.Children.Add(Favicon); grid.Children.Add(TitleText); grid.Children.Add(AudioBtn); grid.Children.Add(CloseBtn); grid.Children.Add(GroupBar);
+        Grid.SetColumnSpan(GroupTint, 4);
+        Grid.SetColumnSpan(ProfileDot, 4);
+        grid.Children.Add(GroupTint); grid.Children.Add(Favicon); grid.Children.Add(TitleText); grid.Children.Add(AudioBtn); grid.Children.Add(CloseBtn); grid.Children.Add(GroupBar); grid.Children.Add(ProfileDot);
 
         Header = new Border
         {
@@ -83,17 +96,69 @@ internal sealed class BrowserTab
 
     public void ApplyStyle(Settings s)
     {
-        switch (s.TabStyle)
+        _side = s.TabLayout == "side";
+        if (s.TabLayout == "side")
         {
-            case "semi":
-                Header.CornerRadius = new CornerRadius(6); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
-            case "classic":
-                Header.CornerRadius = new CornerRadius(10, 10, 0, 0); Header.Height = 36; Header.VerticalAlignment = VerticalAlignment.Bottom; break;
-            default:
-                Header.CornerRadius = new CornerRadius(14); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
+            Header.CornerRadius = new CornerRadius(11);
+            Header.Height = 38;
+            Header.VerticalAlignment = VerticalAlignment.Center;
+            Header.HorizontalAlignment = HorizontalAlignment.Stretch;
+            Header.Margin = new Thickness(6, 2, 6, 2);
+            Header.BeginAnimation(FrameworkElement.WidthProperty, null);
+            Header.Width = double.NaN;
+            var compact = s.SideCompact;
+            TitleText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            CloseBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            Grid.SetColumnSpan(Favicon, compact ? 4 : 1);
+            Favicon.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            Favicon.Margin = compact ? new Thickness(0) : new Thickness(11, 0, 0, 0);
+            if (compact) Favicon.Visibility = Visibility.Visible;
         }
+        else
+        {
+            Header.HorizontalAlignment = HorizontalAlignment.Left;
+            Header.Margin = new Thickness(2, 0, 2, 0);
+            Grid.SetColumnSpan(Favicon, 1);
+            Favicon.HorizontalAlignment = Pinned ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            Favicon.Margin = Pinned ? new Thickness(0) : new Thickness(11, 0, 0, 0);
+            TitleText.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
+            CloseBtn.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
+            switch (s.TabStyle)
+            {
+                case "semi":
+                    Header.CornerRadius = new CornerRadius(6); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
+                case "classic":
+                    Header.CornerRadius = new CornerRadius(10, 10, 0, 0); Header.Height = 36; Header.VerticalAlignment = VerticalAlignment.Bottom; break;
+                default:
+                    Header.CornerRadius = new CornerRadius(14); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
+            }
+        }
+        GroupTint.CornerRadius = Header.CornerRadius;
+        UpdateGroupBar();
         ApplyIcons(s.IconPack);
         SetSelected(_selected, false);
+    }
+
+    private void UpdateGroupBar()
+    {
+        if (_side)
+        {
+            GroupBar.HorizontalAlignment = HorizontalAlignment.Left; GroupBar.VerticalAlignment = VerticalAlignment.Stretch;
+            GroupBar.Width = 3; GroupBar.Height = double.NaN; GroupBar.Margin = new Thickness(0, 7, 0, 7);
+        }
+        else
+        {
+            GroupBar.HorizontalAlignment = HorizontalAlignment.Stretch; GroupBar.VerticalAlignment = VerticalAlignment.Bottom;
+            GroupBar.Width = double.NaN; GroupBar.Height = 3; GroupBar.Margin = new Thickness(0);
+        }
+    }
+
+    public void SetProfile(string id, string? color)
+    {
+        ProfileId = id;
+        if (id == "main" || color == null) { ProfileDot.Visibility = Visibility.Collapsed; return; }
+        ProfileDot.Background = new SolidColorBrush(Themes.Parse(color));
+        ProfileDot.Visibility = Visibility.Visible;
     }
 
     public void ApplyIcons(string pack)
@@ -128,8 +193,12 @@ internal sealed class BrowserTab
     public void SetGroup(TabGroup? g)
     {
         Group = g;
-        if (g == null) { GroupBar.Visibility = Visibility.Collapsed; return; }
-        GroupBar.Background = new SolidColorBrush(Themes.Parse(g.Color));
+        if (g == null) { GroupBar.Visibility = Visibility.Collapsed; GroupTint.Visibility = Visibility.Collapsed; return; }
+        var c = Themes.Parse(g.Color);
+        GroupBar.Background = new SolidColorBrush(c);
+        GroupTint.Background = new SolidColorBrush(Color.FromArgb(0x26, c.R, c.G, c.B));
+        UpdateGroupBar();
         GroupBar.Visibility = Visibility.Visible;
+        GroupTint.Visibility = Visibility.Visible;
     }
 }

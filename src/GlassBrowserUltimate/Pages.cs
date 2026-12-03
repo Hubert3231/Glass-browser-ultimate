@@ -87,7 +87,7 @@ if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleStrin
         {
             s,
             langs = Settings.Langs.Select(l => new[] { l.Key, l.Value }),
-            themes = Themes.All.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
+            themes = Themes.Every.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
             engines = Engines.All.Select(e => new { id = e.Id, name = e.Name }),
             packs = Icons.Packs.Select(p => new
             {
@@ -96,7 +96,7 @@ if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleStrin
                 paths = p.Id == "brave" ? new[] { "back", "forward", "reload", "home", "star", "download" }.Select(k => Icons.PathOf(k)).ToArray() : null,
             }),
             summary = b.Summary,
-            ver = "1.0",
+            ver = Updater.Current.ToString(2),
             engine = engineVersion,
         };
         const string css = """
@@ -122,7 +122,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -136,7 +136,9 @@ function area(k,ph){const i=el('textarea',{placeholder:ph||'',rows:5});i.value=S
 function btn(l,fn,c){return el('button',{class:'b '+(c||''),onclick:fn},l);}
 function sec(id,title,sub,...kids){return el('section',{class:'panel',id:id},el('h2',{},title),sub?el('p',{class:'sub'},sub):null,...kids);}
 function pick(containerSel,node){document.querySelectorAll(containerSel).forEach(x=>x.classList.remove('sel'));node.classList.add('sel');}
-function themeCards(){return el('div',{class:'cards'},D.themes.map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
+function allThemes(){return D.themes.filter(t=>!t.Id.startsWith('custom-')).concat(S.CustomThemes.map(c=>({Id:c.Id,Name:c.Name,Sub:'Własny',Grad:grad(c)})));}
+function rebuildThemes(){const b=document.getElementById('themeBox');if(b)b.replaceChildren(themeCards());}
+function themeCards(){return el('div',{class:'cards'},allThemes().map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
 function tabCards(){const st=[['round','Okrągłe','Zaokrąglone, miękkie','16px'],['semi','Półkwadratowe','Lekko zaokrąglone rogi','5px'],['classic','Klasyczne','Jak w przeglądarkach desktop','9px 9px 0 0']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[3]}))),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;}));}
 function svgIcon(d){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','20');s.setAttribute('height','20');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);s.append(p);return s;}
@@ -145,11 +147,38 @@ function accents(){const cs=['#4F8CFF','#8A5CFF','#E0479E','#1FA971','#F08A24','
  cs.forEach(c=>{const a=el('div',{class:'sa'+(S.Accent.toLowerCase()===c.toLowerCase()?' sel':''),style:'background:'+c});a.onclick=()=>{set('Accent',c);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');custom.value=c;};w.append(a);});
  const custom=el('input',{type:'color'});custom.value=S.Accent;custom.onchange=()=>{set('Accent',custom.value);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));};w.append(custom);return w;}
 function siteChips(){const box=el('div',{class:'chips'});const draw=()=>{box.replaceChildren();if(!S.DisabledSites.length)box.append(el('span',{class:'note'},'Brak wyjątków.'));S.DisabledSites.forEach(h=>{const c=el('span',{class:'chip',title:'Kliknij, aby usunąć'},h+'  ✕');c.onclick=()=>{S.DisabledSites=S.DisabledSites.filter(x=>x!==h);set('DisabledSites',S.DisabledSites);draw();};box.append(c);});};draw();return box;}
+function httpChips(){const box=el('div',{class:'chips'});const draw=()=>{box.replaceChildren();if(!S.HttpAllowed.length)box.append(el('span',{class:'note'},'Brak wyjątków.'));S.HttpAllowed.forEach(h=>{const c=el('span',{class:'chip',title:'Kliknij, aby usunąć'},h+'  ✕');c.onclick=()=>{S.HttpAllowed=S.HttpAllowed.filter(x=>x!==h);set('HttpAllowed',S.HttpAllowed);draw();};box.append(c);});};draw();return box;}
+const grad=c=>'radial-gradient(700px 500px at 12% 15%,'+c.P1+' 0,transparent 60%),radial-gradient(650px 500px at 90% 18%,'+c.P2+' 0,transparent 60%),radial-gradient(700px 520px at 55% 100%,'+c.P3+' 0,transparent 60%),'+c.PB;
+const ctDef=()=>({Id:'',Name:'Mój motyw',Kind:'dark-glass',Win:'#1E1630',P1:'#5A2F9A',P2:'#A03A7A',P3:'#2A3C8A',PB:'#140F24',Accent:'#B48CFF'});
+let ct=ctDef();
+function customSection(){const box=el('div');
+ const prev=el('div',{class:'prev',style:'height:90px;max-width:320px'},el('i'),el('u'));
+ const paint=()=>{prev.style.background=grad(ct);};
+ const colorRow=(k,label)=>{const i=el('input',{type:'color'});i.value=ct[k];i.oninput=()=>{ct[k]=i.value;paint();};return row(label,'',i);};
+ const nameIn=()=>{const i=el('input',{type:'text'});i.value=ct.Name;i.oninput=()=>{ct.Name=i.value;};return i;};
+ const kindSel=()=>{const s=el('select');[['dark-glass','Ciemny szklany'],['light-glass','Jasny szklany'],['dark-solid','Ciemny jednolity'],['light-solid','Jasny jednolity']].forEach(o=>{const op=el('option',{value:o[0]},o[1]);if(ct.Kind===o[0])op.selected=true;s.append(op);});s.onchange=()=>{ct.Kind=s.value;};return s;};
+ const mine=()=>el('div',{},S.CustomThemes.length?S.CustomThemes.map(c=>el('div',{class:'ext'},el('div',{style:'display:flex;gap:12px;align-items:center'},el('div',{class:'prev',style:'width:54px;height:34px;margin:0;background:'+grad(c)}),el('div',{},el('div',{class:'t'},c.Name+(S.Theme===c.Id?' (używany)':'')),el('div',{class:'note'},c.Kind))),
+   el('div',{style:'display:flex;gap:8px'},btn('Użyj',()=>post({t:'ct-use',id:c.Id})),btn('Edytuj',()=>{ct=JSON.parse(JSON.stringify(c));draw();}),btn('Usuń',()=>{if(confirm('Usunąć motyw „'+c.Name+'”?'))post({t:'ct-del',id:c.Id});},'dng')))):[el('p',{class:'note'},'Nie masz jeszcze własnych motywów.')]);
+ function draw(){box.replaceChildren(row('Nazwa motywu','',nameIn()),row('Rodzaj','Szklany jest przezroczysty, jednolity – bez efektów.',kindSel()),
+  colorRow('Win','Kolor okna'),colorRow('P1','Tło – kolor 1'),colorRow('P2','Tło – kolor 2'),colorRow('P3','Tło – kolor 3'),colorRow('PB','Tło – kolor bazowy'),colorRow('Accent','Kolor akcentu'),
+  el('div',{style:'margin:12px 0'},prev),
+  el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},btn('Zapisz i użyj',()=>post({t:'ct-save',theme:ct}),'pri'),btn('Nowy motyw',()=>{ct=ctDef();draw();}),btn('Eksportuj',()=>post({t:'ct-export'})),btn('Importuj',()=>post({t:'ct-import'}))),
+  el('div',{class:'t',style:'margin-top:16px'},'Moje motywy'),mine());paint();}
+ draw();window.__ctDraw=draw;
+ return sec('motyw','Własne motywy','Stwórz własny motyw: kolory okna, tła i akcentu z podglądem na żywo.',box);}
+function profSection(){const box=el('div');
+ function rowOf(p){const n=el('input',{type:'text'});n.value=p.Name;const c=el('input',{type:'color'});c.value=p.Color;const save=()=>post({t:'prof-rename',id:p.Id,name:n.value,color:c.value});n.onchange=save;c.onchange=save;
+  return el('div',{class:'ext'},el('div',{style:'display:flex;gap:10px;align-items:center'},c,n),el('div',{style:'display:flex;gap:8px'},btn('Nowa karta w profilu',()=>post({t:'prof-open',id:p.Id})),btn('Usuń',()=>{if(confirm('Usunąć profil „'+p.Name+'”? Jego karty zostaną zamknięte.'))post({t:'prof-del',id:p.Id});},'dng')));}
+ function draw(){const n=el('input',{type:'text',placeholder:'Nazwa profilu (np. Praca)'}),c=el('input',{type:'color'});c.value='#4F8CFF';
+  box.replaceChildren(el('p',{class:'note'},'Profil ma osobne ciasteczka i dane logowania (np. Praca i Dom). Karta z profilem ma kolorową kropkę. Zakładki i ustawienia są wspólne. Profil „Główny” jest zawsze dostępny.'),
+   ...(S.Profiles.length?S.Profiles.map(rowOf):[el('p',{class:'note'},'Brak dodatkowych profili.')]),
+   el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px'},c,n,btn('Dodaj profil',()=>{if(n.value.trim())post({t:'prof-add',name:n.value.trim(),color:c.value});},'pri')));}
+ draw();window.__profDraw=draw;return sec('profile','Profile','Osobne ciasteczka i konta w jednym oknie.',box);}
 const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset','Zachód słońca'],['forest','Las'],['graphite','Grafit'],['candy','Cukierek']];
 const main=document.getElementById('main');
 main.append(
  sec('wyglad','Wygląd','Motyw, kolory, ikony i przezroczystość.',
-  el('div',{class:'t'},'Motyw'),themeCards(),
+  el('div',{class:'t'},'Motyw'),el('div',{id:'themeBox'},themeCards()),
   el('div',{class:'t'},'Kształt kart'),tabCards(),
   el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
@@ -159,9 +188,12 @@ main.append(
   row('Animacje','Płynne animacje kart i pasków.',toggle('Animations'))),
  sec('karty','Karty','Wygląd i zachowanie kart.',
   row('Szerokość kart','',select('TabWidth',[['narrow','Wąskie'],['normal','Normalne'],['wide','Szerokie']])),
+  row('Układ kart','Góra – klasyczny pasek. Bok – pionowy panel kart jak w przeglądarkach Zen i Arc.',select('TabLayout',[['top','Na górze'],['side','Po lewej (panel boczny)']])),
+  row('Zwinięty panel boczny','Tylko ikony stron (dla układu bocznego).',toggle('SideCompact')),
   row('Usypianie kart w tle','Po ilu minutach uśpić nieużywaną kartę (oszczędza RAM, nie dotyczy kart z dźwiękiem).',range('SleepMinutes',1,60,' min')),
   row('Autouzupełnianie formularzy','',toggle('Autofill')),
   row('Proponuj zapisywanie haseł','',toggle('SavePasswords'))),
+ customSection(),
  sec('szukaj','Wyszukiwanie','Wyszukiwarka używana w pasku adresu i na stronie startowej.',
   row('Domyślna wyszukiwarka','',select('Search',D.engines.map(e=>[e.id,e.name]))),
   row('Adres własnej wyszukiwarki','Użyj %s w miejscu zapytania.',text('CustomSearch','https://example.com/?q=%s','280px'))),
@@ -187,10 +219,16 @@ main.append(
   row('Reklamy YouTube','Pomijanie i ukrywanie reklam w odtwarzaczu.',toggle('YoutubeAds')),
   row('Usuwaj parametry śledzące z adresów','utm_*, fbclid, gclid itd.',toggle('StripParams')),
   row('Sygnał „Nie śledź” (GPC/DNT)','',toggle('Gpc')),
+  row('Tryb tylko HTTPS','Strony http są otwierane przez https. Gdy to się nie uda lub certyfikat jest zły, pokażemy ostrzeżenie i zapytamy, czy wejść.',toggle('HttpsOnly')),
+  row('Ochrona przed śledzeniem','Wbudowana ochrona silnika (poza naszym blokerem).',select('TrackingLevel',[['none','Wyłączona'],['basic','Podstawowa'],['balanced','Zrównoważona'],['strict','Ścisła']])),
+  el('div',{class:'t',style:'margin-top:10px'},'Strony dozwolone bez HTTPS'),httpChips(),
+  row('Menedżer ciasteczek','Przeglądaj i usuwaj ciasteczka według stron.',btn('Otwórz',()=>location.href='https://gb.internal/cookies','pri')),
+  row('Menedżer uprawnień stron','Kamera, mikrofon, lokalizacja, powiadomienia.',btn('Otwórz',()=>location.href='https://gb.internal/permissions','pri')),
   row('Listy filtrów','EasyList, EasyPrivacy, uBlock, Peter Lowe, polskie reklamy.',btn('Aktualizuj listy',()=>{post({t:'act',a:'updateLists'});toast('Pobieranie list…');},'pri')),
   el('div',{class:'t',style:'margin-top:10px'},'Wyjątki (strony z wyłączonym blokowaniem)'),siteChips(),
   el('div',{class:'t',style:'margin-top:14px'},'Własne reguły'),el('div',{class:'note'},'Jedna domena w linii, np. reklamy.example.com'),area('CustomRules','reklamy.example.com'),
   row('Dane przeglądania','Czyści ciasteczka, dane stron i pamięć podręczną.',btn('Wyczyść dane',()=>{if(confirm('Wyczyścić ciasteczka i dane stron? Zostaniesz wylogowany z serwisów.')){post({t:'act',a:'clearData'});}},'dng'))),
+ profSection(),
  sec('pobieranie','Pobieranie','',
   row('Folder pobierania','Puste = systemowy folder Pobrane.',text('DownloadDir','C:\\Users\\...\\Downloads','300px')),
   row('Pytaj, gdzie zapisać każdy plik','',toggle('AskDownload')),
@@ -200,12 +238,16 @@ main.append(
   el('div',{id:'extlist'}),btn('Dodaj rozszerzenie (folder)…',()=>post({t:'act',a:'addExt'}),'pri')),
  sec('zaawansowane','Zaawansowane','',
   row('Strony wewnętrzne','',el('div',{style:'display:flex;gap:8px'},btn('Zakładki',()=>location.href='https://gb.internal/bookmarks'),btn('Historia',()=>location.href='https://gb.internal/history'))),
+  row('Automatyczne aktualizacje','Powiadomimy Cię o nowej wersji i zapytamy, czy ją pobrać.',toggle('AutoUpdateCheck')),
+  row('Sprawdź aktualizacje teraz','Repozytorium: '+S.UpdateRepo,btn('Sprawdź',()=>{post({t:'upd-check'});toast('Sprawdzanie…');})),
   row('Przywróć ustawienia domyślne','',btn('Resetuj',()=>{if(confirm('Przywrócić wszystkie ustawienia domyślne?'))post({t:'act',a:'reset'});},'dng')),
-  row('O programie','Glass Browser Ultimate '+D.ver+' – silnik WebView2 '+D.engine,el('span',{}))));
+  row('O programie','Glass Browser Ultimate '+D.ver+' · autor Hubert3231 · stworzone z pomocą Claude AI · silnik WebView2 '+D.engine,el('span',{}))));
 function drawExt(items){const box=document.getElementById('extlist');box.replaceChildren();if(!items.length){box.append(el('p',{class:'note'},'Brak zainstalowanych rozszerzeń.'));return;}
  items.forEach(x=>{const t=el('input',{type:'checkbox'});t.checked=x.enabled;t.onchange=()=>post({t:'ext-toggle',id:x.id,on:t.checked});
   box.append(el('div',{class:'ext'},el('div',{},el('div',{class:'t'},x.name),el('div',{class:'note'},x.id)),el('div',{style:'display:flex;gap:12px;align-items:center'},el('label',{class:'sw'},t,el('span')),btn('Usuń',()=>post({t:'ext-remove',id:x.id}),'dng'))));});}
-window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);};
+window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
+ if(m.t==='profiles'){S.Profiles=m.items;window.__profDraw();}
+ if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}};
 post({t:'ext-list'});
 """;
         return Render("Ustawienia", s, css, body, script, data);
@@ -217,20 +259,20 @@ post({t:'ext-list'});
         var data = new { items = st.Bookmarks.Select(b => new { b.Id, b.Title, b.Url, b.Folder }), folders = st.Folders };
         const string css = """
 .wrap{max-width:900px;margin:0 auto;padding:34px 22px 80px}h1{margin:0 0 6px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:center}.bar input[type=text]{flex:1;min-width:150px}.bar.panel{padding:12px}
-.fh{display:flex;align-items:center;gap:10px;margin:24px 0 8px;font-weight:600;font-size:15px}.fh .sp{flex:1}.fh input{max-width:260px}
+.fh{display:flex;align-items:center;gap:10px;margin:24px 0 8px;font-weight:600;font-size:15px}.fh .sp{flex:1}.fh.over{outline:2px dashed var(--accent);border-radius:10px}.it[draggable=true]{cursor:grab}.fh input{max-width:260px}
 .it{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:7px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);animation:fade .35s ease both;transition:transform .15s}.it:hover{transform:translateX(3px)}
 .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--accent);flex:none;overflow:hidden}.ic img{width:22px;height:22px;object-fit:contain}
 .tx{flex:1;min-width:0}.tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx small{opacity:.6;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx input{width:100%;margin-bottom:4px}.empty{opacity:.6;padding:16px;text-align:center}.it select{max-width:150px;padding:6px 8px}
 """;
-        const string body = """<div class="wrap"><h1>Zakładki</h1><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj (HTML)</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><select id="nf"></select><button class="b pri" id="add">Dodaj zakładkę</button></div><div class="bar panel"><input type="text" id="fn" placeholder="Nazwa nowego folderu"><button class="b pri" id="fadd">Utwórz folder</button></div><div id="list"></div></div>""";
+        const string body = """<div class="wrap"><h1>Zakładki</h1><p style="opacity:.65;margin:0">Przeciągnij zakładkę na nagłówek folderu, aby ją tam przenieść.</p><div class="bar"><input type="text" id="s" placeholder="Szukaj w zakładkach"><button class="b" id="imp">Importuj (HTML)</button><button class="b" id="exp">Eksportuj (HTML)</button></div><div class="bar panel"><input type="text" id="nt" placeholder="Nazwa"><input type="text" id="nu" placeholder="https://adres"><select id="nf"></select><button class="b pri" id="add">Dodaj zakładkę</button></div><div class="bar panel"><input type="text" id="fn" placeholder="Nazwa nowego folderu"><button class="b pri" id="fadd">Utwórz folder</button></div><div id="list"></div></div>""";
         const string script = """
 let items=D.items.slice(),folders=D.folders.slice();
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}};
 function ico(x){const d=el('div',{class:'ic'},(x.Title||x.Url).charAt(0).toUpperCase());const h=hostOf(x.Url);if(h){const img=new Image();img.onload=()=>{d.style.background='rgba(255,255,255,.92)';d.textContent='';d.append(img);};img.src='https://gb.internal/fav/'+h+'.png?'+Date.now();}return d;}
 function fsel(cur,fn){const sel=el('select');sel.append(el('option',{value:''},'Pasek zakładek'));folders.forEach(f=>{const o=el('option',{value:f},f);if(f===cur)o.selected=true;sel.append(o);});sel.onchange=()=>fn(sel.value);return sel;}
 function fillNf(){nf.replaceChildren();nf.append(el('option',{value:''},'Pasek zakładek'));folders.forEach(f=>nf.append(el('option',{value:f},f)));}
-function rowOf(x,i){const row=el('div',{class:'it',style:'animation-delay:'+Math.min(i,10)*25+'ms'});
+function rowOf(x,i){const row=el('div',{class:'it',style:'animation-delay:'+Math.min(i,10)*25+'ms'});row.draggable=true;row.ondragstart=e=>{e.dataTransfer.setData('text/plain',x.Id);e.dataTransfer.effectAllowed='move';};
  const view=()=>{row.replaceChildren(ico(x),el('div',{class:'tx'},el('b',{},x.Title||x.Url),el('small',{},x.Url)),fsel(x.Folder||'',v=>{x.Folder=v;post({t:'bm-move',id:x.Id,folder:v});draw();}),
   el('a',{class:'b',href:x.Url},'Otwórz'),el('button',{class:'b',onclick:edit},'Zmień nazwę'),el('button',{class:'b dng',onclick:()=>{post({t:'bm-del',id:x.Id});items=items.filter(y=>y.Id!==x.Id);draw();}},'Usuń'));};
  const edit=()=>{const a=el('input',{type:'text'}),u=el('input',{type:'text'});a.value=x.Title;u.value=x.Url;
@@ -238,9 +280,10 @@ function rowOf(x,i){const row=el('div',{class:'it',style:'animation-delay:'+Math
   a.onkeydown=u.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')view();};
   row.replaceChildren(el('div',{class:'ic'},'✎'),el('div',{class:'tx'},a,u),el('button',{class:'b pri',onclick:save},'Zapisz'),el('button',{class:'b',onclick:view},'Anuluj'));a.focus();a.select();};
  view();return row;}
+function dropOn(head,name){head.ondragover=e=>{e.preventDefault();head.classList.add('over');};head.ondragleave=()=>head.classList.remove('over');head.ondrop=e=>{e.preventDefault();head.classList.remove('over');const id=e.dataTransfer.getData('text/plain');const it=items.find(z=>z.Id===id);if(it&&(it.Folder||'')!==name){it.Folder=name;post({t:'bm-move',id:id,folder:name});draw();}};}
 function draw(){const f=s.value.toLowerCase();list.replaceChildren();fillNf();
  const match=x=>(x.Title+' '+x.Url).toLowerCase().includes(f);let n=0;
- const sect=(name,head)=>{const its=items.filter(x=>(x.Folder||'')===name&&match(x));if(f&&!its.length)return;list.append(head);if(!its.length)list.append(el('div',{class:'empty'},'Pusto.'));its.forEach((x,i)=>list.append(rowOf(x,n++)));};
+ const sect=(name,head)=>{dropOn(head,name);const its=items.filter(x=>(x.Folder||'')===name&&match(x));if(f&&!its.length)return;list.append(head);if(!its.length)list.append(el('div',{class:'empty'},'Pusto.'));its.forEach((x,i)=>list.append(rowOf(x,n++)));};
  sect('',el('div',{class:'fh'},'Pasek zakładek'));
  folders.forEach(name=>{const head=el('div',{class:'fh'},'📁 '+name,el('span',{class:'sp'}),
   el('button',{class:'b',onclick:()=>{const inp=el('input',{type:'text'});inp.value=name;const ok=()=>{const v=inp.value.trim();if(v&&v!==name&&!folders.includes(v)){post({t:'fld-rename',old:name,name:v});folders=folders.map(z=>z===name?v:z);items.forEach(z=>{if(z.Folder===name)z.Folder=v;});}draw();};inp.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')draw();};head.replaceChildren(inp,el('button',{class:'b pri',onclick:ok},'Zapisz'));inp.focus();inp.select();}},'Zmień nazwę'),
@@ -285,7 +328,7 @@ clr.onclick=()=>{if(confirm('Wyczyścić całą historię?')){post({t:'hist-clea
         var data = new
         {
             s,
-            themes = Themes.All.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
+            themes = Themes.Every.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
             engines = Engines.All.Where(e => e.Id != "custom").Select(e => new { id = e.Id, name = e.Name }),
         };
         const string css = """
@@ -337,4 +380,114 @@ skip.onclick=done;show();
 """;
         return Render("Witaj", s, css, body, script, data);
     }
+
+    // ================= CIASTECZKA =================
+    public static string Cookies(Settings s, string profile)
+    {
+        var data = new { profile };
+        const string css = """
+.wrap{max-width:900px;margin:0 auto;padding:34px 22px 80px}h1{margin:0 0 4px}.sub{opacity:.65;margin:0 0 14px}.bar{display:flex;gap:10px;margin:14px 0}.bar input{flex:1}
+.dc{background:var(--panel);border:1px solid var(--edge);border-radius:16px;margin-bottom:8px;overflow:hidden;animation:fade .3s ease both}
+.dh{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}.dh:hover{background:var(--hover)}.dn{font-weight:600}.cnt{font-size:12px;opacity:.6;background:var(--field);border-radius:999px;padding:1px 9px}.sp{flex:1}
+.ck{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid var(--edge)}.ct{flex:1;min-width:0}.ct small{display:block;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cm{font-size:11px;opacity:.6;max-width:260px}
+.empty{opacity:.6;padding:30px;text-align:center}
+""";
+        const string body = """<div class="wrap"><h1>Ciasteczka</h1><p class="sub" id="sum"></p><div class="bar"><input type="text" id="q" placeholder="Szukaj po domenie lub nazwie"><button class="b dng" id="clr">Usuń wszystkie</button></div><div id="list"></div></div>""";
+        const string script = """
+let items=[];const open=new Set();
+post({t:'ck-list'});
+function draw(){const f=q.value.toLowerCase();const by={};
+ items.filter(x=>(x.domain+' '+x.name).toLowerCase().includes(f)).forEach(x=>{(by[x.domain]=by[x.domain]||[]).push(x);});
+ const doms=Object.keys(by).sort();
+ sum.textContent='Profil: '+D.profile+' · '+items.length+' ciasteczek · '+new Set(items.map(x=>x.domain)).size+' domen';
+ list.replaceChildren();
+ if(!doms.length){list.append(el('div',{class:'empty'},items.length?'Brak wyników.':'Brak ciasteczek.'));return;}
+ doms.forEach(d=>{const rows=by[d];const isOpen=open.has(d)||!!f;
+  const head=el('div',{class:'dh'},el('span',{class:'dn'},d),el('span',{class:'cnt'},rows.length+''),el('span',{class:'sp'}),
+   el('button',{class:'b dng',onclick:e=>{e.stopPropagation();post({t:'ck-del-domain',domain:d});}},'Usuń wszystkie'));
+  head.onclick=()=>{if(open.has(d))open.delete(d);else open.add(d);draw();};
+  const card=el('div',{class:'dc'},head);
+  if(isOpen)rows.forEach(c=>card.append(el('div',{class:'ck'},el('div',{class:'ct'},el('b',{},c.name),el('small',{},c.value||'(pusta)')),
+   el('div',{class:'cm'},c.path+' · '+(c.session?'sesyjne':'do '+c.exp)+(c.secure?' · Secure':'')+(c.http?' · HttpOnly':'')+' · '+c.same),
+   el('button',{class:'b',onclick:()=>post({t:'ck-del',name:c.name,domain:c.domain,path:c.path})},'Usuń'))));
+  list.append(card);});}
+q.oninput=draw;
+clr.onclick=()=>{if(confirm('Usunąć wszystkie ciasteczka? Zostaniesz wylogowany ze stron.'))post({t:'ck-clear'});};
+window.onMsg=m=>{if(m.t==='cookies'){items=m.items;draw();}};
+""";
+        return Render("Ciasteczka", s, css, body, script, data);
+    }
+
+    // ================= UPRAWNIENIA STRON =================
+    public static string Permissions(Settings s)
+    {
+        var data = new
+        {
+            items = s.Permissions.Select(kv =>
+            {
+                var i = kv.Key.IndexOf('|');
+                return new { key = kv.Key, host = i > 0 ? kv.Key[..i] : kv.Key, kind = i > 0 ? kv.Key[(i + 1)..] : "", value = kv.Value };
+            }),
+            auto = s.AutoAllowCalls,
+        };
+        const string css = """
+.wrap{max-width:820px;margin:0 auto;padding:34px 22px 80px}h1{margin:0 0 4px}.sub{opacity:.65;margin:0 0 14px;line-height:1.5}.bar{display:flex;gap:10px;margin:14px 0}.bar input{flex:1}
+.dc{background:var(--panel);border:1px solid var(--edge);border-radius:16px;margin-bottom:10px;overflow:hidden;animation:fade .3s ease both}
+.dh{display:flex;align-items:center;gap:10px;padding:11px 14px}.dn{font-weight:600}.sp{flex:1}
+.ck{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid var(--edge)}.ct{flex:1}
+.empty{opacity:.6;padding:30px;text-align:center;line-height:1.6}
+""";
+        const string body = """<div class="wrap"><h1>Uprawnienia stron</h1><p class="sub" id="sub"></p><div class="bar"><input type="text" id="q" placeholder="Szukaj strony"><button class="b dng" id="clr">Zresetuj wszystkie</button></div><div id="list"></div></div>""";
+        const string script = """
+const KN={Camera:'Kamera',Microphone:'Mikrofon',Geolocation:'Lokalizacja',Notifications:'Powiadomienia',ClipboardRead:'Odczyt schowka'};
+let perms=D.items.slice();
+sub.textContent='Tu zmienisz zapamiętane zgody stron na kamerę, mikrofon, lokalizację i powiadomienia.'+(D.auto?' Komunikatory (Messenger, WhatsApp, Discord, Teams, Meet, Zoom…) mają zgodę automatycznie – możesz to wyłączyć w Ustawieniach.':'');
+function draw(){const f=q.value.toLowerCase();list.replaceChildren();const by={};
+ perms.filter(p=>p.host.toLowerCase().includes(f)).forEach(p=>{(by[p.host]=by[p.host]||[]).push(p);});
+ const hosts=Object.keys(by).sort();
+ if(!hosts.length){list.append(el('div',{class:'empty'},'Brak zapamiętanych uprawnień.\nStrony zapytają o zgodę, gdy będą jej potrzebować.'));return;}
+ hosts.forEach(h=>{const card=el('div',{class:'dc'},el('div',{class:'dh'},el('span',{class:'dn'},h),el('span',{class:'sp'}),
+   el('button',{class:'b dng',onclick:()=>{post({t:'perm-site',host:h});perms=perms.filter(p=>p.host!==h);draw();}},'Zresetuj stronę')));
+  by[h].forEach(p=>{const s=el('select');[['allow','Zezwól'],['deny','Zablokuj'],['ask','Pytaj']].forEach(o=>{const op=el('option',{value:o[0]},o[1]);if(p.value===o[0])op.selected=true;s.append(op);});
+   s.onchange=()=>{p.value=s.value;post({t:'perm-set',key:p.key,value:s.value});if(s.value==='ask'){perms=perms.filter(x=>x!==p);draw();}};
+   card.append(el('div',{class:'ck'},el('div',{class:'ct'},el('b',{},KN[p.kind]||p.kind)),s));});
+  list.append(card);});}
+q.oninput=draw;draw();
+clr.onclick=()=>{if(confirm('Zresetować wszystkie zapamiętane uprawnienia?')){post({t:'perm-clear'});perms=[];draw();}};
+""";
+        return Render("Uprawnienia stron", s, css, body, script, data);
+    }
+
+    // ================= OSTRZEŻENIE (HTTPS / certyfikat) =================
+    public static string Warning(Settings s, string kind, string url, string detail)
+    {
+        var data = new { kind, url, detail };
+        const string css = """
+body{background:radial-gradient(900px 600px at 50% -10%,#7a1f2b 0,transparent 65%),#1a0d11!important;color:#fbeaec!important}
+.wz{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{max-width:640px;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,140,150,.3);border-radius:26px;padding:38px 40px;animation:fade .5s ease both;backdrop-filter:blur(14px)}
+.ico{width:76px;height:76px;margin-bottom:12px;filter:drop-shadow(0 8px 22px rgba(255,60,80,.45))}
+h1{margin:0 0 10px;font-size:28px}p{line-height:1.6;opacity:.85;margin:0 0 12px}.code{font-family:Consolas,monospace;font-size:12px;opacity:.65;margin:6px 0 20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.b{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}.b.pri{background:#2f7cf6;border-color:transparent}
+.adv{display:none;margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}.adv.on{display:block;animation:fade .3s ease both}.b.danger{background:#d9334a;border-color:transparent}
+.lnk{cursor:pointer;opacity:.75;font-size:14px;text-decoration:underline;background:none;border:none}
+""";
+        const string body = """<div class="wz"><div class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#ff6b7a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L20 6 V12 C20 16.5 16.5 19.8 12 21 C7.5 19.8 4 16.5 4 12 V6 Z"/><path d="M12 8 V13 M12 16.5 V16.6"/></svg><h1 id="t"></h1><p id="d"></p><div class="code" id="c"></div><div class="row"><button class="b pri" id="back">Wróć do bezpiecznej strony</button><button class="lnk" id="adv">Zaawansowane</button></div><div class="adv" id="a"><p id="ap"></p><button class="b danger" id="go"></button></div></div></div>""";
+        const string script = """
+const MSG={CertificateCommonNameIsIncorrect:'Nazwa w certyfikacie nie pasuje do adresu strony.',CertificateExpired:'Certyfikat strony wygasł.',CertificateRevoked:'Certyfikat został unieważniony.',CertificateIsInvalid:'Certyfikat jest nieprawidłowy lub niezaufany.',ClientCertificateContainsErrors:'Certyfikat zawiera błędy.',ConnectionAborted:'Nie udało się nawiązać bezpiecznego połączenia.',ServerUnreachable:'Serwer jest nieosiągalny.',Timeout:'Serwer nie odpowiada.',CannotConnect:'Nie można połączyć się ze stroną.',HostNameNotResolved:'Nie znaleziono takiej strony.',ConnectionReset:'Połączenie zostało zerwane.'};
+let host=D.url;try{host=new URL(D.url).hostname;}catch(e){}
+const cert=D.kind==='cert';
+t.textContent=cert?'Połączenie nie jest prywatne':'Ta strona nie obsługuje bezpiecznego połączenia';
+d.textContent=cert?'Osoby postronne mogą próbować wykraść Twoje dane ze strony '+host+' (np. hasła, wiadomości lub numery kart).':'Strona '+host+' nie odpowiada przez HTTPS, a w ustawieniach włączony jest tryb tylko HTTPS. Dane wysyłane do niej bez szyfrowania mogą zostać przechwycone.';
+c.textContent=(MSG[D.detail]||'')+(D.detail?'  ['+D.detail+']':'');
+ap.textContent=cert?'Możesz wejść na stronę mimo ostrzeżenia, ale nie zalecamy podawania tam żadnych danych.':'Możesz otworzyć wersję bez szyfrowania. Zapamiętamy wyjątek dla tej strony (usuniesz go w Ustawieniach).';
+go.textContent='Przejdź do '+host+' (niebezpieczne)';
+back.onclick=()=>post({t:'warn-back'});
+adv.onclick=()=>a.classList.toggle('on');
+go.onclick=()=>post({t:'warn-go',k:D.kind,u:D.url});
+""";
+        return Render(D_Title(kindTitle: kind), s, css, body, script, data);
+    }
+
+    private static string D_Title(string kindTitle) => kindTitle == "cert" ? "Połączenie nie jest prywatne" : "Brak HTTPS";
 }
