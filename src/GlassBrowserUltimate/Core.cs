@@ -99,6 +99,8 @@ internal sealed class Settings
     public bool AutoAllowCalls { get; set; } = true;
     public bool NoSleepMessengers { get; set; } = true;
     public bool AutoTranslate { get; set; } = false;
+    public bool ShowWidgets { get; set; } = true;
+    public List<WidgetInfo> Widgets { get; set; } = new() { new WidgetInfo { Id = "w1", Type = "weather" }, new WidgetInfo { Id = "w2", Type = "notes" } };
     public bool HttpsOnly { get; set; } = true;
     public List<string> HttpAllowed { get; set; } = new();
     public string TrackingLevel { get; set; } = "balanced";   // none, basic, balanced, strict
@@ -137,7 +139,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -173,6 +175,8 @@ internal sealed class Settings
         DisabledSites ??= new();
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
+        Widgets ??= new();
+        if (Widgets.Count > 16) Widgets = Widgets.Take(16).ToList();
         Permissions ??= new();
         HttpAllowed ??= new();
         Profiles ??= new();
@@ -412,4 +416,11 @@ internal static class FaviconCache
         }
         catch { }
     }
+}
+
+internal sealed class WidgetInfo
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string Data { get; set; } = "";
 }

@@ -1,7 +1,7 @@
 ; Instalator Glass Browser Ultimate (Inno Setup 6)
 #define MyAppName "Glass Browser Ultimate"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.7.0"
+  #define MyAppVersion "1.8.0"
 #endif
 #define MyAppExe "GlassBrowserUltimate.exe"
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -255,6 +256,16 @@ public partial class MainWindow
             case "prof-open": _ = AddTabAsync(null, false, Str(r, "id")); return true;
 
             case "upd-check": _ = CheckUpdatesAsync(true, cw); return true;
+
+            case "w-save":
+            {
+                var list = JsonSerializer.Deserialize<List<WidgetInfo>>(r.GetProperty("widgets").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks" };
+                S.Widgets = list.Where(w => allowed.Contains(w.Type)).Take(16)
+                    .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "" }).ToList();
+                SaveSettings();
+                return true;
+            }
         }
         return false;
     }
@@ -373,7 +384,7 @@ public partial class MainWindow
             {
                 if (manual)
                 {
-                    var msg = "Masz najnowszą wersję (" + Updater.Current.ToString(3) + ").";
+                    var msg = "Masz najnowszą wersję (" + Updater.Current.ToString(3) + "). Na GitHubie: " + Updater.LastLatest + ".";
                     ShowUpdateBar(msg, ("OK", HideUpdateBar));
                     if (reply != null) Post(reply, new { t = "toast", text = msg });
                 }
@@ -393,10 +404,21 @@ public partial class MainWindow
     {
         if (_upd == null) return;
         var u = _upd;
+        var skip = ("Pomiń tę wersję", (Action)(() => { S.SkippedVersion = u.Version; SaveSettings(); HideUpdateBar(); }));
+        if (u.PageOnly)
+        {
+            ShowUpdateBar("Dostępna nowa wersja " + u.Version + " (obecna: " + Updater.Current.ToString(3) + "). Nie znaleziono pliku dla tej wersji programu – otwórz stronę pobierania.",
+                ("Otwórz stronę pobierania", () =>
+                {
+                    try { Process.Start(new ProcessStartInfo(u.PageUrl) { UseShellExecute = true }); } catch { }
+                    HideUpdateBar();
+                }),
+                ("Później", HideUpdateBar), skip);
+            return;
+        }
         ShowUpdateBar("Dostępna nowa wersja " + u.Version + " (obecna: " + Updater.Current.ToString(3) + "). Pobrać teraz?",
             ("Pobierz i zainstaluj", () => _ = DownloadUpdateAsync()),
-            ("Później", HideUpdateBar),
-            ("Pomiń tę wersję", () => { S.SkippedVersion = u.Version; SaveSettings(); HideUpdateBar(); }));
+            ("Później", HideUpdateBar), skip);
     }
 
     private async Task DownloadUpdateAsync()

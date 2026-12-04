@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 1.7
+# Glass Browser Ultimate 1.8
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -63,3 +63,11 @@ automatycznie, jeśli dodasz sekrety w repozytorium (Settings → Secrets and va
 
 Certyfikat trzeba zdobyć u wystawcy (płatny certyfikat OV/EV albo usługi typu Azure Trusted Signing czy SignPath dla projektów open source).
 Reputacja SmartScreen narasta z czasem, nawet po podpisaniu.
+
+## Nowości w 1.8
+- **Kafelki na stronie startowej** (jak w Vivaldi): pogoda, notatki, zadania, kalendarz, statystyki blokera i zakładki.
+  „Dostosuj kafelki” na stronie startowej: dodawanie, usuwanie i przeciąganie. Pogoda korzysta z open-meteo.com (bez klucza).
+- **Nowy wygląd list wyboru** w Ustawieniach (własne rozwijane listy, wyszukiwarki jako karty z ikonami).
+- **Okno zakładki i grupy kart** jako zwykłe okna: nazwę da się zmienić, folder wybierasz z listy.
+- **Aktualizacje**: sprawdzanie wszystkich wydań (nie tylko „latest”) i komunikat, gdy brakuje pliku dla Twojej wersji.
+- Workflow przerywa się, jeśli w wydaniu zabraknie instalatora albo wersji Portable.

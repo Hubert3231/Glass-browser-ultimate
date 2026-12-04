@@ -50,7 +50,8 @@ internal static class Native
 
 internal sealed class UpdateInfo
 {
-    public string Version = "", Url = "", AssetName = "", Notes = "";
+    public string Version = "", Url = "", AssetName = "", Notes = "", PageUrl = "";
+    public bool PageOnly;
 }
 
 /// <summary>Sprawdzanie i pobieranie nowych wersji z GitHub Releases.</summary>
@@ -73,29 +74,53 @@ internal static class Updater
         return http;
     }
 
+    /// <summary>Najnowsza wersja widziana na GitHubie przy ostatnim sprawdzeniu (do komunikatów).</summary>
+    public static string LastLatest = "";
+
     public static async Task<UpdateInfo?> CheckAsync(string repo, bool portable)
     {
         using var http = NewClient(TimeSpan.FromSeconds(15));
-        var json = await http.GetStringAsync("https://api.github.com/repos/" + repo.Trim().Trim('/') + "/releases/latest");
+        var json = await http.GetStringAsync("https://api.github.com/repos/" + repo.Trim().Trim('/') + "/releases?per_page=30");
         using var doc = JsonDocument.Parse(json);
-        var r = doc.RootElement;
-        var tag = (r.GetProperty("tag_name").GetString() ?? "").TrimStart('v', 'V');
-        if (!Version.TryParse(tag, out var latest) || latest <= Current) return null;
+
+        JsonElement best = default;
+        Version? bestV = null;
+        foreach (var r in doc.RootElement.EnumerateArray())
+        {
+            if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
+            if (r.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True) continue;
+            var tag = (r.GetProperty("tag_name").GetString() ?? "").TrimStart('v', 'V');
+            if (!Version.TryParse(tag, out var v)) continue;
+            if (bestV == null || v > bestV) { bestV = v; best = r; }
+        }
+
+        LastLatest = bestV?.ToString(3) ?? "brak wydań";
+        if (bestV == null || bestV <= Current) return null;
 
         string? url = null, name = null;
-        foreach (var a in r.GetProperty("assets").EnumerateArray())
+        foreach (var a in best.GetProperty("assets").EnumerateArray())
         {
             var n = a.GetProperty("name").GetString() ?? "";
             if (!n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
-            if (n.Contains("Portable", StringComparison.OrdinalIgnoreCase) == portable)
+            var isPortable = n.Contains("portable", StringComparison.OrdinalIgnoreCase);
+            var isSetup = n.Contains("setup", StringComparison.OrdinalIgnoreCase);
+            if ((portable && isPortable) || (!portable && isSetup))
             {
                 url = a.GetProperty("browser_download_url").GetString();
                 name = n;
                 break;
             }
         }
-        if (url == null || name == null) return null;
-        return new UpdateInfo { Version = latest.ToString(3), Url = url, AssetName = name, Notes = r.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "" };
+
+        return new UpdateInfo
+        {
+            Version = bestV.ToString(3),
+            Url = url ?? "",
+            AssetName = name ?? "",
+            PageUrl = best.TryGetProperty("html_url", out var hu) ? hu.GetString() ?? "" : "",
+            PageOnly = url == null,
+            Notes = best.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
+        };
     }
 
     public static async Task<string> DownloadAsync(UpdateInfo u, Action<double> progress)

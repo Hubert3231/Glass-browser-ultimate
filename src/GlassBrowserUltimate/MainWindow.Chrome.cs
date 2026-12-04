@@ -247,38 +247,66 @@ public partial class MainWindow
         return card;
     }
 
+    private Window MakeDialog(UIElement content)
+    {
+        var win = new Window
+        {
+            WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = PopupCard(content),
+        };
+        win.KeyDown += (_, e) => { if (e.Key == Key.Escape) win.Close(); };
+        return win;
+    }
+
     private void ShowGroupEditor(TabGroup g)
     {
-        var popup = new Popup { PlacementTarget = g.Chip, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
-        var title = new TextBlock { Text = "Grupa kart", FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 0, 0, 10) };
+        var title = new TextBlock { Text = "Grupa kart", FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 0, 0, 12) };
         title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
-        var name = new TextBox { Text = g.Name, Width = 230, Padding = new Thickness(8, 6, 8, 6), FontSize = 13 };
-        name.TextChanged += (_, _) => { g.Name = name.Text; StyleChip(g); };
-        name.KeyDown += (_, e) => { if (e.Key == Key.Enter || e.Key == Key.Escape) popup.IsOpen = false; };
+        var name = new TextBox { Text = g.Name, Width = 260, FontSize = 13.5, Padding = new Thickness(10, 7, 10, 7) };
+        var color = g.Color;
+        var colors = new WrapPanel { Width = 260, Margin = new Thickness(0, 14, 0, 0) };
+        var dots = new List<(Border Dot, string Value)>();
 
-        var colors = new WrapPanel { Width = 230, Margin = new Thickness(0, 12, 0, 0) };
-        var dots = new List<Border>();
+        void Paint()
+        {
+            foreach (var (dot, value) in dots)
+            {
+                if (value == color) dot.SetResourceReference(Border.BorderBrushProperty, "FgBrush");
+                else dot.BorderBrush = Brushes.Transparent;
+            }
+        }
+
         foreach (var c in GroupColors)
         {
-            var color = c;
-            var dot = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(3), Cursor = Cursors.Hand, Background = new SolidColorBrush(Themes.Parse(c)), BorderThickness = new Thickness(2.5) };
-            dot.MouseLeftButtonUp += (_, _) =>
+            var chosen = c;
+            var d = new Border
             {
-                g.Color = color;
-                StyleChip(g);
-                foreach (var t in _tabs.Where(x => x.Group == g)) t.SetGroup(g);
-                foreach (var d in dots) d.BorderBrush = Brushes.Transparent;
-                dot.SetResourceReference(Border.BorderBrushProperty, "FgBrush");
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Margin = new Thickness(3), Cursor = Cursors.Hand,
+                Background = new SolidColorBrush(Themes.Parse(c)), BorderThickness = new Thickness(2.5), BorderBrush = Brushes.Transparent,
             };
-            if (c == g.Color) dot.SetResourceReference(Border.BorderBrushProperty, "FgBrush"); else dot.BorderBrush = Brushes.Transparent;
-            dots.Add(dot);
-            colors.Children.Add(dot);
+            d.MouseLeftButtonUp += (_, _) => { color = chosen; Paint(); };
+            dots.Add((d, c));
+            colors.Children.Add(d);
         }
+        Paint();
+
+        var ok = new Button { Content = "Gotowe", Width = 100, Height = 32, IsDefault = true, Margin = new Thickness(0, 16, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
         var panel = new StackPanel();
-        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(colors);
-        popup.Child = PopupCard(panel);
-        popup.IsOpen = true;
-        Dispatcher.BeginInvoke(new Action(() => { name.Focus(); name.SelectAll(); }), DispatcherPriority.Input);
+        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(colors); panel.Children.Add(ok);
+
+        var win = MakeDialog(panel);
+        ok.Click += (_, _) =>
+        {
+            g.Name = name.Text.Trim();
+            g.Color = color;
+            StyleChip(g);
+            foreach (var t in _tabs.Where(x => x.Group == g)) t.SetGroup(g);
+            UpdateTabWidths(false);
+            win.Close();
+        };
+        win.Loaded += (_, _) => { name.Focus(); name.SelectAll(); };
+        win.ShowDialog();
     }
 
     private void ShowTabMenu(BrowserTab tab)
@@ -527,54 +555,100 @@ public partial class MainWindow
 
     private void ShowBookmarkEditor(Bookmark b, bool isNew, UIElement anchor)
     {
-        var popup = new Popup { PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
-        var removed = false;
-        var title = new TextBlock { Text = isNew ? "Dodano zakładkę" : "Edytuj zakładkę", FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 0, 0, 10) };
+        const string NewFolder = "\u0001new";
+        var selected = b.Folder ?? "";
+
+        var title = new TextBlock { Text = isNew ? "Dodano zakładkę" : "Edytuj zakładkę", FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 0, 0, 12) };
         title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
-        var name = new TextBox { Text = b.Title, Width = 290, Padding = new Thickness(8, 6, 8, 6), FontSize = 13 };
-        var folder = new ComboBox { Width = 290, Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(8, 5, 8, 5) };
-        folder.Items.Add("Pasek zakładek");
-        foreach (var f in _store.Folders) folder.Items.Add(f);
-        folder.Items.Add("➕ Nowy folder…");
-        folder.SelectedIndex = string.IsNullOrEmpty(b.Folder) ? 0 : Math.Max(0, _store.Folders.IndexOf(b.Folder) + 1);
+        var name = new TextBox { Text = b.Title, Width = 330, FontSize = 13.5, Padding = new Thickness(10, 7, 10, 7) };
+        var url = new TextBlock { Text = b.Url, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330, Margin = new Thickness(2, 6, 0, 0) };
+        url.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+        var label = new TextBlock { Text = "Folder", FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 14, 0, 6) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
 
-        var newName = new TextBox { Width = 290, Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(8, 6, 8, 6), FontSize = 13, Visibility = Visibility.Collapsed, ToolTip = "Nazwa nowego folderu" };
-        folder.SelectionChanged += (_, _) =>
+        var list = new StackPanel();
+        var newBox = new TextBox { Width = 330, FontSize = 13, Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed, ToolTip = "Nazwa nowego folderu" };
+        var rows = new List<(Border Row, System.Windows.Shapes.Ellipse Dot, string Value)>();
+
+        void Paint()
         {
-            var isNewFolder = folder.SelectedIndex == folder.Items.Count - 1;
-            newName.Visibility = isNewFolder ? Visibility.Visible : Visibility.Collapsed;
-            if (isNewFolder) Dispatcher.BeginInvoke(new Action(() => newName.Focus()), DispatcherPriority.Input);
-        };
-        newName.KeyDown += (_, e) => { if (e.Key == Key.Enter) popup.IsOpen = false; };
-        var remove = new Button { Content = "Usuń", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
-        var done = new Button { Content = "Gotowe", Style = (Style)FindResource("TextButton"), Padding = new Thickness(14, 6, 14, 6) };
-        remove.Click += (_, _) => { removed = true; _store.Bookmarks.Remove(b); popup.IsOpen = false; };
-        done.Click += (_, _) => popup.IsOpen = false;
-        name.KeyDown += (_, e) => { if (e.Key == Key.Enter || e.Key == Key.Escape) popup.IsOpen = false; };
-        popup.Closed += (_, _) =>
-        {
-            if (!removed)
+            foreach (var (row, dot, value) in rows)
             {
-                if (!string.IsNullOrWhiteSpace(name.Text)) b.Title = name.Text.Trim();
-                var idx = folder.SelectedIndex;
-                if (idx == folder.Items.Count - 1)
-                {
-                    var nn = newName.Text.Trim();
-                    if (nn.Length > 0) { if (!_store.Folders.Contains(nn)) _store.Folders.Add(nn); b.Folder = nn; }
-                }
-                else b.Folder = idx <= 0 ? "" : _store.Folders[idx - 1];
+                var on = value == selected;
+                dot.Visibility = on ? Visibility.Visible : Visibility.Hidden;
+                row.Background = on ? (Brush)Application.Current.Resources["HoverBrush"] : Brushes.Transparent;
             }
-            BookmarksChanged();
-        };
+        }
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        buttons.Children.Add(remove);
-        buttons.Children.Add(done);
+        void AddRow(string text, string value, FrameworkElement icon)
+        {
+            var tb = new TextBlock { Text = text, FontSize = 13, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+            var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            var dock = new DockPanel();
+            DockPanel.SetDock(icon, Dock.Left);
+            DockPanel.SetDock(dot, Dock.Right);
+            dock.Children.Add(icon); dock.Children.Add(dot); dock.Children.Add(tb);
+            var row = new Border { Padding = new Thickness(10, 7, 10, 7), CornerRadius = new CornerRadius(9), Cursor = Cursors.Hand, Child = dock, Background = Brushes.Transparent };
+            row.MouseLeftButtonUp += (_, _) =>
+            {
+                selected = value;
+                Paint();
+                newBox.Visibility = value == NewFolder ? Visibility.Visible : Visibility.Collapsed;
+                if (value == NewFolder) newBox.Focus();
+            };
+            rows.Add((row, dot, value));
+            list.Children.Add(row);
+        }
+
+        AddRow("Pasek zakładek", "", Icons.Vector("star", 15));
+        foreach (var f in _store.Folders.ToList()) AddRow(f, f, Icons.Vector("folder", 15));
+        AddRow("Nowy folder…", NewFolder, Icons.Vector("newtab", 15));
+        Paint();
+
+        var scroll = new ScrollViewer { MaxHeight = 190, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list };
+
+        var remove = new Button { Content = "Usuń", Width = 84, Height = 32 };
+        var cancel = new Button { Content = "Anuluj", Width = 84, Height = 32, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var save = new Button { Content = "Zapisz", Width = 96, Height = 32, IsDefault = true };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        right.Children.Add(cancel); right.Children.Add(save);
+        var bar = new DockPanel { Margin = new Thickness(0, 16, 0, 0) };
+        DockPanel.SetDock(remove, Dock.Left);
+        bar.Children.Add(remove); bar.Children.Add(right);
+
         var panel = new StackPanel();
-        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(folder); panel.Children.Add(newName); panel.Children.Add(buttons);
-        popup.Child = PopupCard(panel);
-        popup.IsOpen = true;
-        Dispatcher.BeginInvoke(new Action(() => { name.Focus(); name.SelectAll(); }), DispatcherPriority.Input);
+        panel.Children.Add(title); panel.Children.Add(name); panel.Children.Add(url); panel.Children.Add(label);
+        panel.Children.Add(scroll); panel.Children.Add(newBox); panel.Children.Add(bar);
+
+        var win = MakeDialog(panel);
+        try
+        {
+            var pt = anchor.PointToScreen(new Point(anchor.RenderSize.Width, anchor.RenderSize.Height));
+            var dip = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.Transform(pt) ?? pt;
+            win.WindowStartupLocation = WindowStartupLocation.Manual;
+            win.Left = Math.Max(0, dip.X - 400);
+            win.Top = dip.Y + 4;
+        }
+        catch { }
+
+        save.Click += (_, _) =>
+        {
+            if (!string.IsNullOrWhiteSpace(name.Text)) b.Title = name.Text.Trim();
+            if (selected == NewFolder)
+            {
+                var nn = newBox.Text.Trim();
+                if (nn.Length > 0) { if (!_store.Folders.Contains(nn)) _store.Folders.Add(nn); b.Folder = nn; }
+            }
+            else b.Folder = selected;
+            BookmarksChanged();
+            win.Close();
+        };
+        remove.Click += (_, _) => { _store.Bookmarks.Remove(b); BookmarksChanged(); win.Close(); };
+        win.Loaded += (_, _) => { name.Focus(); name.SelectAll(); };
+        win.ShowDialog();
     }
 
     // ---------- szukanie na stronie ----------
