@@ -444,7 +444,6 @@ public partial class MainWindow
     {
         if (_updFile.Length == 0) return;
         _installOnExit = true;
-        _closing = true;
         Close();
     }
 

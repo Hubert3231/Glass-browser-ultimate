@@ -681,42 +681,138 @@ public partial class MainWindow
 
     // ---------- menu główne i tarcza ----------
 
-    private void MenuBtn_Click(object sender, RoutedEventArgs e)
+    private void MenuBtn_Click(object sender, RoutedEventArgs e) => ShowMainMenu();
+
+    private Border MenuRow(string text, string hint, Action action, Popup popup)
     {
-        var m = NewMenu(MenuBtn);
+        var tb = new TextBlock { Text = text, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        var dock = new DockPanel { LastChildFill = true };
+        if (hint.Length > 0)
+        {
+            var h = new TextBlock { Text = hint, FontSize = 11.5, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            h.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+            DockPanel.SetDock(h, Dock.Right);
+            dock.Children.Add(h);
+        }
+        dock.Children.Add(tb);
+        var row = new Border { Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(9), Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = dock };
+        row.MouseEnter += (_, _) => row.Background = (Brush)Application.Current.Resources["HoverBrush"];
+        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+        row.MouseLeftButtonUp += (_, _) => { popup.IsOpen = false; action(); };
+        return row;
+    }
+
+    private Border MenuTile(string iconKey, string text, Action action, Popup popup)
+    {
+        var tb = new TextBlock { Text = text, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
+        var icon = Icons.Vector(iconKey, 20);
+        icon.HorizontalAlignment = HorizontalAlignment.Center;
+        var sp = new StackPanel();
+        sp.Children.Add(icon);
+        sp.Children.Add(tb);
+        var tile = new Border { Padding = new Thickness(6, 12, 6, 10), Margin = new Thickness(3), CornerRadius = new CornerRadius(12), Cursor = Cursors.Hand, Child = sp };
+        tile.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+        tile.MouseEnter += (_, _) => tile.Background = (Brush)Application.Current.Resources["HoverBrush"];
+        tile.MouseLeave += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+        tile.MouseLeftButtonUp += (_, _) => { popup.IsOpen = false; action(); };
+        return tile;
+    }
+
+    private static Border MenuSep()
+    {
+        var b = new Border { Height = 1, Margin = new Thickness(8, 5, 8, 5) };
+        b.SetResourceReference(Border.BackgroundProperty, "FieldBorderBrush");
+        return b;
+    }
+
+    private static StackPanel MenuSection(string title, bool open, IEnumerable<UIElement> rows)
+    {
+        var body = new StackPanel { Visibility = open ? Visibility.Visible : Visibility.Collapsed };
+        foreach (var r in rows) body.Children.Add(r);
+        var arrow = new TextBlock { Text = open ? "▾" : "▸", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Text = title, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        arrow.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+        label.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        line.Children.Add(arrow);
+        line.Children.Add(label);
+        var head = new Border { Padding = new Thickness(12, 9, 12, 7), Cursor = Cursors.Hand, Background = Brushes.Transparent, Child = line };
+        head.MouseLeftButtonUp += (_, _) =>
+        {
+            var show = body.Visibility != Visibility.Visible;
+            body.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            arrow.Text = show ? "▾" : "▸";
+        };
+        var section = new StackPanel();
+        section.Children.Add(head);
+        section.Children.Add(body);
+        return section;
+    }
+
+    private void ShowMainMenu()
+    {
+        var popup = new Popup { StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
         var cw = _current?.View.CoreWebView2;
-        AddItem(m, "Nowa karta\tCtrl+T", () => _ = NewTabAndFocusAsync(false));
-        AddItem(m, "Nowe okno\tCtrl+N", () => OpenNewWindow());
-        AddItem(m, "Nowe okno prywatne\tCtrl+Shift+N", () => OpenNewWindow(null, true));
-        AddItem(m, "Nowa karta prywatna", () => _ = NewTabAndFocusAsync(true));
-        AddSep(m);
-        AddItem(m, "Zakładki\tCtrl+Shift+O", () => _ = AddTabAsync("gb://bookmarks"));
-        AddItem(m, "Nowy folder zakładek…", NewFolderPrompt);
-        AddItem(m, "Importuj zakładki z przeglądarki…", ShowImportDialog);
-        AddItem(m, "Pasek zakładek: " + (S.BookmarksBar == "always" ? "zawsze" : S.BookmarksBar == "newtab" ? "tylko na stronie startowej" : "ukryty") + " (zmień)", CycleBookmarksBar);
-        AddItem(m, "Historia\tCtrl+H", () => _ = AddTabAsync("gb://history"));
-        AddItem(m, "Pobieranie\tCtrl+J", ShowDownloads);
-        AddItem(m, "Ciasteczka", () => _ = AddTabAsync("gb://cookies"));
-        AddItem(m, "Uprawnienia stron", () => _ = AddTabAsync("gb://permissions"));
+        var stack = new StackPanel();
+
+        var tiles = new UniformGrid { Columns = 3, Margin = new Thickness(2, 2, 2, 6) };
+        tiles.Children.Add(MenuTile("newtab", "Nowa karta", () => _ = NewTabAndFocusAsync(false), popup));
+        tiles.Children.Add(MenuTile("globe", "Nowe okno", () => OpenNewWindow(), popup));
+        tiles.Children.Add(MenuTile("shield", "Okno prywatne", () => OpenNewWindow(null, true), popup));
+        stack.Children.Add(tiles);
+
+        stack.Children.Add(MenuRow("Zakładki", "Ctrl+Shift+O", () => _ = AddTabAsync("gb://bookmarks"), popup));
+        stack.Children.Add(MenuRow("Historia", "Ctrl+H", () => _ = AddTabAsync("gb://history"), popup));
+        stack.Children.Add(MenuRow("Pobieranie", "Ctrl+J", ShowDownloads, popup));
+        if (_media != null && _mediaTab != null) stack.Children.Add(MenuRow("Odtwarzacz mediów", "", ShowMedia, popup));
+        if (_upd != null) stack.Children.Add(MenuRow("Dostępna aktualizacja " + _upd.Version, "", ShowUpdateFound, popup));
+        stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));
+
+        stack.Children.Add(MenuSep());
+        stack.Children.Add(MenuSection("Strona", false, new UIElement[]
+        {
+            MenuRow("Znajdź na stronie", "Ctrl+F", OpenFind, popup),
+            MenuRow("Przetłumacz stronę", "Ctrl+Shift+L", TranslateCurrent, popup),
+            MenuRow("Otwórz plik (PDF, obraz)…", "Ctrl+O", OpenLocalFile, popup),
+            MenuRow("Drukuj", "Ctrl+P", () => { try { cw?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); } catch { } }, popup),
+            MenuRow("Zrzut ekranu strony", "", () => _ = ScreenshotAsync(), popup),
+            MenuRow("Narzędzia deweloperskie", "F12", () => cw?.OpenDevToolsWindow(), popup),
+        }));
+        stack.Children.Add(MenuSection("Zakładki i dane", false, new UIElement[]
+        {
+            MenuRow("Nowy folder zakładek…", "", NewFolderPrompt, popup),
+            MenuRow("Importuj zakładki z przeglądarki…", "", ShowImportDialog, popup),
+            MenuRow("Pasek zakładek: " + (S.BookmarksBar == "always" ? "zawsze" : S.BookmarksBar == "newtab" ? "tylko na starcie" : "ukryty"), "zmień", CycleBookmarksBar, popup),
+            MenuRow("Ciasteczka", "", () => _ = AddTabAsync("gb://cookies"), popup),
+            MenuRow("Uprawnienia stron", "", () => _ = AddTabAsync("gb://permissions"), popup),
+        }));
+        var profileRows = new List<UIElement> { MenuRow("Nowa karta prywatna", "", () => _ = NewTabAndFocusAsync(true), popup) };
         foreach (var prof in S.Profiles.ToList())
         {
             var pid = prof.Id;
-            AddItem(m, "Nowa karta w profilu: " + prof.Name, () => _ = AddTabAsync(null, false, pid));
+            profileRows.Add(MenuRow("Nowa karta w profilu: " + prof.Name, "", () => _ = AddTabAsync(null, false, pid), popup));
         }
-        if (_media != null && _mediaTab != null) AddItem(m, "Odtwarzacz mediów", ShowMedia);
-        AddSep(m);
-        AddItem(m, "Znajdź na stronie\tCtrl+F", OpenFind);
-        AddItem(m, "Przetłumacz stronę\tCtrl+Shift+L", TranslateCurrent);
-        AddItem(m, "Otwórz plik (PDF, obraz)…\tCtrl+O", OpenLocalFile);
-        AddItem(m, "Drukuj\tCtrl+P", () => { try { cw?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); } catch { } });
-        AddItem(m, "Zrzut ekranu strony", () => _ = ScreenshotAsync());
-        AddItem(m, "Narzędzia deweloperskie\tF12", () => cw?.OpenDevToolsWindow());
-        AddSep(m);
-        AddItem(m, "Ustawienia\tCtrl+,", () => _ = AddTabAsync("gb://settings"));
-        if (_upd != null) AddItem(m, "Dostępna aktualizacja " + _upd.Version + "…", ShowUpdateFound);
-        AddItem(m, "Sprawdź aktualizacje", () => _ = CheckUpdatesAsync(true, null));
-        AddItem(m, "O programie", ShowAbout);
-        m.IsOpen = true;
+        profileRows.Add(MenuRow("Zarządzaj profilami…", "", () => _ = AddTabAsync("gb://settings#profile"), popup));
+        stack.Children.Add(MenuSection("Profile i karty prywatne", false, profileRows));
+
+        stack.Children.Add(MenuSep());
+        stack.Children.Add(MenuRow("Sprawdź aktualizacje", "", () => _ = CheckUpdatesAsync(true, null), popup));
+        stack.Children.Add(MenuRow("O programie", "", ShowAbout, popup));
+
+        var maxH = Math.Max(260, RootGrid.ActualHeight - TitleBar.ActualHeight - ToolBarGrid.ActualHeight - 46);
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = maxH, Width = 300, Content = stack };
+        var card = new Border
+        {
+            Margin = new Thickness(12), Padding = new Thickness(8), CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), Child = scroll,
+            Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.35, ShadowDepth = 2 },
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
+        popup.Child = card;
+        PlaceSidePopup(popup, 324);
+        popup.IsOpen = true;
     }
 
     private async Task ScreenshotAsync()

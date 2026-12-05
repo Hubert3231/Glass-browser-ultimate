@@ -30,7 +30,6 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly DispatcherTimer _flushTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private WindowState _stateBeforeFullscreen = WindowState.Normal;
-    private bool _closing;
 
     private const string NewTabUrl = "https://gb.internal/newtab";
 
@@ -102,8 +101,7 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 "Nie udało się uruchomić silnika WebView2.\nZainstaluj „WebView2 Runtime” od Microsoftu i spróbuj ponownie.\n\n" + ex.Message,
                 "Glass Browser Ultimate", MessageBoxButton.OK, MessageBoxImage.Error);
-            _closing = true;
-            Close();
+                Close();
             return;
         }
 
@@ -249,7 +247,7 @@ public partial class MainWindow : Window
         try { tab.View.Dispose(); } catch { }
 
         if (tab.Group != null && !_tabs.Any(x => x.Group == tab.Group)) _groups.Remove(tab.Group);
-        if (_tabs.Count == 0) { _closing = true; Close(); return; }
+        if (_tabs.Count == 0) { Close(); return; }
         if (tab == _current) Select(_tabs[Math.Min(index, _tabs.Count - 1)]);
 
         if (S.Animations && TabStrip.Children.Contains(tab.Header))

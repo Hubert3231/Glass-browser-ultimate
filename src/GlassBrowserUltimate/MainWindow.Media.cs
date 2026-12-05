@@ -192,9 +192,10 @@ public partial class MainWindow
     private void ShowMedia()
     {
         EnsureMediaPopup();
-        PlaceSidePopup(_mediaPopup!, 396);
-        _mediaPopup.IsOpen = !_mediaPopup.IsOpen;
-        if (_mediaPopup.IsOpen) { UpdateMediaUi(); _ = PollMediaAsync(); }
+        var popup = _mediaPopup!;
+        PlaceSidePopup(popup, 396);
+        popup.IsOpen = !popup.IsOpen;
+        if (popup.IsOpen) { UpdateMediaUi(); _ = PollMediaAsync(); }
     }
 
     private void UpdateMediaUi()

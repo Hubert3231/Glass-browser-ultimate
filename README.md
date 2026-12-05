@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 1.8
+# Glass Browser Ultimate 1.9
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -71,3 +71,17 @@ Reputacja SmartScreen narasta z czasem, nawet po podpisaniu.
 - **Okno zakładki i grupy kart** jako zwykłe okna: nazwę da się zmienić, folder wybierasz z listy.
 - **Aktualizacje**: sprawdzanie wszystkich wydań (nie tylko „latest”) i komunikat, gdy brakuje pliku dla Twojej wersji.
 - Workflow przerywa się, jeśli w wydaniu zabraknie instalatora albo wersji Portable.
+
+## Nowości w 1.9
+- **Nowe menu ⋯**: krótki, przewijany panel z prawej strony. Na górze skróty (nowa karta, okno, okno prywatne), potem najczęstsze
+  pozycje, a reszta jest w zwijanych sekcjach (Strona, Zakładki i dane, Profile i karty prywatne).
+- **Dwa nowe motywy**: „Szyba” (prawie całkiem przezroczysty) i „Matowy szron” (lekko matowy, jasny).
+- **Pobieranie bez ostrzeżenia Windows** (dla własnego użytku): zob. niżej.
+
+## Pobieranie bez ostrzeżenia SmartScreen
+Ostrzeżenie pojawia się, bo plik jest niepodpisany i pobrany przeglądarką (dostaje znacznik „z internetu”). Obejścia na własnym komputerze:
+- **PowerShell (najprościej)** – pobiera i uruchamia najnowszy instalator bez tego znacznika:
+  `irm https://raw.githubusercontent.com/Hubert3231/Glass-browser-ultimate/main/scripts/install.ps1 | iex`
+  Wersja Portable: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Hubert3231/Glass-browser-ultimate/main/scripts/install.ps1))) -Portable`
+- **Odblokowanie pliku**: prawy przycisk na pobranym pliku → Właściwości → zaznacz „Odblokuj” → OK (albo `Unblock-File plik.exe`).
+- **Aktualizacje z poziomu programu** pobierają pliki bez tego znacznika, więc po pierwszej instalacji ostrzeżeń już nie będzie.

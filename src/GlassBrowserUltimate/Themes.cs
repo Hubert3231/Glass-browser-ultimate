@@ -17,6 +17,16 @@ internal static class Themes
         LG("crystal", "Kryształ", "Zaokrąglony, lekko przezroczysty", "#FFE4ECF9", "#c4dbff", "#e3d2ff", "#c8f1ea", "#eef3fc"),
         DG("glass-dark", "Szkło ciemne", "Ciemne, przezroczyste", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"),
         LG("frosted", "Matowe szkło", "Mleczne, stonowane", "#FFDDE1E8", "#d9dfeb", "#e6e1f0", "#dbe8ea", "#eceef3"),
+        With(DG("glass-clear", "Szyba", "Prawie całkiem przezroczysty", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"), t =>
+        {
+            t.Bar = "#0AFFFFFF"; t.Tool = "#06FFFFFF"; t.Field = "#18FFFFFF"; t.FieldBorder = "#26FFFFFF"; t.Hover = "#26FFFFFF"; t.Press = "#40FFFFFF";
+            t.TabSel = "#30FFFFFF"; t.TabIdle = "#0AFFFFFF"; t.Panel = "#E61C2030";
+        }),
+        With(LG("glass-matte", "Matowy szron", "Lekko matowy, jasny", "#FFE9ECF1", "#dfe3ea", "#e8e4ef", "#dde7e9", "#eef0f4"), t =>
+        {
+            t.Bar = "#B3F1F3F7"; t.Tool = "#99F1F3F7"; t.Field = "#CCFFFFFF"; t.FieldBorder = "#80FFFFFF"; t.Hover = "#99FFFFFF"; t.Press = "#B3FFFFFF";
+            t.TabSel = "#E6FFFFFF"; t.TabIdle = "#66FFFFFF"; t.Panel = "#FAF4F6FA";
+        }),
         DG("dusk", "Zmierzch", "Fiolet i róż", "#FF1E1630", "#5a2f9a", "#a03a7a", "#2a3c8a", "#140f24", "#33B48CFF"),
         DG("ocean", "Ocean", "Turkus i błękit", "#FF0E2230", "#0f6a88", "#138a7a", "#1c4aa0", "#0a1a26", "#334FD1C5"),
         DG("forest", "Las", "Głęboka zieleń", "#FF10241A", "#1f6a43", "#4a6a1f", "#0f5a58", "#0c1a12", "#336FD08C"),
@@ -30,6 +40,8 @@ internal static class Themes
     public static List<ThemeDef> Custom = new();
     public static IEnumerable<ThemeDef> Every => All.Concat(Custom);
     public static bool Exists(string id) => Every.Any(t => t.Id == id);
+    private static ThemeDef With(ThemeDef t, Action<ThemeDef> tweak) { tweak(t); return t; }
+
     public static ThemeDef Get(string id) => Every.FirstOrDefault(t => t.Id == id) ?? All[0];
 
     public static void SetCustom(IEnumerable<CustomTheme> list) => Custom = list.Select(FromCustom).ToList();
