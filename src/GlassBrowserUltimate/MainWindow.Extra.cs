@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
@@ -502,6 +504,11 @@ public partial class MainWindow
         var width = fallbackWidth;
         if (p.Child is FrameworkElement fe)
         {
+            // panel nie może dziedziczyć czcionki ikon z przycisku, przy którym jest zakotwiczony
+            TextElement.SetFontFamily(fe, new FontFamily("Segoe UI Variable Text, Segoe UI, Arial"));
+            TextElement.SetFontSize(fe, 13);
+            TextElement.SetFontWeight(fe, FontWeights.Normal);
+            TextElement.SetFontStyle(fe, FontStyles.Normal);
             fe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             if (fe.DesiredSize.Width > 40) width = fe.DesiredSize.Width;
         }

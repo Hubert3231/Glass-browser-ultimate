@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         S.Validate();
         if (S.SettingsVersion < 2) { S.IconPack = "brave"; S.SettingsVersion = 2; }
         if (S.SettingsVersion < 3) { if (!S.ShowBookmarksBar) S.BookmarksBar = "never"; S.SettingsVersion = 3; }
+        if (S.SettingsVersion < 4) { if (S.Backdrop == "none") { S.Transparency = false; S.Backdrop = "auto"; } S.SettingsVersion = 4; }
         InitializeComponent();
         DownloadsList.ItemsSource = _downloads;
         ApplyAll();

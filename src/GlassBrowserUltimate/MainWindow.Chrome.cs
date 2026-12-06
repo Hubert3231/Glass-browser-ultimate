@@ -42,7 +42,8 @@ public partial class MainWindow
     private void ApplyThemeResources()
     {
         var t = Themes.Get(S.Theme);
-        var f = t.Glass ? Math.Clamp(0.35 + S.Glass / 100.0 * 1.3, 0.2, 2.0) : 1.0;
+        var seeThrough = S.Transparency && S.Backdrop != "none";
+        var f = t.Glass ? Math.Clamp(0.35 + S.Glass / 100.0 * 1.3, 0.2, 2.0) : (seeThrough ? Math.Clamp(0.30 + S.Glass / 100.0 * 0.9, 0.3, 1.0) : 1.0);
         var r = Application.Current.Resources;
         r["FgBrush"] = Themes.Brush(t.Fg);
         r["FgDimBrush"] = Themes.Brush(t.Fg, 0.62);
@@ -61,12 +62,19 @@ public partial class MainWindow
 
     private void ApplyBackdrop()
     {
+        ApplyBackdropCore();
+        // ponowne zastosowanie po chwili: Windows czasem ignoruje efekt, gdy zmienia się zaraz po poprzednim
+        Dispatcher.BeginInvoke(new Action(ApplyBackdropCore), DispatcherPriority.ApplicationIdle);
+    }
+
+    private void ApplyBackdropCore()
+    {
         if (_hwnd == IntPtr.Zero) return;
         var t = Themes.Get(S.Theme);
         var build = Environment.OSVersion.Version.Build;
         var win11 = build >= 22621;
         var mode = S.Backdrop == "auto" ? (t.Id == "glass-clear" ? "clear" : "acrylic") : S.Backdrop;
-        var want = t.Glass && mode != "none";
+        var want = S.Transparency && mode != "none";
         var ok = false;
 
         Dwm.SetAccent(_hwnd, 0, 0);

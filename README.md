@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.0
+# Glass Browser Ultimate 2.1
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -93,3 +93,15 @@ Ostrzeżenie pojawia się, bo plik jest niepodpisany i pobrany przeglądarką (d
 - **Panele (menu ⋯, pobieranie, mini odtwarzacz)** zawsze przy prawej krawędzi okna, także w Windows 10.
 - **Tapeta strony startowej**: galeria gotowych tapet oraz **własny obraz z dysku** z regulowanym przyciemnieniem.
 - **Zgodność z logowaniem Google** (włączona domyślnie): przeglądarka przedstawia się jak zwykły Edge.
+
+## Nowości w 2.1
+- **Przezroczyste okno w każdym motywie** (przełącznik w Ustawienia → Wygląd). Motywy jednolite też robią się półprzezroczyste.
+- Naprawione puste „kratki” zamiast napisów w panelach przy prawej krawędzi (menu ⋯, pobieranie, odtwarzacz).
+- Pewniejsze ponowne włączanie efektu szkła po zmianie motywu.
+- Skrypt `scripts/make-certificate.ps1`: tworzy własny certyfikat do podpisywania programu i ustawia sekrety.
+
+## Własny certyfikat (podpis programu na Twoich komputerach)
+Uruchom w PowerShellu `scripts/make-certificate.ps1`. Skrypt tworzy certyfikat u Ciebie (klucz prywatny nie opuszcza komputera),
+dodaje go do zaufanych i ustawia sekrety `SIGN_PFX_BASE64` oraz `SIGN_PFX_PASSWORD` (przez GitHub CLI lub ręcznie). Od następnego buildu
+exe i instalator są podpisane. Jest to certyfikat samopodpisany: u Ciebie pokaże zweryfikowanego wydawcę, na cudzych komputerach
+Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyfikat).

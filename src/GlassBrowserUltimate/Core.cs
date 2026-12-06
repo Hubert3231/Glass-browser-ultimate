@@ -80,6 +80,7 @@ internal sealed class Settings
     public string Density { get; set; } = "normal";      // compact, normal, comfy
     public int Glass { get; set; } = 55;                 // 0-100
     public string Backdrop { get; set; } = "auto";       // auto, acrylic, mica, blur, clear, none
+    public bool Transparency { get; set; } = true;       // szkło w każdym motywie
     public int GlassDim { get; set; } = 15;             // przyciemnienie szkła 0-100
     public bool Animations { get; set; } = true;
     // wyszukiwanie i start
