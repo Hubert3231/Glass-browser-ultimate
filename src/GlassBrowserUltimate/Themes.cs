@@ -123,6 +123,13 @@ internal static class Themes
     public static string PageGradient(string p1, string p2, string p3, string pb) =>
         $"radial-gradient(700px 500px at 12% 15%, {p1} 0, transparent 60%), radial-gradient(650px 500px at 90% 18%, {p2} 0, transparent 60%), radial-gradient(700px 520px at 55% 100%, {p3} 0, transparent 60%), {pb}";
 
+    private static string? CustomWallpaper(Settings s)
+    {
+        if (s.Wallpaper != "custom" || string.IsNullOrEmpty(s.WallpaperFile)) return null;
+        var dim = (Math.Clamp(s.WallpaperDim, 0, 90) / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return "linear-gradient(rgba(0,0,0," + dim + "),rgba(0,0,0," + dim + ")),url(https://gb.internal/wallpaper?v=" + s.WallpaperVer + ") center/cover no-repeat";
+    }
+
     public static string CssVars(Settings s)
     {
         var t = Get(s.Theme);
@@ -136,6 +143,6 @@ internal static class Themes
                ";--edge:" + (dark ? "rgba(255,255,255,.18)" : "rgba(30,50,90,.16)") +
                ";--field:" + (dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)") +
                ";--hover:" + (dark ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.95)") +
-               ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + PageGradient(w[0], w[1], w[2], w[3]) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
+               ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + (CustomWallpaper(s) ?? PageGradient(w[0], w[1], w[2], w[3])) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
     }
 }

@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 1.9
+# Glass Browser Ultimate 2.0
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -85,3 +85,11 @@ Ostrzeżenie pojawia się, bo plik jest niepodpisany i pobrany przeglądarką (d
   Wersja Portable: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Hubert3231/Glass-browser-ultimate/main/scripts/install.ps1))) -Portable`
 - **Odblokowanie pliku**: prawy przycisk na pobranym pliku → Właściwości → zaznacz „Odblokuj” → OK (albo `Unblock-File plik.exe`).
 - **Aktualizacje z poziomu programu** pobierają pliki bez tego znacznika, więc po pierwszej instalacji ostrzeżeń już nie będzie.
+
+## Nowości w 2.0
+- **Prawdziwe szkło**: Ustawienia → Wygląd → „Tło okna (szkło)”: akryl, mika, rozmycie, **całkowicie przezroczyste** lub jednolite,
+  plus suwak **przyciemnienia szkła**. Rozmycie i przezroczystość działają też w **Windows 10** (od wersji 1803 akryl, wcześniej rozmycie).
+  Motyw „Szyba” sam włącza tryb całkowicie przezroczysty.
+- **Panele (menu ⋯, pobieranie, mini odtwarzacz)** zawsze przy prawej krawędzi okna, także w Windows 10.
+- **Tapeta strony startowej**: galeria gotowych tapet oraz **własny obraz z dysku** z regulowanym przyciemnieniem.
+- **Zgodność z logowaniem Google** (włączona domyślnie): przeglądarka przedstawia się jak zwykły Edge.

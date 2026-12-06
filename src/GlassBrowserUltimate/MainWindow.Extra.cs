@@ -496,12 +496,19 @@ public partial class MainWindow
 
     // ---------- panele boczne (pobieranie, odtwarzacz) ----------
 
-    private void PlaceSidePopup(Popup p, double totalWidth)
+    /// <summary>Panel wyrównany do prawej krawędzi okna, tuż pod paskiem narzędzi (przy przycisku menu).</summary>
+    private void PlaceSidePopup(Popup p, double fallbackWidth)
     {
-        p.PlacementTarget = RootGrid;
-        p.Placement = PlacementMode.Relative;
-        p.HorizontalOffset = Math.Max(0, RootGrid.ActualWidth - totalWidth - 6);
-        p.VerticalOffset = TitleBar.ActualHeight + ToolBarGrid.ActualHeight - 4;
+        var width = fallbackWidth;
+        if (p.Child is FrameworkElement fe)
+        {
+            fe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (fe.DesiredSize.Width > 40) width = fe.DesiredSize.Width;
+        }
+        p.PlacementTarget = MenuBtn;
+        p.Placement = PlacementMode.Bottom;
+        p.HorizontalOffset = MenuBtn.ActualWidth - width + 6;
+        p.VerticalOffset = 2;
     }
 
     // ---------- pasek zakładek: tylko na stronie startowej ----------
@@ -642,5 +649,51 @@ public partial class MainWindow
         };
         file.Click += (_, _) => { win.Close(); ImportBookmarks(); };
         win.ShowDialog();
+    }
+
+    // ---------- tapeta strony startowej (własny obraz) ----------
+
+    private void PickWallpaper(CoreWebView2 cw)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Obrazy|*.jpg;*.jpeg;*.png;*.webp;*.bmp|Wszystkie pliki|*.*", Title = "Wybierz tapetę" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".bmp")) { Post(cw, new { t = "toast", text = "Obsługiwane formaty: JPG, PNG, WEBP, BMP" }); return; }
+            if (new FileInfo(dlg.FileName).Length > 40_000_000) { Post(cw, new { t = "toast", text = "Plik jest za duży (limit 40 MB)" }); return; }
+            foreach (var old in Directory.GetFiles(AppData.Dir, "wallpaper.*")) { try { File.Delete(old); } catch { } }
+            var name = "wallpaper" + ext;
+            File.Copy(dlg.FileName, Path.Combine(AppData.Dir, name), true);
+            S.WallpaperFile = name;
+            S.WallpaperVer++;
+            S.Wallpaper = "custom";
+            SaveSettings();
+            ApplyEverywhere();
+            Post(cw, new { t = "wall", file = S.WallpaperFile, ver = S.WallpaperVer, wallpaper = S.Wallpaper });
+        }
+        catch (Exception ex) { Post(cw, new { t = "toast", text = "Nie udało się ustawić tapety: " + ex.Message }); }
+    }
+
+    // ---------- zgodność z logowaniem Google (przedstawianie się jak zwykły Edge) ----------
+
+    private static string BrowserMajor()
+    {
+        var v = _env?.BrowserVersionString ?? "124.0.0.0";
+        var i = v.IndexOf('.');
+        return i > 0 ? v[..i] : v;
+    }
+
+    private static string ChUaHeader() =>
+        "\"Chromium\";v=\"" + BrowserMajor() + "\", \"Microsoft Edge\";v=\"" + BrowserMajor() + "\", \"Not-A.Brand\";v=\"99\"";
+
+    private static string ClientHintsJs()
+    {
+        var major = BrowserMajor();
+        var full = _env?.BrowserVersionString ?? (major + ".0.0.0");
+        return "(function(){try{var d=navigator.userAgentData;if(!d)return;var b=[{brand:'Chromium',version:'" + major + "'},{brand:'Microsoft Edge',version:'" + major + "'},{brand:'Not-A.Brand',version:'99'}];" +
+               "var p=Object.getPrototypeOf(d);Object.defineProperty(p,'brands',{get:function(){return b;},configurable:true});" +
+               "var o=p.getHighEntropyValues;if(o){p.getHighEntropyValues=function(h){return o.call(this,h).then(function(r){r.brands=b;" +
+               "if(r.fullVersionList){r.fullVersionList=[{brand:'Chromium',version:'" + full + "'},{brand:'Microsoft Edge',version:'" + full + "'},{brand:'Not-A.Brand',version:'99.0.0.0'}];}return r;});};}}catch(e){}})();";
     }
 }

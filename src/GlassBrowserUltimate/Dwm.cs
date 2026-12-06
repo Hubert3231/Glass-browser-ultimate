@@ -42,4 +42,59 @@ internal static class Dwm
             return false;
         }
     }
+
+    // ---------- efekt szkła przez „accent policy” (działa też w Windows 10) ----------
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy
+    {
+        public int AccentState;
+        public int AccentFlags;
+        public int GradientColor;
+        public int AnimationId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinCompAttrData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int SizeOfData;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WinCompAttrData data);
+
+    /// <summary>Stany: 0 wyłączony, 2 całkowicie przezroczysty, 3 rozmycie, 4 akryl (Windows 10 1803+). Kolor w formacie ABGR.</summary>
+    public static bool SetAccent(IntPtr hwnd, int state, uint abgr)
+    {
+        var ptr = IntPtr.Zero;
+        try
+        {
+            var policy = new AccentPolicy { AccentState = state, AccentFlags = 2, GradientColor = unchecked((int)abgr) };
+            var size = Marshal.SizeOf(policy);
+            ptr = Marshal.AllocHGlobal(size);
+            Marshal.StructureToPtr(policy, ptr, false);
+            var data = new WinCompAttrData { Attribute = 19, Data = ptr, SizeOfData = size };
+            return SetWindowCompositionAttribute(hwnd, ref data) != 0;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            if (ptr != IntPtr.Zero) Marshal.FreeHGlobal(ptr);
+        }
+    }
+
+    public static void Extend(IntPtr hwnd)
+    {
+        try
+        {
+            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            DwmExtendFrameIntoClientArea(hwnd, ref margins);
+        }
+        catch { }
+    }
 }

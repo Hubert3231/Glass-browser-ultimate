@@ -79,7 +79,8 @@ internal sealed class Settings
     public string TabWidth { get; set; } = "normal";     // narrow, normal, wide
     public string Density { get; set; } = "normal";      // compact, normal, comfy
     public int Glass { get; set; } = 55;                 // 0-100
-    public string Backdrop { get; set; } = "acrylic";    // acrylic, mica, none
+    public string Backdrop { get; set; } = "auto";       // auto, acrylic, mica, blur, clear, none
+    public int GlassDim { get; set; } = 15;             // przyciemnienie szkła 0-100
     public bool Animations { get; set; } = true;
     // wyszukiwanie i start
     public string Search { get; set; } = "duckduckgo";
@@ -100,6 +101,10 @@ internal sealed class Settings
     public bool NoSleepMessengers { get; set; } = true;
     public bool AutoTranslate { get; set; } = false;
     public bool ShowWidgets { get; set; } = true;
+    public bool GoogleCompat { get; set; } = true;
+    public string WallpaperFile { get; set; } = "";
+    public int WallpaperVer { get; set; }
+    public int WallpaperDim { get; set; } = 30;
     public List<WidgetInfo> Widgets { get; set; } = new() { new WidgetInfo { Id = "w1", Type = "weather" }, new WidgetInfo { Id = "w2", Type = "notes" } };
     public bool HttpsOnly { get; set; } = true;
     public List<string> HttpAllowed { get; set; } = new();
@@ -139,7 +144,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -165,12 +170,14 @@ internal sealed class Settings
         if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "brave";
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
         if (!new[] { "compact", "normal", "comfy" }.Contains(Density)) Density = "normal";
-        if (!new[] { "acrylic", "mica", "none" }.Contains(Backdrop)) Backdrop = "acrylic";
+        if (!new[] { "auto", "acrylic", "mica", "blur", "clear", "none" }.Contains(Backdrop)) Backdrop = "auto";
         if (!new[] { "newtab", "restore", "home" }.Contains(Startup)) Startup = "newtab";
         if (!Engines.All.Any(e => e.Id == Search)) Search = "duckduckgo";
         if (!System.Text.RegularExpressions.Regex.IsMatch(Accent ?? "", "^#[0-9a-fA-F]{6}$")) Accent = "#4F8CFF";
         if (!Langs.ContainsKey(TranslateTo)) TranslateTo = "pl";
         Glass = Math.Clamp(Glass, 0, 100);
+        GlassDim = Math.Clamp(GlassDim, 0, 100);
+        WallpaperDim = Math.Clamp(WallpaperDim, 0, 90);
         SleepMinutes = Math.Clamp(SleepMinutes, 1, 240);
         DisabledSites ??= new();
         CustomRules ??= "";

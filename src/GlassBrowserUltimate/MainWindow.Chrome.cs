@@ -63,13 +63,34 @@ public partial class MainWindow
     {
         if (_hwnd == IntPtr.Zero) return;
         var t = Themes.Get(S.Theme);
+        var build = Environment.OSVersion.Version.Build;
+        var win11 = build >= 22621;
+        var mode = S.Backdrop == "auto" ? (t.Id == "glass-clear" ? "clear" : "acrylic") : S.Backdrop;
+        var want = t.Glass && mode != "none";
         var ok = false;
-        if (t.Glass && S.Backdrop != "none") ok = Dwm.SetBackdrop(_hwnd, t.Dark, S.Backdrop == "mica" ? 2 : 3);
-        else Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+
+        Dwm.SetAccent(_hwnd, 0, 0);
+        if (!want)
+        {
+            Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+        }
+        else if (win11 && (mode == "acrylic" || mode == "mica"))
+        {
+            ok = Dwm.SetBackdrop(_hwnd, t.Dark, mode == "mica" ? 2 : 3);
+        }
+        else
+        {
+            if (win11) Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+            Dwm.Extend(_hwnd);
+            var state = mode == "clear" ? 2 : (mode == "acrylic" && build >= 17134) ? 4 : 3;
+            ok = Dwm.SetAccent(_hwnd, state, mode == "clear" ? 0x01000000u : 0x00000000u);
+        }
 
         if (ok)
         {
-            Background = Brushes.Transparent;
+            var c = Themes.Parse(t.Win);
+            c.A = (byte)Math.Clamp((int)(S.GlassDim / 100.0 * 235), 0, 235);
+            Background = new SolidColorBrush(c);
             if (HwndSource.FromHwnd(_hwnd)?.CompositionTarget is { } ct) ct.BackgroundColor = Colors.Transparent;
         }
         else Background = (Brush)Application.Current.Resources["WindowBrush"];

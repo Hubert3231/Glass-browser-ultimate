@@ -31,7 +31,7 @@ public partial class MainWindow
         })();
         """;
 
-    private static readonly HashSet<string> BlockerKeys = new() { "BlockAds", "BlockTrackers", "CosmeticFilter", "YoutubeAds", "DisabledSites", "CustomRules" };
+    private static readonly HashSet<string> BlockerKeys = new() { "BlockAds", "BlockTrackers", "CosmeticFilter", "YoutubeAds", "DisabledSites", "CustomRules", "GoogleCompat" };
 
     // ---------- środowisko prywatne ----------
 
@@ -284,6 +284,7 @@ public partial class MainWindow
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(ShortcutJs));
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(Blocker.BuildScript(S)));
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(MediaHookJs));
+            if (S.GoogleCompat) tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(ClientHintsJs()));
         }
         catch { }
     }
@@ -299,6 +300,11 @@ public partial class MainWindow
     {
         if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri)) return;
         if (uri.Host == "gb.internal") { ServeInternal(tab, uri, e); return; }
+
+        if (S.GoogleCompat)
+        {
+            try { e.Request.Headers.SetHeader("sec-ch-ua", ChUaHeader()); } catch { }
+        }
 
         var top = tab.TopHost;
         if (top.Length > 0 && (Blocker.IsBypass(top) || IsSiteDisabled(SiteKey(top)))) return;
@@ -333,6 +339,18 @@ public partial class MainWindow
             }
             var type = FaviconCache.ContentType(data) ?? "image/png";
             e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(data), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: max-age=600");
+            return;
+        }
+        if (path == "wallpaper")
+        {
+            try
+            {
+                var f = Path.Combine(AppData.Dir, S.WallpaperFile ?? "");
+                if (string.IsNullOrEmpty(S.WallpaperFile) || !File.Exists(f)) { e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", ""); return; }
+                var type = Path.GetExtension(f).ToLowerInvariant() switch { ".png" => "image/png", ".webp" => "image/webp", ".bmp" => "image/bmp", _ => "image/jpeg" };
+                e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(f)), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: max-age=86400");
+            }
+            catch { e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", ""); }
             return;
         }
         if (path == "logo.png")
@@ -514,6 +532,7 @@ public partial class MainWindow
             case "updateLists": _ = UpdateListsAsync(cw); break;
             case "clearData": _ = ClearDataAsync(cw); break;
             case "openDlFolder": OpenDownloadFolder(); break;
+            case "pickWallpaper": PickWallpaper(cw); break;
             case "resetPerms": S.Permissions.Clear(); SaveSettings(); Post(cw, new { t = "toast", text = "Zapamiętane uprawnienia wyczyszczone" }); break;
             case "addExt": _ = AddExtensionAsync(cw); break;
             case "reset":

@@ -170,6 +170,7 @@ drawW();
         {
             s,
             langs = Settings.Langs.Select(l => new[] { l.Key, l.Value }),
+            walls = Themes.Wallpapers.Select(kv => new { id = kv.Key, grad = Themes.PageGradient(kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3]) }),
             themes = Themes.Every.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
             engines = Engines.All.Select(e => new { id = e.Id, name = e.Name }),
             packs = Icons.Packs.Select(p => new
@@ -263,6 +264,13 @@ function profSection(){const box=el('div');
    el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px'},c,n,btn('Dodaj profil',()=>{if(n.value.trim())post({t:'prof-add',name:n.value.trim(),color:c.value});},'pri')));}
  draw();window.__profDraw=draw;return sec('profile','Profile','Osobne ciasteczka i konta w jednym oknie.',box);}
 const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset','Zachód słońca'],['forest','Las'],['graphite','Grafit'],['candy','Cukierek']];
+const WNAME={aurora:'Zorza',ocean:'Ocean',sunset:'Zachód słońca',forest:'Las',graphite:'Grafit',candy:'Cukierek'};
+function wallCards(){const box=el('div',{class:'cards'});
+ const mk=(id,name,bg,fn)=>{const c=el('div',{class:'card wl'+(S.Wallpaper===id?' sel':'')},el('div',{class:'prev',style:'background:'+bg}),el('div',{class:'cn'},name));c.onclick=fn||(()=>{set('Wallpaper',id);pick('.wl',c);});return c;};
+ box.append(mk('theme','Z motywu','linear-gradient(135deg,var(--accent),var(--field))'));
+ D.walls.forEach(w=>box.append(mk(w.id,WNAME[w.id]||w.id,w.grad)));
+ box.append(mk('custom','Własny obraz…',S.WallpaperFile?'url(https://gb.internal/wallpaper?v='+S.WallpaperVer+') center/cover no-repeat':'var(--field)',()=>post({t:'act',a:'pickWallpaper'})));
+ return box;}
 const main=document.getElementById('main');
 main.append(
  sec('wyglad','Wygląd','Motyw, kolory, ikony i przezroczystość.',
@@ -271,7 +279,8 @@ main.append(
   el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
   row('Przezroczystość szkła','Mniej = bardziej przezroczyste paski (motywy szklane).',range('Glass',0,100,'%')),
-  row('Tło okna','Akryl – rozmyte szkło, Mika – subtelne tło Windows 11, Brak – jednolite.',select('Backdrop',[['acrylic','Akryl'],['mica','Mika'],['none','Brak']])),
+  row('Tło okna (szkło)','Automatycznie dobiera efekt do motywu. „Całkowicie przezroczyste” pokazuje pulpit bez rozmycia (motyw Szyba). Rozmycie i przezroczystość działają też w Windows 10.',select('Backdrop',[['auto','Automatycznie'],['acrylic','Akryl'],['mica','Mika (Windows 11)'],['blur','Rozmycie (Windows 10 i 11)'],['clear','Całkowicie przezroczyste'],['none','Brak (jednolite)']])),
+  row('Przyciemnienie szkła','Im więcej, tym mniej widać tło za oknem (łatwiej czytać).',range('GlassDim',0,100,'%')),
   row('Gęstość paska','Wysokość paska z adresem.',select('Density',[['compact','Kompaktowy'],['normal','Normalny'],['comfy','Przestronny']])),
   row('Animacje','Płynne animacje kart i pasków.',toggle('Animations'))),
  sec('karty','Karty','Wygląd i zachowanie kart.',
@@ -301,7 +310,7 @@ main.append(
   row('Nazwa przeglądarki na stronie startowej','Napis „Glass Browser Ultimate” nad zegarem.',toggle('ShowTitle')),
   row('Pole wyszukiwania','',toggle('ShowSearch')),row('Kafelki z ulubionymi stronami','',toggle('ShowTiles')),
   row('Kafelki informacyjne (pogoda, notatki, zadania…)','Dodawanie i usuwanie: przycisk „Dostosuj kafelki” na stronie startowej. Pogoda korzysta z open-meteo.com.',toggle('ShowWidgets')),
-  row('Tło strony startowej','',select('Wallpaper',wall))),
+  el('div',{class:'t',style:'margin:6px 0'},'Tapeta strony startowej'),el('div',{id:'wallBox'},wallCards()),row('Przyciemnienie tapety','Dotyczy własnego obrazu – dzięki temu napisy są czytelne.',range('WallpaperDim',0,80,'%'))),
  sec('bloker','Bloker i prywatność','Blokuje reklamy i trackery na poziomie sieci, z listami filtrów.',
   el('p',{class:'note',id:'bsum'},D.summary||'Używane są wbudowane listy. Kliknij „Aktualizuj listy”, aby pobrać pełne listy.'),
   row('Blokuj reklamy','',toggle('BlockAds')),row('Blokuj trackery','',toggle('BlockTrackers')),
@@ -328,6 +337,7 @@ main.append(
   el('div',{id:'extlist'}),btn('Dodaj rozszerzenie (folder)…',()=>post({t:'act',a:'addExt'}),'pri')),
  sec('zaawansowane','Zaawansowane','',
   row('Strony wewnętrzne','',el('div',{style:'display:flex;gap:8px'},btn('Zakładki',()=>location.href='https://gb.internal/bookmarks'),btn('Historia',()=>location.href='https://gb.internal/history'))),
+  row('Zgodność z logowaniem Google','Przeglądarka przedstawia się jak zwykły Edge (bez oznaczenia WebView2). Włącz, jeśli logowanie przez Google zgłasza błąd.',toggle('GoogleCompat')),
   row('Automatyczne aktualizacje','Powiadomimy Cię o nowej wersji i zapytamy, czy ją pobrać.',toggle('AutoUpdateCheck')),
   row('Sprawdź aktualizacje teraz','Repozytorium: '+S.UpdateRepo,btn('Sprawdź',()=>{post({t:'upd-check'});toast('Sprawdzanie…');})),
   row('Przywróć ustawienia domyślne','',btn('Resetuj',()=>{if(confirm('Przywrócić wszystkie ustawienia domyślne?'))post({t:'act',a:'reset'});},'dng')),
@@ -337,7 +347,8 @@ function drawExt(items){const box=document.getElementById('extlist');box.replace
   box.append(el('div',{class:'ext'},el('div',{},el('div',{class:'t'},x.name),el('div',{class:'note'},x.id)),el('div',{style:'display:flex;gap:12px;align-items:center'},el('label',{class:'sw'},t,el('span')),btn('Usuń',()=>post({t:'ext-remove',id:x.id}),'dng'))));});}
 window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
  if(m.t==='profiles'){S.Profiles=m.items;window.__profDraw();}
- if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}};
+ if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}
+ if(m.t==='wall'){S.Wallpaper=m.wallpaper;S.WallpaperFile=m.file;S.WallpaperVer=m.ver;const wb=document.getElementById('wallBox');if(wb)wb.replaceChildren(wallCards());}};
 post({t:'ext-list'});
 """;
         return Render("Ustawienia", s, css, body, script, data);
