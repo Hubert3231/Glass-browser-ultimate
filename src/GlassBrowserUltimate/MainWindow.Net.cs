@@ -409,6 +409,7 @@ public partial class MainWindow
     {
         SaveSettings();
         ApplyEverywhere();
+        PushToInternal(new { t = "glass", text = Dwm.LastInfo });
         if (BlockerKeys.Contains(key))
         {
             if (key == "CustomRules") _blocker.SetCustom(S.CustomRules);

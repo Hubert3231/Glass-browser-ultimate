@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.1
+# Glass Browser Ultimate 2.2
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -105,3 +105,7 @@ Uruchom w PowerShellu `scripts/make-certificate.ps1`. Skrypt tworzy certyfikat u
 dodaje go do zaufanych i ustawia sekrety `SIGN_PFX_BASE64` oraz `SIGN_PFX_PASSWORD` (przez GitHub CLI lub ręcznie). Od następnego buildu
 exe i instalator są podpisane. Jest to certyfikat samopodpisany: u Ciebie pokaże zweryfikowanego wydawcę, na cudzych komputerach
 Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyfikat).
+
+## Nowości w 2.2
+- Diagnostyka szkła w Ustawieniach (linia „Stan szkła”), bezpieczniejsze domyślne ustawienia w Windows 10 i poprawione ponowne włączanie efektu.
+- Poradnik certyfikatu: `PORADNIK-CERTYFIKAT.md`.

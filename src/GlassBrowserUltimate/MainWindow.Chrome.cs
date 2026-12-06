@@ -73,26 +73,37 @@ public partial class MainWindow
         var t = Themes.Get(S.Theme);
         var build = Environment.OSVersion.Version.Build;
         var win11 = build >= 22621;
-        var mode = S.Backdrop == "auto" ? (t.Id == "glass-clear" ? "clear" : "acrylic") : S.Backdrop;
+        var mode = S.Backdrop;
+        if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : (win11 ? "acrylic" : "blur");
         var want = S.Transparency && mode != "none";
         var ok = false;
+        string method;
 
-        Dwm.SetAccent(_hwnd, 0, 0);
         if (!want)
         {
+            Dwm.SetAccent(_hwnd, 0, 0);
             Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+            method = "wyłączone (jednolite okno)";
         }
         else if (win11 && (mode == "acrylic" || mode == "mica"))
         {
+            Dwm.SetAccent(_hwnd, 0, 0);
             ok = Dwm.SetBackdrop(_hwnd, t.Dark, mode == "mica" ? 2 : 3);
+            method = mode == "mica" ? "Mika (DWM)" : "Akryl (DWM)";
         }
         else
         {
             if (win11) Dwm.SetBackdrop(_hwnd, t.Dark, 1);
             Dwm.Extend(_hwnd);
             var state = mode == "clear" ? 2 : (mode == "acrylic" && build >= 17134) ? 4 : 3;
-            ok = Dwm.SetAccent(_hwnd, state, mode == "clear" ? 0x01000000u : 0x00000000u);
+            var tint = Themes.Parse(t.Win);
+            var alpha = state == 4 ? 0x18u : 0x01u;
+            var abgr = (alpha << 24) | ((uint)tint.B << 16) | ((uint)tint.G << 8) | tint.R;
+            ok = Dwm.SetAccent(_hwnd, state, abgr);
+            method = state == 2 ? "przezroczystość (accent)" : state == 4 ? "akryl (accent)" : "rozmycie (accent)";
         }
+
+        Dwm.LastInfo = "Windows " + Environment.OSVersion.Version + " · tryb: " + mode + " · metoda: " + method + " · " + (want ? (ok ? "OK" : "nie udało się włączyć") : "wyłączone");
 
         if (ok)
         {

@@ -5,6 +5,9 @@ namespace GlassBrowserUltimate;
 /// <summary>Efekty okna Windows 11: przezroczyste szkło (akryl) pod interfejsem.</summary>
 internal static class Dwm
 {
+    /// <summary>Opis ostatnio zastosowanego efektu szkła (pokazywany w Ustawieniach do diagnostyki).</summary>
+    public static string LastInfo = "";
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 

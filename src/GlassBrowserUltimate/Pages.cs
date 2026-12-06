@@ -170,6 +170,7 @@ drawW();
         {
             s,
             langs = Settings.Langs.Select(l => new[] { l.Key, l.Value }),
+            glass = Dwm.LastInfo,
             walls = Themes.Wallpapers.Select(kv => new { id = kv.Key, grad = Themes.PageGradient(kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3]) }),
             themes = Themes.Every.Select(t => new { t.Id, t.Name, t.Sub, Grad = Themes.PageGradient(t.P1, t.P2, t.P3, t.PB) }),
             engines = Engines.All.Select(e => new { id = e.Id, name = e.Name }),
@@ -282,6 +283,7 @@ main.append(
   row('Przezroczyste okno','Włącza efekt szkła w każdym motywie (także jednolitych). Wyłącz, jeśli wolisz zwykłe, nieprzezroczyste okno.',toggle('Transparency')),
   row('Tło okna (szkło)','Automatycznie dobiera efekt do motywu. „Całkowicie przezroczyste” pokazuje pulpit bez rozmycia (motyw Szyba). Rozmycie i przezroczystość działają też w Windows 10.',select('Backdrop',[['auto','Automatycznie'],['acrylic','Akryl'],['mica','Mika (Windows 11)'],['blur','Rozmycie (Windows 10 i 11)'],['clear','Całkowicie przezroczyste'],['none','Brak (jednolite)']])),
   row('Przyciemnienie szkła','Im więcej, tym mniej widać tło za oknem (łatwiej czytać).',range('GlassDim',0,100,'%')),
+  el('p',{class:'note',id:'glassinfo'},'Stan szkła: '+D.glass),
   row('Gęstość paska','Wysokość paska z adresem.',select('Density',[['compact','Kompaktowy'],['normal','Normalny'],['comfy','Przestronny']])),
   row('Animacje','Płynne animacje kart i pasków.',toggle('Animations'))),
  sec('karty','Karty','Wygląd i zachowanie kart.',
@@ -349,6 +351,7 @@ function drawExt(items){const box=document.getElementById('extlist');box.replace
 window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
  if(m.t==='profiles'){S.Profiles=m.items;window.__profDraw();}
  if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}
+ if(m.t==='glass'){const g=document.getElementById('glassinfo');if(g)g.textContent='Stan szkła: '+m.text;}
  if(m.t==='wall'){S.Wallpaper=m.wallpaper;S.WallpaperFile=m.file;S.WallpaperVer=m.ver;const wb=document.getElementById('wallBox');if(wb)wb.replaceChildren(wallCards());}};
 post({t:'ext-list'});
 """;
