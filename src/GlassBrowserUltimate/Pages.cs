@@ -55,7 +55,7 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
             tiles = new[] { ("Spotify", "https://open.spotify.com"), ("YouTube", "https://www.youtube.com"), ("Messenger", "https://www.messenger.com"),
                             ("WhatsApp", "https://web.whatsapp.com"), ("Discord", "https://discord.com/app"), ("GitHub", "https://github.com") }
                     .Select(x => new { t = x.Item1, u = x.Item2 }).ToList();
-        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, s.ShowWidgets, widgets = s.Widgets.Select(w => new { w.Id, w.Type, w.Data }), bm = st.Bookmarks.Take(10).Select(b2 => new { t = b2.Title, u = b2.Url }) };
+        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, air = s.UiStyle == "air", s.ShowWidgets, widgets = s.Widgets.Select(w => new { w.Id, w.Type, w.Data }), bm = st.Bookmarks.Take(10).Select(b2 => new { t = b2.Title, u = b2.Url }) };
         const string css = """
 .nt{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px}
 #clock{font-size:76px;font-weight:300;letter-spacing:-1px;line-height:1}h1#title{margin:0;font-size:34px;font-weight:600;letter-spacing:.3px}h1#title span{opacity:.55;font-weight:400}.ic{position:relative;overflow:hidden}.fav{width:26px;height:26px;object-fit:contain}
@@ -85,6 +85,10 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 .wres{display:flex;flex-direction:column;gap:4px}.wopt{padding:7px 10px;border-radius:9px;cursor:pointer;font-size:13px;background:var(--field)}.wopt:hover{background:var(--hover)}
 .wov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:100;animation:fade .2s ease}.wmodal{background:var(--menu);border:1px solid var(--edge);border-radius:22px;padding:22px;width:min(440px,92vw);display:flex;flex-direction:column;gap:10px}
 .wmodal h3{margin:0 0 6px}.wtype{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;cursor:pointer;background:var(--field)}.wtype:hover{background:var(--hover)}.wti{font-size:26px}
+.brc{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--accent));transform:scale(.6);transition:transform 4s ease-in-out;opacity:.92;box-shadow:0 0 42px var(--accent)}
+.wchips{display:flex;flex-wrap:wrap;gap:6px}.wchips .chip{cursor:pointer;padding:5px 12px;border-radius:999px;background:var(--field);border:1px solid var(--edge);font-size:12.5px;transition:background .15s}.wchips .chip:hover{background:var(--hover)}.wchips .chip.on{background:var(--accent);color:#fff;border-color:transparent}
+.wb input[type=range]{accent-color:var(--accent);width:100%}
+.air #clock{font-weight:200;font-size:96px}.air .wc{border-radius:28px;box-shadow:0 22px 54px -28px rgba(60,60,130,.45)}.air .tile{border-radius:24px}.air #q{border-radius:30px;height:58px}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}#clock{font-size:54px}}
 """;
         const string body = """<div class="nt"><h1 id="title">Glass Browser <span>Ultimate</span></h1><div id="clock"></div><form id="f"><input id="q" type="text" autocomplete="off" autofocus></form><div class="tiles" id="tiles"></div><div class="wg" id="wg"></div><div class="stat" id="stat"></div><div class="foot"><a href="https://gb.internal/bookmarks">Zakładki</a><a href="https://gb.internal/history">Historia</a><a href="https://gb.internal/settings">Ustawienia</a><a href="#" id="wedit">Dostosuj kafelki</a></div></div>""";
@@ -106,8 +110,9 @@ function drawTiles(){tiles.replaceChildren();if(!D.ShowTiles)return;D.tiles.forE
 drawTiles();
 window.onMsg=m=>{if(m.t==='favs')drawTiles();};
 if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleString('pl-PL')+' reklam i trackerów';
-const WT={weather:['Pogoda','⛅'],notes:['Notatki','📝'],todo:['Zadania','✅'],calendar:['Kalendarz','📅'],blocker:['Ochrona','🛡️'],bookmarks:['Zakładki','⭐']};
-const WDESC={weather:'Aktualna pogoda i prognoza na 5 dni',notes:'Szybkie notatki, zapisywane automatycznie',todo:'Lista zadań do odhaczania',calendar:'Kalendarz miesięczny',blocker:'Ile reklam i trackerów zablokowano',bookmarks:'Twoje zakładki pod ręką'};
+if(D.air)document.body.classList.add('air');
+const WT={weather:['Pogoda','⛅'],notes:['Notatki','📝'],todo:['Zadania','✅'],calendar:['Kalendarz','📅'],blocker:['Ochrona','🛡️'],bookmarks:['Zakładki','⭐'],breathing:['Oddech','🌬️'],sounds:['Dźwięki relaksu','🎧'],focus:['Skupienie','⏱️']};
+const WDESC={weather:'Aktualna pogoda i prognoza na 5 dni',notes:'Szybkie notatki, zapisywane automatycznie',todo:'Lista zadań do odhaczania',calendar:'Kalendarz miesięczny',blocker:'Ile reklam i trackerów zablokowano',bookmarks:'Twoje zakładki pod ręką',breathing:'Spokojne ćwiczenie oddechowe',sounds:'Deszcz, morze i szumy do skupienia',focus:'Licznik pracy i przerw (25/5 minut)'};
 let widgets=D.widgets.map(w=>({Id:w.Id,Type:w.Type,Data:w.Data||''})),editing=false,dragId=null;
 const wsave=()=>post({t:'w-save',widgets:widgets});
 const wdata=w=>{try{return JSON.parse(w.Data||'{}');}catch(e){return {};}};
@@ -143,8 +148,36 @@ function wCal(){const box=el('div',{class:'wb'});let m=new Date();m=new Date(m.g
 function wBlock(){return el('div',{class:'wb'},el('div',{class:'wbig'},(D.blocked||0).toLocaleString('pl-PL')),el('div',{class:'wnote'},'zablokowanych reklam i trackerów'),el('a',{class:'wlink',href:'https://gb.internal/settings#bloker'},'Ustawienia blokera'));}
 function wBm(){const box=el('div',{class:'wb'});if(!D.bm.length)box.append(el('div',{class:'wnote'},'Nie masz jeszcze zakładek. Dodasz je gwiazdką w pasku adresu.'));
  D.bm.forEach(b=>{let h='';try{h=new URL(b.u).hostname.replace(/^www\./,'');}catch(e){}const img=new Image();img.src='https://gb.internal/fav/'+h+'.png?'+Date.now();img.onerror=()=>img.remove();box.append(el('a',{class:'wbm',href:b.u},img,b.t||b.u));});return box;}
+function wBreath(){const box=el('div',{class:'wb',style:'align-items:center;justify-content:center;text-align:center'});const c=el('div',{class:'brc'});const t=el('div',{class:'wnote'},'Naciśnij Start (4 s wdech, 6 s wydech).');let tm=null,on=false;
+ const stop=()=>{on=false;clearInterval(tm);c.style.transitionDuration='1s';c.style.transform='scale(.6)';t.textContent='Naciśnij Start (4 s wdech, 6 s wydech).';b.textContent='Start';};
+ const cycle=()=>{c.style.transitionDuration='4s';c.style.transform='scale(1)';t.textContent='Wdech…';setTimeout(()=>{if(!on)return;c.style.transitionDuration='6s';c.style.transform='scale(.6)';t.textContent='Wydech…';},4000);};
+ const b=el('button',{class:'b pri',onclick:()=>{if(on){stop();return;}on=true;b.textContent='Stop';cycle();tm=setInterval(cycle,10000);}},'Start');
+ box.append(c,t,b);return box;}
+function wSounds(){const box=el('div',{class:'wb'});let ctx=null,src=null,cur='',gain=null;const vol=el('input',{type:'range',min:'0',max:'100',value:'40'});
+ const mk=type=>{const n=ctx.sampleRate*4,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;
+   if(type==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926;}
+   else if(type==='brown'){last=(last+.02*w)/1.02;d[i]=last*3.5;}else d[i]=w*.5;}
+  const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;return s;};
+ const stop=()=>{if(src){try{src.stop();}catch(e){}src=null;}cur='';};
+ const play=type=>{stop();ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();gain=ctx.createGain();gain.gain.value=vol.value/100;
+  const s=mk(type==='rain'?'white':type==='sea'?'brown':type);let node=s;
+  if(type==='rain'){const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;s.connect(hp);hp.connect(lp);node=lp;}
+  node.connect(gain);gain.connect(ctx.destination);s.start();src=s;cur=type;draw();};
+ vol.oninput=()=>{if(gain)gain.gain.value=vol.value/100;};
+ const T=[['rain','Deszcz'],['sea','Morze'],['pink','Różowy szum'],['white','Biały szum'],['brown','Brązowy szum']];
+ const draw=()=>{box.replaceChildren(el('div',{class:'wchips'},T.map(x=>el('span',{class:'chip'+(cur===x[0]?' on':''),onclick:()=>{if(cur===x[0]){stop();draw();}else play(x[0]);}},x[1]))),el('div',{class:'wnote'},cur?'Gra: '+T.find(x=>x[0]===cur)[1]:'Wybierz dźwięk, aby zacząć.'),vol);};
+ draw();return box;}
+function wFocus(){const box=el('div',{class:'wb',style:'align-items:center;justify-content:center;text-align:center'});let work=true,left=1500,tm=null;
+ const lbl=el('div',{class:'wnote'}),big=el('div',{class:'wbig'}),b=el('button',{class:'b pri'},'Start'),r=el('button',{class:'b'},'Reset');
+ const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ const draw=()=>{big.textContent=fmt(left);lbl.textContent=work?'Skupienie (25 min)':'Przerwa (5 min)';b.textContent=tm?'Pauza':'Start';};
+ const beep=()=>{try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close();},500);}catch(e){}};
+ b.onclick=()=>{if(tm){clearInterval(tm);tm=null;}else{tm=setInterval(()=>{left--;if(left<=0){beep();work=!work;left=(work?25:5)*60;}draw();},1000);}draw();};
+ r.onclick=()=>{clearInterval(tm);tm=null;work=true;left=1500;draw();};
+ draw();box.append(lbl,big,el('div',{style:'display:flex;gap:8px'},b,r));return box;}
 function wCard(w){const T=WT[w.Type];if(!T)return null;
- const body=w.Type==='weather'?wWeather(w):w.Type==='notes'?wNotes(w):w.Type==='todo'?wTodo(w):w.Type==='calendar'?wCal():w.Type==='blocker'?wBlock():wBm();
+ const body=w.Type==='weather'?wWeather(w):w.Type==='notes'?wNotes(w):w.Type==='todo'?wTodo(w):w.Type==='calendar'?wCal():w.Type==='blocker'?wBlock():w.Type==='breathing'?wBreath():w.Type==='sounds'?wSounds():w.Type==='focus'?wFocus():wBm();
  const head=el('div',{class:'wh'},el('span',{},T[1]),el('span',{},T[0]),editing?el('a',{class:'wx',title:'Usuń kafelek',onclick:()=>{widgets=widgets.filter(x=>x.Id!==w.Id);wsave();drawW();}},'✕'):null);
  const card=el('div',{class:'wc'+(w.Type==='weather'?' w2':'')+(editing?' edit':'')},head,body);
  if(editing){head.draggable=true;head.ondragstart=e=>{dragId=w.Id;e.dataTransfer.effectAllowed='move';};card.ondragover=e=>e.preventDefault();
@@ -229,6 +262,8 @@ function pick(containerSel,node){document.querySelectorAll(containerSel).forEach
 function allThemes(){return D.themes.filter(t=>!t.Id.startsWith('custom-')).concat(S.CustomThemes.map(c=>({Id:c.Id,Name:c.Name,Sub:'Własny',Grad:grad(c)})));}
 function rebuildThemes(){const b=document.getElementById('themeBox');if(b)b.replaceChildren(themeCards());}
 function themeCards(){return el('div',{class:'cards'},allThemes().map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
+function styleCards(){const st=[['classic','Klasyczny','Paski u góry, szklane okno','linear-gradient(135deg,#2f4fa0,#5a2f9a)'],['air','Air','Spokojny, pastelowy, karty z boku, pływający pasek','linear-gradient(135deg,#cdbbff,#b9e3ff 55%,#c9f5e1)']];
+ return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card us'+((S.UiStyle||'classic')===x[0]?' sel':'')},el('div',{class:'prev',style:'background:'+x[3]},el('i'),el('u')),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('UiStyle',x[0]);pick('.us',c);};return c;}));}
 function tabCards(){const st=[['round','Okrągłe','Zaokrąglone, miękkie','16px'],['semi','Półkwadratowe','Lekko zaokrąglone rogi','5px'],['classic','Klasyczne','Jak w przeglądarkach desktop','9px 9px 0 0']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[3]}))),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;}));}
 function svgIcon(d){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','20');s.setAttribute('height','20');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);s.append(p);return s;}
@@ -275,7 +310,7 @@ function wallCards(){const box=el('div',{class:'cards'});
 const main=document.getElementById('main');
 main.append(
  sec('wyglad','Wygląd','Motyw, kolory, ikony i przezroczystość.',
-  el('div',{class:'t'},'Motyw'),el('div',{id:'themeBox'},themeCards()),
+  el('div',{class:'t'},'Styl interfejsu'),styleCards(),el('div',{class:'t'},'Motyw'),el('div',{id:'themeBox'},themeCards()),
   el('div',{class:'t'},'Kształt kart'),tabCards(),
   el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
@@ -351,6 +386,7 @@ function drawExt(items){const box=document.getElementById('extlist');box.replace
 window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
  if(m.t==='profiles'){S.Profiles=m.items;window.__profDraw();}
  if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}
+ if(m.t==='reload')location.reload();
  if(m.t==='glass'){const g=document.getElementById('glassinfo');if(g)g.textContent='Stan szkła: '+m.text;}
  if(m.t==='wall'){S.Wallpaper=m.wallpaper;S.WallpaperFile=m.file;S.WallpaperVer=m.ver;const wb=document.getElementById('wallBox');if(wb)wb.replaceChildren(wallCards());}};
 post({t:'ext-list'});

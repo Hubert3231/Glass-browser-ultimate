@@ -90,6 +90,7 @@ internal sealed class Settings
     public string HomePage { get; set; } = "https://duckduckgo.com";
     public bool ShowBookmarksBar { get; set; } = true;
     public string BookmarksBar { get; set; } = "always"; // always, newtab, never
+    public string UiStyle { get; set; } = "classic";     // classic, air
     public bool ShowClock { get; set; } = true;
     public bool Hour12 { get; set; } = false;
     public bool ClockSeconds { get; set; } = false;
@@ -183,6 +184,7 @@ internal sealed class Settings
         DisabledSites ??= new();
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
+        if (UiStyle != "air") UiStyle = "classic";
         Widgets ??= new();
         if (Widgets.Count > 16) Widgets = Widgets.Take(16).ToList();
         Permissions ??= new();

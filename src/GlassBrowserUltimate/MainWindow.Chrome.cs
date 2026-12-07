@@ -30,6 +30,7 @@ public partial class MainWindow
         ToolRow.Height = new GridLength(S.Density == "compact" ? 40 : S.Density == "comfy" ? 52 : 46);
         foreach (var t in _tabs) t.ApplyStyle(S);
         ApplyLayout();
+        ApplyUiStyle();
         foreach (var g in _groups) StyleChip(g);
         UpdateTabWidths(false);
         RefreshBookmarksBar();
@@ -43,7 +44,7 @@ public partial class MainWindow
     {
         var t = Themes.Get(S.Theme);
         var seeThrough = S.Transparency && S.Backdrop != "none";
-        var f = t.Glass ? Math.Clamp(0.35 + S.Glass / 100.0 * 1.3, 0.2, 2.0) : (seeThrough ? Math.Clamp(0.30 + S.Glass / 100.0 * 0.9, 0.3, 1.0) : 1.0);
+        var f = t.Opaque ? 1.0 : t.Glass ? Math.Clamp(0.35 + S.Glass / 100.0 * 1.3, 0.2, 2.0) : (seeThrough ? Math.Clamp(0.30 + S.Glass / 100.0 * 0.9, 0.3, 1.0) : 1.0);
         var r = Application.Current.Resources;
         r["FgBrush"] = Themes.Brush(t.Fg);
         r["FgDimBrush"] = Themes.Brush(t.Fg, 0.62);
@@ -75,7 +76,7 @@ public partial class MainWindow
         var win11 = build >= 22621;
         var mode = S.Backdrop;
         if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : (win11 ? "acrylic" : "blur");
-        var want = S.Transparency && mode != "none";
+        var want = S.Transparency && mode != "none" && !t.Opaque;
         var ok = false;
         string method;
 
@@ -112,6 +113,7 @@ public partial class MainWindow
             Background = new SolidColorBrush(c);
             if (HwndSource.FromHwnd(_hwnd)?.CompositionTarget is { } ct) ct.BackgroundColor = Colors.Transparent;
         }
+        else if (t.Opaque && t.Win2.Length > 0) Background = new LinearGradientBrush(Themes.Parse(t.Win), Themes.Parse(t.Win2), 40);
         else Background = (Brush)Application.Current.Resources["WindowBrush"];
     }
 
@@ -967,17 +969,60 @@ public partial class MainWindow
 
     // ---------- pełny ekran ----------
 
+    private bool _fs, _fsManual, _fsUpdVisible;
+    private Rect _fsRestore;
+    private WindowState _fsState;
+
+    private Rect MonitorRect()
+    {
+        var px = Dwm.MonitorBounds(_hwnd);
+        if (px is not { } r) return new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+        var m = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice;
+        if (m is not { } tr) return r;
+        return new Rect(tr.Transform(new Point(r.Left, r.Top)), tr.Transform(new Point(r.Right, r.Bottom)));
+    }
+
+    /// <summary>Prawdziwy pełny ekran: sam film, bez pasków, ramki i paska zadań.</summary>
     private void SetFullscreen(bool fullscreen)
     {
-        var v = fullscreen ? Visibility.Collapsed : Visibility.Visible;
-        TitleBar.Visibility = v;
-        ToolBarGrid.Visibility = v;
-        if (fullscreen) { BmBar.Visibility = Visibility.Collapsed; FindBar.Visibility = Visibility.Collapsed; }
-        else RefreshBookmarksBar();
-        WebHost.Margin = fullscreen ? new Thickness(0) : new Thickness(6, 0, 6, 6);
+        if (fullscreen == _fs) return;
+        _fs = fullscreen;
+        var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(this);
 
-        if (fullscreen) { _stateBeforeFullscreen = WindowState; WindowState = WindowState.Maximized; }
-        else WindowState = _stateBeforeFullscreen;
+        if (fullscreen)
+        {
+            _fsState = WindowState;
+            _fsRestore = WindowState == WindowState.Maximized ? RestoreBounds : new Rect(Left, Top, Width, Height);
+            _fsUpdVisible = UpdateBar.Visibility == Visibility.Visible;
+            RootGrid.RowDefinitions[0].Height = new GridLength(0);
+            ToolRow.Height = new GridLength(0);
+            TitleBar.Visibility = Visibility.Collapsed;
+            ToolBarGrid.Visibility = Visibility.Collapsed;
+            BmBar.Visibility = Visibility.Collapsed;
+            FindBar.Visibility = Visibility.Collapsed;
+            UpdateBar.Visibility = Visibility.Collapsed;
+            SidePanel.Visibility = Visibility.Collapsed;
+            SideCol.Width = new GridLength(0);
+            WebHost.Margin = new Thickness(0);
+            RootGrid.Margin = new Thickness(0);
+            if (chrome != null) { chrome.CaptionHeight = 0; chrome.ResizeBorderThickness = new Thickness(0); }
+            WindowState = WindowState.Normal;
+            var r = MonitorRect();
+            Left = r.Left; Top = r.Top; Width = r.Width; Height = r.Height;
+            Topmost = true;
+        }
+        else
+        {
+            Topmost = false;
+            if (chrome != null) { chrome.CaptionHeight = 44; chrome.ResizeBorderThickness = new Thickness(6); }
+            RootGrid.RowDefinitions[0].Height = new GridLength(44);
+            TitleBar.Visibility = Visibility.Visible;
+            ToolBarGrid.Visibility = Visibility.Visible;
+            UpdateBar.Visibility = _fsUpdVisible ? Visibility.Visible : Visibility.Collapsed;
+            if (_fsState == WindowState.Maximized) WindowState = WindowState.Maximized;
+            else { WindowState = WindowState.Normal; Left = _fsRestore.Left; Top = _fsRestore.Top; Width = _fsRestore.Width; Height = _fsRestore.Height; }
+            ApplyAll();
+        }
     }
 
     // ---------- tłumacz stron ----------

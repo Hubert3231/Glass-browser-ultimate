@@ -5,7 +5,8 @@ namespace GlassBrowserUltimate;
 internal sealed class ThemeDef
 {
     public string Id = "", Name = "", Sub = "";
-    public bool Dark, Glass;
+    public bool Dark, Glass, Opaque;
+    public string Win2 = "";
     public string Win = "#FF202433", Fg = "", Bar = "", Tool = "", Field = "", FieldBorder = "", Hover = "", Press = "", TabSel = "", TabIdle = "", Panel = "";
     public string P1 = "", P2 = "", P3 = "", PB = "";
 }
@@ -17,6 +18,18 @@ internal static class Themes
         LG("crystal", "Kryształ", "Zaokrąglony, lekko przezroczysty", "#FFE4ECF9", "#c4dbff", "#e3d2ff", "#c8f1ea", "#eef3fc"),
         DG("glass-dark", "Szkło ciemne", "Ciemne, przezroczyste", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"),
         LG("frosted", "Matowe szkło", "Mleczne, stonowane", "#FFDDE1E8", "#d9dfeb", "#e6e1f0", "#dbe8ea", "#eceef3"),
+        With(LG("air-day", "Air – dzień", "Spokojny, pastelowy", "#FFE8E4FF", "#cdbbff", "#b9e3ff", "#c9f5e1", "#f4f1ff"), t =>
+        {
+            t.Glass = false; t.Opaque = true; t.Win = "#FFE8E4FF"; t.Win2 = "#FFD3ECFF"; t.Fg = "#FF2A3150";
+            t.Bar = "#4DFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#BFFFFFFF"; t.FieldBorder = "#80FFFFFF"; t.Hover = "#80FFFFFF"; t.Press = "#99FFFFFF";
+            t.TabSel = "#D9FFFFFF"; t.TabIdle = "#4DFFFFFF"; t.Panel = "#FAF7F5FF";
+        }),
+        With(DG("air-night", "Air – noc", "Spokojny, ciemny", "#FF1A1D3A", "#4b3f9e", "#1f6f8b", "#3b2d6b", "#12142b"), t =>
+        {
+            t.Glass = false; t.Opaque = true; t.Win = "#FF1A1D3A"; t.Win2 = "#FF123B4A";
+            t.Bar = "#1FFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#2EFFFFFF"; t.FieldBorder = "#33FFFFFF"; t.Hover = "#33FFFFFF"; t.Press = "#4DFFFFFF";
+            t.TabSel = "#52FFFFFF"; t.TabIdle = "#1AFFFFFF"; t.Panel = "#F5202446";
+        }),
         With(DG("glass-clear", "Szyba", "Prawie całkiem przezroczysty", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"), t =>
         {
             t.Bar = "#0AFFFFFF"; t.Tool = "#06FFFFFF"; t.Field = "#18FFFFFF"; t.FieldBorder = "#26FFFFFF"; t.Hover = "#26FFFFFF"; t.Press = "#40FFFFFF";

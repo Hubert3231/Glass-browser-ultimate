@@ -100,4 +100,28 @@ internal static class Dwm
         }
         catch { }
     }
+
+    // ---------- granice monitora (prawdziwy pełny ekran) ----------
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RectNative { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public RectNative Monitor; public RectNative Work; public uint Flags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    /// <summary>Granice monitora, na którym jest okno (w pikselach urządzenia).</summary>
+    public static System.Windows.Rect? MonitorBounds(IntPtr hwnd)
+    {
+        try
+        {
+            var m = MonitorFromWindow(hwnd, 2);
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (m == IntPtr.Zero || !GetMonitorInfo(m, ref info)) return null;
+            return new System.Windows.Rect(info.Monitor.Left, info.Monitor.Top, info.Monitor.Right - info.Monitor.Left, info.Monitor.Bottom - info.Monitor.Top);
+        }
+        catch { return null; }
+    }
 }

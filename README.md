@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.2
+# Glass Browser Ultimate 2.3
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -109,3 +109,9 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 ## Nowości w 2.2
 - Diagnostyka szkła w Ustawieniach (linia „Stan szkła”), bezpieczniejsze domyślne ustawienia w Windows 10 i poprawione ponowne włączanie efektu.
 - Poradnik certyfikatu: `PORADNIK-CERTYFIKAT.md`.
+
+## Nowości w 2.3
+- **Prawdziwy pełny ekran** (YouTube i inne): sam film na całym monitorze, bez pasków, ramki i paska zadań. F11 przełącza pełny ekran okna.
+- **Styl Air** (Ustawienia → Wygląd → Styl interfejsu): spokojny, pastelowy wygląd inspirowany Operą Air – motywy „Air – dzień/noc”,
+  karty z boku, pływający pasek adresu, miękkie zaokrąglenia oraz kafelki: **Oddech**, **Dźwięki relaksu**, **Skupienie** (25/5 min).
+- Karty w tle przechodzą w tryb oszczędzania pamięci (mniej RAM-u).

@@ -14,13 +14,13 @@ public partial class MainWindow
     // Skróty, które strona przekazuje do przeglądarki (WebView2 przechwytuje klawisze).
     private static readonly HashSet<string> ShortcutKeys = new()
     {
-        "ctrl+t", "ctrl+n", "ctrl+shift+b", "ctrl+shift+n", "ctrl+w", "ctrl+shift+t", "ctrl+l", "f6", "ctrl+tab", "ctrl+shift+tab", "ctrl+d", "ctrl+shift+o",
+        "f11", "ctrl+t", "ctrl+n", "ctrl+shift+b", "ctrl+shift+n", "ctrl+w", "ctrl+shift+t", "ctrl+l", "f6", "ctrl+tab", "ctrl+shift+tab", "ctrl+d", "ctrl+shift+o",
         "ctrl+h", "ctrl+j", "ctrl+f", "ctrl+comma", "alt+home", "ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4", "ctrl+5", "ctrl+6", "ctrl+7", "ctrl+8", "ctrl+9",
     };
 
     private const string ShortcutJs = """
         (function(){
-          var ok={'ctrl+t':1,'ctrl+n':1,'ctrl+shift+b':1,'ctrl+shift+n':1,'ctrl+w':1,'ctrl+shift+t':1,'ctrl+l':1,'f6':1,'ctrl+tab':1,'ctrl+shift+tab':1,'ctrl+d':1,'ctrl+shift+o':1,'ctrl+h':1,'ctrl+j':1,'ctrl+f':1,'ctrl+comma':1,'alt+home':1};
+          var ok={'f11':1,'ctrl+t':1,'ctrl+n':1,'ctrl+shift+b':1,'ctrl+shift+n':1,'ctrl+w':1,'ctrl+shift+t':1,'ctrl+l':1,'f6':1,'ctrl+tab':1,'ctrl+shift+tab':1,'ctrl+d':1,'ctrl+shift+o':1,'ctrl+h':1,'ctrl+j':1,'ctrl+f':1,'ctrl+comma':1,'alt+home':1};
           for(var i=1;i<10;i++)ok['ctrl+'+i]=1;
           window.addEventListener('keydown',function(e){
             var k=e.key; if(!k) return; k=k.toLowerCase();
@@ -125,7 +125,7 @@ public partial class MainWindow
         };
 
         cw.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => CloseTab(tab)));
-        cw.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(cw.ContainsFullScreenElement);
+        cw.ContainsFullScreenElementChanged += (_, _) => { if (!_fsManual) SetFullscreen(cw.ContainsFullScreenElement); };
         cw.WebMessageReceived += (_, e) => OnWebMessage(tab, cw, e);
         cw.FaviconChanged += async (_, _) =>
         {
@@ -407,9 +407,11 @@ public partial class MainWindow
 
     private void OnSettingChanged(string key)
     {
+        if (key == "UiStyle") ApplyStylePreset();
         SaveSettings();
         ApplyEverywhere();
         PushToInternal(new { t = "glass", text = Dwm.LastInfo });
+        if (key == "UiStyle") PushToInternal(new { t = "reload" });
         if (BlockerKeys.Contains(key))
         {
             if (key == "CustomRules") _blocker.SetCustom(S.CustomRules);

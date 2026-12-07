@@ -262,7 +262,7 @@ public partial class MainWindow
             case "w-save":
             {
                 var list = JsonSerializer.Deserialize<List<WidgetInfo>>(r.GetProperty("widgets").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks" };
+                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus" };
                 S.Widgets = list.Where(w => allowed.Contains(w.Type)).Take(16)
                     .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "" }).ToList();
                 SaveSettings();
@@ -702,5 +702,49 @@ public partial class MainWindow
                "var p=Object.getPrototypeOf(d);Object.defineProperty(p,'brands',{get:function(){return b;},configurable:true});" +
                "var o=p.getHighEntropyValues;if(o){p.getHighEntropyValues=function(h){return o.call(this,h).then(function(r){r.brands=b;" +
                "if(r.fullVersionList){r.fullVersionList=[{brand:'Chromium',version:'" + full + "'},{brand:'Microsoft Edge',version:'" + full + "'},{brand:'Not-A.Brand',version:'99.0.0.0'}];}return r;});};}}catch(e){}})();";
+    }
+
+    // ---------- styl interfejsu: klasyczny / Air ----------
+
+    private void ApplyUiStyle()
+    {
+        var air = S.UiStyle == "air";
+        if (air) { TitleBar.Background = Brushes.Transparent; ToolBarGrid.Background = Brushes.Transparent; }
+        else
+        {
+            TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
+            ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
+        }
+        ToolBarGrid.Margin = air ? new Thickness(10, 0, 10, 6) : new Thickness(0);
+        if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
+        {
+            ab.HorizontalAlignment = air ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+            ab.MaxWidth = air ? 780 : double.PositiveInfinity;
+            ab.MinHeight = air ? 38 : 32;
+        }
+        if (!_fs) WebHost.Margin = air ? new Thickness(12, 0, 12, 12) : new Thickness(6, 0, 6, 6);
+        SidePanel.Margin = air ? new Thickness(12, 0, 0, 12) : new Thickness(6, 0, 0, 6);
+        SidePanel.CornerRadius = new CornerRadius(air ? 22 : 16);
+    }
+
+    private void ApplyStylePreset()
+    {
+        if (S.UiStyle == "air")
+        {
+            if (!S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "air-day"; S.Accent = "#7C83FF"; }
+            S.TabLayout = "side"; S.SideCompact = false; S.Density = "comfy"; S.TabStyle = "round"; S.IconPack = "brave";
+            if (S.Widgets.Count == 2 && S.Widgets[0].Type == "weather" && S.Widgets[1].Type == "notes")
+                S.Widgets = new List<WidgetInfo>
+                {
+                    new() { Id = "a1", Type = "breathing" }, new() { Id = "a2", Type = "sounds" },
+                    new() { Id = "a3", Type = "focus" }, new() { Id = "a4", Type = "weather" },
+                };
+        }
+        else
+        {
+            if (S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
+            S.TabLayout = "top"; S.Density = "normal";
+        }
+        SaveSettings();
     }
 }

@@ -214,6 +214,13 @@ public partial class MainWindow : Window
             var on = t == tab;
             t.View.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             t.SetSelected(on, S.Animations);
+            try
+            {
+                if (t.View.CoreWebView2 is { } mc)
+                    mc.MemoryUsageTargetLevel = on || t.Playing || (S.NoSleepMessengers && Sites.IsMessenger(t.TopHost))
+                        ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
+            }
+            catch { }
         }
         tab.LastActive = DateTime.UtcNow;
         if (tab.Suspended && tab.View.CoreWebView2 != null)
@@ -456,6 +463,7 @@ public partial class MainWindow : Window
     {
         var combo = ComboOf(e);
         if (combo == null) return;
+        if (combo == "escape" && _fs && _fsManual) { _fsManual = false; SetFullscreen(false); e.Handled = true; return; }
         if (combo == "escape" && FindBar.Visibility == Visibility.Visible) { CloseFind(); e.Handled = true; return; }
         // pola tekstowe (adres, wyszukiwanie) zachowują zwykłe skróty edycji
         if (HandleCombo(combo)) e.Handled = true;
@@ -468,6 +476,7 @@ public partial class MainWindow : Window
         switch (combo)
         {
             case "ctrl+t": _ = NewTabAndFocusAsync(false); return true;
+            case "f11": if (_fs) { _fsManual = false; SetFullscreen(false); } else { _fsManual = true; SetFullscreen(true); } return true;
             case "ctrl+n": OpenNewWindow(); return true;
             case "ctrl+shift+n": OpenNewWindow(null, true); return true;
             case "ctrl+shift+b": S.BookmarksBar = S.BookmarksBar == "never" ? "always" : "never"; SaveSettings(); foreach (var w in AllWindows()) w.UpdateBmBarVisibility(); return true;
