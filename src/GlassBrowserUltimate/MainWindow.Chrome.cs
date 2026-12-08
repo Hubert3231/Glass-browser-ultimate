@@ -483,6 +483,11 @@ public partial class MainWindow
                 dragFrom = null;
                 DragDrop.DoDragDrop(btn, new DataObject("gb-bookmark", bm.Id), DragDropEffects.Move);
             };
+            btn.AllowDrop = true;
+            btn.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("gb-bookmark") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+            btn.DragEnter += (_, e) => { if (e.Data.GetDataPresent("gb-bookmark")) btn.Opacity = 0.55; };
+            btn.DragLeave += (_, _) => btn.Opacity = 1;
+            btn.Drop += (_, e) => { btn.Opacity = 1; if (e.Data.GetData("gb-bookmark") is string movedId) ReorderBookmark(movedId, bm.Id); e.Handled = true; };
             btn.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) _ = AddTabAsync(bm.Url); };
             btn.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, btn); e.Handled = true; };
             BmPanel.Children.Add(btn);

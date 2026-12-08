@@ -19,8 +19,15 @@ public partial class MainWindow
     private void ApplyLayout()
     {
         var side = S.TabLayout == "side";
-        SidePanel.Visibility = side ? Visibility.Visible : Visibility.Collapsed;
-        SideCol.Width = side ? new GridLength(S.SideCompact ? 64 : 250) : new GridLength(0);
+        var rail = S.UiStyle == "air" && !side;
+        SidePanel.Visibility = side || rail ? Visibility.Visible : Visibility.Collapsed;
+        SideCol.Width = side ? new GridLength(S.SideCompact ? 64 : 250) : rail ? new GridLength(66) : new GridLength(0);
+        RailPanel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
+        SideScroll.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
+        SideNewBtn.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
+        SideToggleBtn.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
+        RailHome.Content = Icons.Vector("home", 19); RailBm.Content = Icons.Vector("star", 19); RailHist.Content = Icons.Vector("history", 19);
+        RailDl.Content = Icons.Vector("download", 19); RailSet.Content = Icons.Vector("settings", 19);
         TabStrip.Visibility = side ? Visibility.Collapsed : Visibility.Visible;
         NewTabBtn.Visibility = side ? Visibility.Collapsed : Visibility.Visible;
         SideNewTxt.Visibility = S.SideCompact ? Visibility.Collapsed : Visibility.Visible;
@@ -258,11 +265,12 @@ public partial class MainWindow
             case "prof-open": _ = AddTabAsync(null, false, Str(r, "id")); return true;
 
             case "upd-check": _ = CheckUpdatesAsync(true, cw); return true;
+            case "bm-order": ReorderBookmark(Str(r, "id"), Str(r, "before")); return true;
 
             case "w-save":
             {
                 var list = JsonSerializer.Deserialize<List<WidgetInfo>>(r.GetProperty("widgets").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus" };
+                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus", "calculator", "stopwatch", "timer" };
                 S.Widgets = list.Where(w => allowed.Contains(w.Type)).Take(16)
                     .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "" }).ToList();
                 SaveSettings();
@@ -720,7 +728,7 @@ public partial class MainWindow
         {
             ab.HorizontalAlignment = air ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
             ab.MaxWidth = air ? 780 : double.PositiveInfinity;
-            ab.MinHeight = air ? 38 : 32;
+            ab.MinHeight = air ? 34 : 32;
         }
         if (!_fs) WebHost.Margin = air ? new Thickness(12, 0, 12, 12) : new Thickness(6, 0, 6, 6);
         SidePanel.Margin = air ? new Thickness(12, 0, 0, 12) : new Thickness(6, 0, 0, 6);
@@ -731,20 +739,34 @@ public partial class MainWindow
     {
         if (S.UiStyle == "air")
         {
-            if (!S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "air-day"; S.Accent = "#7C83FF"; }
-            S.TabLayout = "side"; S.SideCompact = false; S.Density = "comfy"; S.TabStyle = "round"; S.IconPack = "brave";
-            if (S.Widgets.Count == 2 && S.Widgets[0].Type == "weather" && S.Widgets[1].Type == "notes")
-                S.Widgets = new List<WidgetInfo>
-                {
-                    new() { Id = "a1", Type = "breathing" }, new() { Id = "a2", Type = "sounds" },
-                    new() { Id = "a3", Type = "focus" }, new() { Id = "a4", Type = "weather" },
-                };
+            if (!S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "air-day"; S.Accent = "#5BA89A"; }
+            S.TabLayout = "top"; S.Density = "compact"; S.TabStyle = "round"; S.IconPack = "brave";
+            S.Wallpaper = "hills"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = false; S.ShowWidgets = false;
+            S.BookmarksBar = "newtab"; S.Transparency = true;
         }
         else
         {
             if (S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
-            S.TabLayout = "top"; S.Density = "normal";
+            S.TabLayout = "top"; S.Density = "normal"; S.Wallpaper = "theme";
+            S.ShowTitle = true; S.ShowClock = true; S.ShowTiles = true; S.ShowWidgets = true;
         }
         SaveSettings();
+    }
+
+    private void RailHome_Click(object sender, RoutedEventArgs e) => HomeBtn_Click(sender, e);
+    private void RailBm_Click(object sender, RoutedEventArgs e) => _ = AddTabAsync("gb://bookmarks");
+    private void RailHist_Click(object sender, RoutedEventArgs e) => _ = AddTabAsync("gb://history");
+    private void RailDl_Click(object sender, RoutedEventArgs e) => ShowDownloads();
+    private void RailSet_Click(object sender, RoutedEventArgs e) => _ = AddTabAsync("gb://settings");
+
+    private void ReorderBookmark(string id, string beforeId)
+    {
+        var b = _store.Bookmarks.FirstOrDefault(x => x.Id == id);
+        var t = _store.Bookmarks.FirstOrDefault(x => x.Id == beforeId);
+        if (b == null || t == null || b == t) return;
+        _store.Bookmarks.Remove(b);
+        _store.Bookmarks.Insert(_store.Bookmarks.IndexOf(t), b);
+        b.Folder = t.Folder;
+        BookmarksChanged();
     }
 }

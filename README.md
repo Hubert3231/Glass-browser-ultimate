@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.3
+# Glass Browser Ultimate 2.4
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -115,3 +115,10 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Styl Air** (Ustawienia → Wygląd → Styl interfejsu): spokojny, pastelowy wygląd inspirowany Operą Air – motywy „Air – dzień/noc”,
   karty z boku, pływający pasek adresu, miękkie zaokrąglenia oraz kafelki: **Oddech**, **Dźwięki relaksu**, **Skupienie** (25/5 min).
 - Karty w tle przechodzą w tryb oszczędzania pamięci (mniej RAM-u).
+
+## Nowości w 2.4
+- **Styl Air odnowiony** (wzorowany na Operze Air): szklany, półprzezroczysty pasek z pastelowym odcieniem, cienki pasek narzędzi,
+  pływający pionowy pasek ikon po lewej, duża centralna wyszukiwarka z ikoną silnika i spokojna tapeta-pejzaż
+  (Zielone wzgórza, Fioletowy zmierzch, Spokojne morze – dostępne w galerii tapet).
+- **Kafelki**: nowy kalkulator, stoper (z okrążeniami) i minutnik na dowolny czas; spójne ikony; płynne przeciąganie z animacją.
+- **Zakładki**: przeciąganie, by zmienić kolejność na pasku i na stronie `gb://bookmarks`.

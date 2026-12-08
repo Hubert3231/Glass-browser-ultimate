@@ -18,15 +18,15 @@ internal static class Themes
         LG("crystal", "Kryształ", "Zaokrąglony, lekko przezroczysty", "#FFE4ECF9", "#c4dbff", "#e3d2ff", "#c8f1ea", "#eef3fc"),
         DG("glass-dark", "Szkło ciemne", "Ciemne, przezroczyste", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"),
         LG("frosted", "Matowe szkło", "Mleczne, stonowane", "#FFDDE1E8", "#d9dfeb", "#e6e1f0", "#dbe8ea", "#eceef3"),
-        With(LG("air-day", "Air – dzień", "Spokojny, pastelowy", "#FFE8E4FF", "#cdbbff", "#b9e3ff", "#c9f5e1", "#f4f1ff"), t =>
+        With(LG("air-day", "Air – dzień", "Spokojny, szklany, pastelowy", "#FFCFE8EA", "#bfe3ea", "#e7efd9", "#c9e0b0", "#eef6ee"), t =>
         {
-            t.Glass = false; t.Opaque = true; t.Win = "#FFE8E4FF"; t.Win2 = "#FFD3ECFF"; t.Fg = "#FF2A3150";
+            t.Glass = true; t.Opaque = false; t.Win = "#FFCFE8EA"; t.Win2 = "#FFE3EDD6"; t.Fg = "#FF1F3A3A";
             t.Bar = "#4DFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#BFFFFFFF"; t.FieldBorder = "#80FFFFFF"; t.Hover = "#80FFFFFF"; t.Press = "#99FFFFFF";
             t.TabSel = "#D9FFFFFF"; t.TabIdle = "#4DFFFFFF"; t.Panel = "#FAF7F5FF";
         }),
         With(DG("air-night", "Air – noc", "Spokojny, ciemny", "#FF1A1D3A", "#4b3f9e", "#1f6f8b", "#3b2d6b", "#12142b"), t =>
         {
-            t.Glass = false; t.Opaque = true; t.Win = "#FF1A1D3A"; t.Win2 = "#FF123B4A";
+            t.Glass = true; t.Opaque = false; t.Win = "#FF1A1D3A"; t.Win2 = "#FF123B4A";
             t.Bar = "#1FFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#2EFFFFFF"; t.FieldBorder = "#33FFFFFF"; t.Hover = "#33FFFFFF"; t.Press = "#4DFFFFFF";
             t.TabSel = "#52FFFFFF"; t.TabIdle = "#1AFFFFFF"; t.Panel = "#F5202446";
         }),
@@ -143,12 +143,53 @@ internal static class Themes
         return "linear-gradient(rgba(0,0,0," + dim + "),rgba(0,0,0," + dim + ")),url(https://gb.internal/wallpaper?v=" + s.WallpaperVer + ") center/cover no-repeat";
     }
 
+    public static readonly Dictionary<string, (string Svg, bool LightText)> Scenes = new()
+    {
+        ["hills"] = ("""
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'><defs>
+<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#bfe3ea'/><stop offset='.55' stop-color='#e7efd9'/><stop offset='1' stop-color='#f4ecc9'/></linearGradient>
+<linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7d9a52'/><stop offset='1' stop-color='#47652a'/></linearGradient>
+<linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5f8431'/><stop offset='1' stop-color='#2f4d19'/></linearGradient>
+<linearGradient id='c' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#46681f'/><stop offset='1' stop-color='#1f3510'/></linearGradient>
+<filter id='f'><feGaussianBlur stdDeviation='7'/></filter></defs>
+<rect width='1600' height='900' fill='url(#s)'/>
+<path d='M0 520 C200 440 380 470 560 430 C760 385 900 450 1100 410 C1300 370 1450 430 1600 400 L1600 900 L0 900Z' fill='url(#a)' filter='url(#f)' opacity='.8'/>
+<path d='M0 620 C240 540 420 600 640 560 C860 520 1040 600 1240 560 C1400 530 1520 570 1600 550 L1600 900 L0 900Z' fill='url(#b)'/>
+<ellipse cx='820' cy='600' rx='760' ry='55' fill='#ffffff' opacity='.28' filter='url(#f)'/>
+<path d='M0 750 C260 670 480 740 720 700 C980 655 1160 740 1380 710 C1500 695 1560 710 1600 705 L1600 900 L0 900Z' fill='url(#c)'/></svg>
+""", false),
+        ["dusk"] = ("""
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'><defs>
+<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2a2358'/><stop offset='.5' stop-color='#8a5aa8'/><stop offset='1' stop-color='#f0a9a0'/></linearGradient>
+<linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4a3a7a'/><stop offset='1' stop-color='#241c4a'/></linearGradient>
+<linearGradient id='n' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#352a63'/><stop offset='1' stop-color='#150f33'/></linearGradient>
+<filter id='f'><feGaussianBlur stdDeviation='6'/></filter></defs>
+<rect width='1600' height='900' fill='url(#s)'/><circle cx='1180' cy='330' r='70' fill='#ffe9d6' opacity='.85' filter='url(#f)'/>
+<path d='M0 560 L220 400 L380 520 L620 330 L860 540 L1080 420 L1320 560 L1600 430 L1600 900 L0 900Z' fill='url(#m)' opacity='.9'/>
+<path d='M0 700 L260 560 L470 690 L760 540 L1010 700 L1290 580 L1600 700 L1600 900 L0 900Z' fill='url(#n)'/></svg>
+""", true),
+        ["sea"] = ("""
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'><defs>
+<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#a9d6f0'/><stop offset='1' stop-color='#f6efe0'/></linearGradient>
+<linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#7fc3d8'/><stop offset='1' stop-color='#2f7f9c'/></linearGradient>
+<filter id='f'><feGaussianBlur stdDeviation='9'/></filter></defs>
+<rect width='1600' height='900' fill='url(#s)'/><rect y='470' width='1600' height='430' fill='url(#w)'/>
+<ellipse cx='800' cy='470' rx='900' ry='36' fill='#ffffff' opacity='.55' filter='url(#f)'/>
+<path d='M0 640 C200 610 400 660 640 630 C880 600 1100 660 1340 630 C1460 615 1540 630 1600 625 L1600 900 L0 900Z' fill='#ffffff' opacity='.12'/>
+<path d='M0 760 C240 730 480 780 760 750 C1020 722 1240 780 1600 745 L1600 900 L0 900Z' fill='#ffffff' opacity='.1'/></svg>
+""", false),
+    };
+
+    public static string? SceneCss(string id) =>
+        Scenes.TryGetValue(id, out var sc) ? "url(\"data:image/svg+xml," + Uri.EscapeDataString(sc.Svg.Trim()) + "\") center/cover no-repeat" : null;
+
     public static string CssVars(Settings s)
     {
         var t = Get(s.Theme);
         string[] w = s.Wallpaper != "theme" && Wallpapers.TryGetValue(s.Wallpaper, out var wp) ? wp : new[] { t.P1, t.P2, t.P3, t.PB };
         var light = t.Dark ? false : true;
         var wallLight = s.Wallpaper == "candy" || (s.Wallpaper == "theme" && !t.Dark);
+        if (Scenes.TryGetValue(s.Wallpaper, out var scene)) wallLight = !scene.LightText;
         var fg = s.Wallpaper != "theme" ? (wallLight ? "#1b2430" : "#f2f6fc") : (t.Dark ? "#f2f6fc" : "#1b2430");
         var dark = fg == "#f2f6fc";
         return ":root{--fg:" + fg + ";--dim:" + (dark ? "rgba(242,246,252,.62)" : "rgba(27,36,48,.62)") +
@@ -156,6 +197,6 @@ internal static class Themes
                ";--edge:" + (dark ? "rgba(255,255,255,.18)" : "rgba(30,50,90,.16)") +
                ";--field:" + (dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)") +
                ";--hover:" + (dark ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.95)") +
-               ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + (CustomWallpaper(s) ?? PageGradient(w[0], w[1], w[2], w[3])) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
+               ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + (CustomWallpaper(s) ?? SceneCss(s.Wallpaper) ?? PageGradient(w[0], w[1], w[2], w[3])) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
     }
 }
