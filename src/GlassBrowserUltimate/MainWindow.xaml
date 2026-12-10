@@ -79,7 +79,7 @@
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
 
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+      <StackPanel x:Name="ToolLeft" Grid.Column="0" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
         <Button x:Name="BackBtn" Style="{StaticResource IconButton}" ToolTip="Wstecz (Alt+←)" Click="BackBtn_Click"/>
         <Button x:Name="FwdBtn" Style="{StaticResource IconButton}" ToolTip="Dalej (Alt+→)" Click="FwdBtn_Click"/>
         <Button x:Name="ReloadBtn" Style="{StaticResource IconButton}" ToolTip="Odśwież (F5)" Click="ReloadBtn_Click"/>
@@ -109,7 +109,7 @@
         </Grid>
       </Border>
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+      <StackPanel x:Name="ToolRight" Grid.Column="2" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
         <Button x:Name="MediaBtn" Style="{StaticResource IconButton}" Visibility="Collapsed" ToolTip="Teraz odtwarzane" Click="MediaBtn_Click"/>
         <Button x:Name="DownloadBtn" Style="{StaticResource IconButton}" ToolTip="Pobieranie (Ctrl+J)" Click="DownloadBtn_Click"/>
         <Button x:Name="MenuBtn" Style="{StaticResource IconButton}" ToolTip="Menu" Click="MenuBtn_Click"/>
@@ -120,10 +120,15 @@
     </Grid>
 
     <!-- Pasek zakładek -->
-    <Border x:Name="BmBar" Grid.Row="2" Height="34" Visibility="Collapsed" Background="{DynamicResource ToolBrush}">
-      <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="BmPanel" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center"/>
-      </ScrollViewer>
+    <Border x:Name="BmBar" Grid.Row="2" Height="34" Visibility="Collapsed" Background="{DynamicResource ToolBrush}" AllowDrop="True">
+      <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="BmPanel" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center"/>
+        </ScrollViewer>
+        <Canvas x:Name="BmOverlay" IsHitTestVisible="False">
+          <Border x:Name="BmMarker" Width="3" Height="22" CornerRadius="2" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+        </Canvas>
+      </Grid>
     </Border>
 
     <!-- Wyszukiwanie na stronie -->
@@ -180,6 +185,10 @@
             <Button x:Name="RailHist" Style="{StaticResource IconButton}" Width="38" Height="38" Margin="0,3" HorizontalAlignment="Center" ToolTip="Historia" Click="RailHist_Click"/>
             <Button x:Name="RailDl" Style="{StaticResource IconButton}" Width="38" Height="38" Margin="0,3" HorizontalAlignment="Center" ToolTip="Pobieranie" Click="RailDl_Click"/>
             <Button x:Name="RailSet" Style="{StaticResource IconButton}" Width="38" Height="38" Margin="0,3" HorizontalAlignment="Center" ToolTip="Ustawienia" Click="RailSet_Click"/>
+          </StackPanel>
+          <StackPanel x:Name="SideBmBox" DockPanel.Dock="Top" Visibility="Collapsed" Margin="8,0,8,6">
+            <TextBlock x:Name="SideBmLabel" Text="Zakładki" FontSize="11.5" FontWeight="SemiBold" Margin="4,2,0,6" Foreground="{DynamicResource FgDimBrush}"/>
+            <WrapPanel x:Name="SideBmPanel"/>
           </StackPanel>
           <ScrollViewer x:Name="SideScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="SideStrip"/>

@@ -265,14 +265,28 @@ public partial class MainWindow
             case "prof-open": _ = AddTabAsync(null, false, Str(r, "id")); return true;
 
             case "upd-check": _ = CheckUpdatesAsync(true, cw); return true;
+            case "rem-save":
+            {
+                var list = JsonSerializer.Deserialize<List<ReminderInfo>>(r.GetProperty("items").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                S.Reminders = list.Where(x => !string.IsNullOrWhiteSpace(x.Text) && DateTime.TryParse(x.At, out _)).Take(50)
+                    .Select(x => new ReminderInfo
+                    {
+                        Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N")[..8] : x.Id,
+                        Text = x.Text.Trim().Length > 200 ? x.Text.Trim()[..200] : x.Text.Trim(),
+                        At = DateTime.Parse(x.At).ToString("yyyy-MM-ddTHH:mm"),
+                        Repeat = x.Repeat == "daily" ? "daily" : "",
+                    }).ToList();
+                SaveSettings();
+                return true;
+            }
             case "bm-order": ReorderBookmark(Str(r, "id"), Str(r, "before")); return true;
 
             case "w-save":
             {
                 var list = JsonSerializer.Deserialize<List<WidgetInfo>>(r.GetProperty("widgets").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus", "calculator", "stopwatch", "timer" };
+                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus", "calculator", "stopwatch", "timer", "reminders", "quick" };
                 S.Widgets = list.Where(w => allowed.Contains(w.Type)).Take(16)
-                    .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "" }).ToList();
+                    .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "", W = Math.Clamp(w.W, 1, 4), H = Math.Clamp(w.H, 1, 3) }).ToList();
                 SaveSettings();
                 return true;
             }

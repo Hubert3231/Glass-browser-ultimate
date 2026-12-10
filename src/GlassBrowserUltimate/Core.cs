@@ -91,6 +91,12 @@ internal sealed class Settings
     public bool ShowBookmarksBar { get; set; } = true;
     public string BookmarksBar { get; set; } = "always"; // always, newtab, never
     public string UiStyle { get; set; } = "classic";     // classic, air
+    public string SearchPos { get; set; } = "center";    // center, top, bottom, left, right
+    public string ClockPos { get; set; } = "center";     // center, left, right
+    public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
+    public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
+    public bool SideBookmarks { get; set; } = true;
+    public List<ReminderInfo> Reminders { get; set; } = new();
     public bool ShowClock { get; set; } = true;
     public bool Hour12 { get; set; } = false;
     public bool ClockSeconds { get; set; } = false;
@@ -107,7 +113,7 @@ internal sealed class Settings
     public string WallpaperFile { get; set; } = "";
     public int WallpaperVer { get; set; }
     public int WallpaperDim { get; set; } = 30;
-    public List<WidgetInfo> Widgets { get; set; } = new() { new WidgetInfo { Id = "w1", Type = "weather" }, new WidgetInfo { Id = "w2", Type = "notes" } };
+    public List<WidgetInfo> Widgets { get; set; } = new() { new WidgetInfo { Id = "w1", Type = "weather", W = 2 }, new WidgetInfo { Id = "w2", Type = "notes" } };
     public bool HttpsOnly { get; set; } = true;
     public List<string> HttpAllowed { get; set; } = new();
     public string TrackingLevel { get; set; } = "balanced";   // none, basic, balanced, strict
@@ -146,7 +152,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Reminders", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -185,6 +191,13 @@ internal sealed class Settings
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
         if (UiStyle != "air") UiStyle = "classic";
+        if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
+        if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow" };
+        ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
+        ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
+        if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");
+        Reminders ??= new();
         Widgets ??= new();
         if (Widgets.Count > 16) Widgets = Widgets.Take(16).ToList();
         Permissions ??= new();
@@ -230,7 +243,7 @@ internal sealed class HistoryEntry
     public int Visits { get; set; } = 1;
 }
 
-internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); public List<string> Folders { get; set; } = new(); }
+internal sealed class BookmarkFile { public List<Bookmark> Items { get; set; } = new(); public List<string> Folders { get; set; } = new(); public List<string> BarOrder { get; set; } = new(); }
 internal sealed class HistoryFile { public List<HistoryEntry> Items { get; set; } = new(); }
 
 internal sealed class SessionTab { public string Url { get; set; } = ""; public string Group { get; set; } = ""; public bool Pinned { get; set; } public string Profile { get; set; } = "main"; }
@@ -249,6 +262,7 @@ internal sealed class Store
     private readonly BookmarkFile _bf = AppData.Load<BookmarkFile>("bookmarks.json");
     public List<Bookmark> Bookmarks => _bf.Items;
     public List<string> Folders => _bf.Folders;
+    public List<string> BarOrder => _bf.BarOrder;
     public List<HistoryEntry> History { get; } = AppData.Load<HistoryFile>("history.json").Items;
     private bool _dirtyB, _dirtyH;
 
@@ -433,4 +447,15 @@ internal sealed class WidgetInfo
     public string Id { get; set; } = "";
     public string Type { get; set; } = "";
     public string Data { get; set; } = "";
+    public int W { get; set; } = 1;
+    public int H { get; set; } = 1;
+}
+
+internal sealed class ReminderInfo
+{
+    public string Id { get; set; } = "";
+    public string Text { get; set; } = "";
+    public string At { get; set; } = "";       // yyyy-MM-ddTHH:mm
+    public string Repeat { get; set; } = "";   // "" albo "daily"
+    public bool Done { get; set; }
 }

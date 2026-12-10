@@ -72,6 +72,11 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => UpdateTabWidths(false);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+        BmBar.DragOver += BmBar_DragOver;
+        BmBar.DragLeave += (_, _) => ClearBarMarker();
+        BmBar.Drop += BmBar_Drop;
+        AddressBox.GotKeyboardFocus += (_, _) => AnimateAddress(true);
+        AddressBox.LostKeyboardFocus += (_, _) => AnimateAddress(false);
         AddressBox.TextChanged += (_, _) => UpdateSuggestions();
         Deactivated += (_, _) => CloseSuggestions();
         AddressBox.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(CloseSuggestions));
@@ -113,7 +118,7 @@ public partial class MainWindow : Window
         _sleepTimer.Start();
         _flushTimer.Tick += (_, _) => _store.FlushIfDirty();
         _flushTimer.Start();
-        if (firstWindow) { Updater.CleanOld(); StartUpdateChecks(); }
+        if (firstWindow) { Updater.CleanOld(); StartUpdateChecks(); StartReminderTimer(); }
         StartMediaTimer();
 
         if (firstWindow)
@@ -533,6 +538,7 @@ public partial class MainWindow : Window
     private bool _dragging;
     private double _dragStart;
     private double _dragGrab;
+    private double _dragShift;
 
     private bool Vert => S.TabLayout == "side";
     private Panel ActiveStrip => Vert ? SideStrip : TabStrip;
@@ -606,12 +612,14 @@ public partial class MainWindow : Window
         }
 
         var shift = want - StartOf(h);
+        _dragShift = shift;
         h.RenderTransform = Vert ? new TranslateTransform(0, shift) : new TranslateTransform(shift, 0);
     }
 
     private bool SwapTabs(BrowserTab tab, BrowserTab neighbour)
     {
         if (tab.Pinned != neighbour.Pinned) return false;
+        var before = ActiveStrip.Children.OfType<FrameworkElement>().Where(c => c != tab.Header).ToDictionary(c => c, c => StartOf(c));
         var movingRight = _tabs.IndexOf(neighbour) > _tabs.IndexOf(tab);
         _tabs.Remove(tab);
         var n = _tabs.IndexOf(neighbour);
@@ -626,6 +634,21 @@ public partial class MainWindow : Window
 
         RebuildStrip();
         UpdateTabWidths(false);
+        if (S.Animations)
+        {
+            foreach (var kv in before)
+            {
+                var c = kv.Key;
+                if (!ActiveStrip.Children.Contains(c)) continue;
+                var delta = kv.Value - StartOf(c);
+                if (Math.Abs(delta) < 1) continue;
+                var tr = new TranslateTransform(Vert ? 0 : delta, Vert ? delta : 0);
+                c.RenderTransform = tr;
+                var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                anim.Completed += (_, _) => { if (ReferenceEquals(c.RenderTransform, tr)) c.RenderTransform = null; };
+                tr.BeginAnimation(Vert ? TranslateTransform.YProperty : TranslateTransform.XProperty, anim);
+            }
+        }
         return true;
     }
 
@@ -637,8 +660,16 @@ public partial class MainWindow : Window
         _dragging = false;
         if (tab != null)
         {
-            tab.Header.RenderTransform = null;
-            Panel.SetZIndex(tab.Header, 0);
+            var h = tab.Header;
+            if (was && S.Animations && Math.Abs(_dragShift) > 1)
+            {
+                var tr = new TranslateTransform(Vert ? 0 : _dragShift, Vert ? _dragShift : 0);
+                h.RenderTransform = tr;
+                var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                anim.Completed += (_, _) => { if (ReferenceEquals(h.RenderTransform, tr)) h.RenderTransform = null; Panel.SetZIndex(h, 0); };
+                tr.BeginAnimation(Vert ? TranslateTransform.YProperty : TranslateTransform.XProperty, anim);
+            }
+            else { h.RenderTransform = null; Panel.SetZIndex(h, 0); }
         }
         TabStrip.ReleaseMouseCapture();
         SideStrip.ReleaseMouseCapture();

@@ -31,6 +31,8 @@ public partial class MainWindow
         foreach (var t in _tabs) t.ApplyStyle(S);
         ApplyLayout();
         ApplyUiStyle();
+        ApplyToolbarLayout();
+        RefreshSideBookmarks();
         foreach (var g in _groups) StyleChip(g);
         UpdateTabWidths(false);
         RefreshBookmarksBar();
@@ -449,53 +451,6 @@ public partial class MainWindow
         return sp;
     }
 
-    private void RefreshBookmarksBar()
-    {
-        UpdateBmBarVisibility();
-        BmPanel.Children.Clear();
-
-        foreach (var f in _store.Folders.ToList())
-        {
-            var folder = f;
-            var btn = new Button { Content = BmContent(Icons.Vector("folder", 15), folder), Style = (Style)FindResource("BmButton"), ToolTip = folder };
-            btn.Click += (_, _) => ShowFolderMenu(folder, btn);
-            btn.AllowDrop = true;
-            btn.DragEnter += (_, e) => { if (e.Data.GetDataPresent("gb-bookmark")) btn.Opacity = 0.6; };
-            btn.DragLeave += (_, _) => btn.Opacity = 1;
-            btn.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("gb-bookmark") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
-            btn.Drop += (_, e) => { btn.Opacity = 1; if (e.Data.GetData("gb-bookmark") is string movedId) MoveBookmarkTo(movedId, folder); e.Handled = true; };
-            btn.MouseRightButtonUp += (_, e) => { ShowFolderContextMenu(folder, btn); e.Handled = true; };
-            BmPanel.Children.Add(btn);
-        }
-
-        foreach (var b in _store.Bookmarks.Where(x => string.IsNullOrEmpty(x.Folder)).ToList())
-        {
-            var bm = b;
-            var btn = new Button { Content = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title), Style = (Style)FindResource("BmButton"), ToolTip = bm.Url };
-            btn.Click += (_, _) => Go(bm.Url);
-            Point? dragFrom = null;
-            btn.PreviewMouseLeftButtonDown += (_, e) => dragFrom = e.GetPosition(null);
-            btn.PreviewMouseMove += (_, e) =>
-            {
-                if (e.LeftButton != MouseButtonState.Pressed || dragFrom is not { } from) return;
-                var p = e.GetPosition(null);
-                if (Math.Abs(p.X - from.X) < 8 && Math.Abs(p.Y - from.Y) < 8) return;
-                dragFrom = null;
-                DragDrop.DoDragDrop(btn, new DataObject("gb-bookmark", bm.Id), DragDropEffects.Move);
-            };
-            btn.AllowDrop = true;
-            btn.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("gb-bookmark") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
-            btn.DragEnter += (_, e) => { if (e.Data.GetDataPresent("gb-bookmark")) btn.Opacity = 0.55; };
-            btn.DragLeave += (_, _) => btn.Opacity = 1;
-            btn.Drop += (_, e) => { btn.Opacity = 1; if (e.Data.GetData("gb-bookmark") is string movedId) ReorderBookmark(movedId, bm.Id); e.Handled = true; };
-            btn.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) _ = AddTabAsync(bm.Url); };
-            btn.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, btn); e.Handled = true; };
-            BmPanel.Children.Add(btn);
-        }
-
-        FetchMissingFavicons(_store.Bookmarks.Select(x => FaviconCache.HostOf(x.Url)).Where(h => h.Length > 0 && !FaviconCache.Has(h)).Distinct().ToList());
-    }
-
     private bool _favBusy;
 
     private void FetchMissingFavicons(List<string> hosts)
@@ -524,6 +479,7 @@ public partial class MainWindow
             var bm = b;
             var item = new MenuItem { Header = BmContent(BmIcon(bm.Url), string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title) };
             item.Click += (_, _) => Go(bm.Url);
+            AttachBarDrag(item, "b:" + bm.Id, string.IsNullOrWhiteSpace(bm.Title) ? bm.Url : bm.Title);
             item.MouseRightButtonUp += (_, e) => { ShowBookmarkMenu(bm, item); e.Handled = true; };
             m.Items.Add(item);
         }
@@ -560,6 +516,7 @@ public partial class MainWindow
         var i = _store.Folders.IndexOf(oldName);
         if (i >= 0) _store.Folders[i] = name;
         foreach (var b in _store.Bookmarks.Where(x => x.Folder == oldName)) b.Folder = name;
+        for (var k = 0; k < _store.BarOrder.Count; k++) if (_store.BarOrder[k] == "f:" + oldName) _store.BarOrder[k] = "f:" + name;
         BookmarksChanged();
     }
 

@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.4
+# Glass Browser Ultimate 2.5
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -122,3 +122,15 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
   (Zielone wzgórza, Fioletowy zmierzch, Spokojne morze – dostępne w galerii tapet).
 - **Kafelki**: nowy kalkulator, stoper (z okrążeniami) i minutnik na dowolny czas; spójne ikony; płynne przeciąganie z animacją.
 - **Zakładki**: przeciąganie, by zmienić kolejność na pasku i na stronie `gb://bookmarks`.
+
+## Nowości w 2.5
+- **Pasek zakładek**: przeciągaj folderami i zakładkami w dowolną kolejność (wspólna kolejność, znacznik miejsca, „duch” przeciąganego elementu);
+  upuść zakładkę na środek folderu, by ją tam schować, lub przeciągnij ją z menu folderu z powrotem na pasek.
+- **Karty**: płynniejsza animacja przesuwania (sąsiednie karty ustępują, upuszczona karta łagodnie osiada).
+- **Kafelki**: zmiana rozmiaru myszą (uchwyt w rogu: wąskie, szerokie, wysokie), płynne przeciąganie, nowe kafelki
+  **Przypomnienia / budzik** (powiadomienie z dźwiękiem, także po zamknięciu karty; powtarzanie codziennie) i **Moje zakładki**
+  (wybrane zakładki jako kafelki oraz foldery).
+- **Strona startowa**: wybór położenia wyszukiwarki i zegara (środek, góra, dół, lewo, prawo) oraz delikatne animacje wyszukiwarki.
+- **Pasek narzędzi**: własny układ przycisków (np. pobieranie po lewej, odśwież po prawej) – Ustawienia → Pasek narzędzi.
+- **Panel boczny jak w Zen**: zakładki i foldery nad listą kart, przycisk „+” do dodawania bieżącej strony.
+- Animacja pola adresu przy kliknięciu.
