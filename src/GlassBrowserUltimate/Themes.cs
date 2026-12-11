@@ -197,6 +197,6 @@ internal static class Themes
                ";--edge:" + (dark ? "rgba(255,255,255,.18)" : "rgba(30,50,90,.16)") +
                ";--field:" + (dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)") +
                ";--hover:" + (dark ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.95)") +
-               ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + (CustomWallpaper(s) ?? SceneCss(s.Wallpaper) ?? PageGradient(w[0], w[1], w[2], w[3])) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
+               ";color-scheme:" + (dark ? "dark" : "light") + ";--menu:" + (dark ? "rgba(34,38,52,.98)" : "rgba(255,255,255,.98)") + ";--page:" + (CustomWallpaper(s) ?? SceneCss(s.Wallpaper) ?? PageGradient(w[0], w[1], w[2], w[3])) + ";--scheme:" + (dark ? "dark" : "light") + ";}";
     }
 }

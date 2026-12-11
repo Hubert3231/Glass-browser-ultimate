@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.6
+# Glass Browser Ultimate 2.7
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -142,3 +142,9 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Komunikatory**: linki klikane w Messengerze, WhatsAppie itd. otwierają się w nowej karcie (opcja w Ustawieniach); linki l.facebook.com są odpakowywane.
 - **Pasek narzędzi**: edytor z ikonami, podglądem układu, strzałkami ◀ ▶ i ukrywaniem; nowe przyciski (Pełny ekran, Nowa karta); regulowana szerokość paska adresu.
 - **Dźwięk w tle**: karty z dźwiękiem (i przez 10 min po jego zakończeniu) nie są usypiane ani oszczędzane; opcjonalne wyłączenie spowalniania kart w tle.
+
+## Nowości w 2.7
+- **Menu i inne panele po prawej stronie**: pozycja liczona z rzeczywistego rozmiaru okna panelu – koniec z przesunięciem w lewo (także przy skalowaniu ekranu na laptopie).
+- **Okno „Dodaj kafelek”** przewija się (kółkiem i paskiem), więc można wybrać każdy kafelek.
+- **10 nowych kafelków**: Zegar światowy, Zegar analogowy, Odliczanie do daty, Postęp roku, Myśl dnia, Kursy walut (NBP), Licznik, Losowanie, Konwerter jednostek, Generator haseł.
+- Listy rozwijane i pola daty na stronach przeglądarki dopasowują się do jasnego/ciemnego motywu.

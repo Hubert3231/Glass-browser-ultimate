@@ -290,7 +290,7 @@ public partial class MainWindow
             case "w-save":
             {
                 var list = JsonSerializer.Deserialize<List<WidgetInfo>>(r.GetProperty("widgets").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus", "calculator", "stopwatch", "timer", "reminders", "quick" };
+                var allowed = new[] { "weather", "notes", "todo", "calendar", "blocker", "bookmarks", "breathing", "sounds", "focus", "calculator", "stopwatch", "timer", "reminders", "quick", "worldclock", "aclock", "countdown", "yearp", "quote", "rates", "counter", "dice", "convert", "passgen" };
                 S.Widgets = list.Where(w => allowed.Contains(w.Type)).Take(16)
                     .Select(w => new WidgetInfo { Id = string.IsNullOrWhiteSpace(w.Id) ? Guid.NewGuid().ToString("N")[..8] : w.Id, Type = w.Type, Data = (w.Data ?? "").Length > 40000 ? "" : w.Data ?? "", W = Math.Clamp(w.W, 1, 4), H = Math.Clamp(w.H, 1, 3) }).ToList();
                 SaveSettings();
@@ -544,9 +544,14 @@ public partial class MainWindow
         var a = anchor != null && anchor.IsVisible && anchor.ActualWidth > 0 ? anchor : MenuBtn;
         var onLeft = a.TranslatePoint(new Point(a.ActualWidth / 2, 0), this).X < ActualWidth / 2;
         p.PlacementTarget = a;
-        p.Placement = PlacementMode.Bottom;
-        p.HorizontalOffset = onLeft ? -6 : a.ActualWidth - width + 6;
-        p.VerticalOffset = 2;
+        p.HorizontalOffset = 0;
+        p.VerticalOffset = 0;
+        p.Placement = PlacementMode.Custom;
+        // rozmiar okna panelu jest znany dopiero przy otwarciu, więc pozycję liczymy w wywołaniu zwrotnym (poprawne także przy skalowaniu ekranu)
+        p.CustomPopupPlacementCallback = (popupSize, targetSize, _) => new[]
+        {
+            new CustomPopupPlacement(new Point(onLeft ? -6 : targetSize.Width - popupSize.Width + 6, targetSize.Height + 2), PopupPrimaryAxis.None),
+        };
     }
 
     // ---------- pasek zakładek: tylko na stronie startowej ----------
