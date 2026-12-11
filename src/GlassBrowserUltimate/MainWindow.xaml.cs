@@ -92,7 +92,7 @@ public partial class MainWindow : Window
 
     private CoreWebView2EnvironmentOptions MakeOptions() => new()
     {
-        AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required",
+        AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" + (S.BackgroundAudio ? " --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion" : ""),
         AreBrowserExtensionsEnabled = true,
     };
 
@@ -222,7 +222,7 @@ public partial class MainWindow : Window
             try
             {
                 if (t.View.CoreWebView2 is { } mc)
-                    mc.MemoryUsageTargetLevel = on || t.Playing || (S.NoSleepMessengers && Sites.IsMessenger(t.TopHost))
+                    mc.MemoryUsageTargetLevel = on || t.Playing || DateTime.UtcNow - t.LastAudible < TimeSpan.FromMinutes(10) || (S.NoSleepMessengers && Sites.IsMessenger(t.TopHost))
                         ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
             }
             catch { }
@@ -328,7 +328,7 @@ public partial class MainWindow : Window
         foreach (var t in _tabs.ToList())
         {
             if (t == _current || t.Suspended || t.View.CoreWebView2 is not { } cw) continue;
-            if (DateTime.UtcNow - t.LastActive < TimeSpan.FromMinutes(S.SleepMinutes) || cw.IsDocumentPlayingAudio) continue;
+            if (DateTime.UtcNow - t.LastActive < TimeSpan.FromMinutes(S.SleepMinutes) || cw.IsDocumentPlayingAudio || DateTime.UtcNow - t.LastAudible < TimeSpan.FromMinutes(10)) continue;
             if (S.NoSleepMessengers && Sites.IsMessenger(t.TopHost)) continue;
             try { t.Suspended = await cw.TrySuspendAsync(); } catch { }
         }

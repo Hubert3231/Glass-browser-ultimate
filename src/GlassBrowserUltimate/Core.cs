@@ -96,6 +96,10 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public bool BackgroundAudio { get; set; } = true;        // dźwięk w tle bez spowalniania (wymaga restartu)
+    public bool MessengerLinksNewTab { get; set; } = true;   // linki z komunikatorów w nowej karcie
+    public string AddressWidth { get; set; } = "auto";       // auto, full, medium, narrow
+    public List<string> TileOrder { get; set; } = new();
     public List<ReminderInfo> Reminders { get; set; } = new();
     public bool ShowClock { get; set; } = true;
     public bool Hour12 { get; set; } = false;
@@ -193,11 +197,13 @@ internal sealed class Settings
         if (UiStyle != "air") UiStyle = "classic";
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
-        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow" };
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab" };
         ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
         ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
         if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");
         Reminders ??= new();
+        TileOrder ??= new();
+        if (!new[] { "auto", "full", "medium", "narrow" }.Contains(AddressWidth)) AddressWidth = "auto";
         Widgets ??= new();
         if (Widgets.Count > 16) Widgets = Widgets.Take(16).ToList();
         Permissions ??= new();

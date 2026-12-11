@@ -265,6 +265,12 @@ public partial class MainWindow
             case "prof-open": _ = AddTabAsync(null, false, Str(r, "id")); return true;
 
             case "upd-check": _ = CheckUpdatesAsync(true, cw); return true;
+            case "tile-order":
+            {
+                S.TileOrder = r.GetProperty("urls").EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).Take(60).ToList();
+                SaveSettings();
+                return true;
+            }
             case "rem-save":
             {
                 var list = JsonSerializer.Deserialize<List<ReminderInfo>>(r.GetProperty("items").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
@@ -521,7 +527,7 @@ public partial class MainWindow
     // ---------- panele boczne (pobieranie, odtwarzacz) ----------
 
     /// <summary>Panel wyrównany do prawej krawędzi okna, tuż pod paskiem narzędzi (przy przycisku menu).</summary>
-    private void PlaceSidePopup(Popup p, double fallbackWidth)
+    private void PlaceSidePopup(Popup p, double fallbackWidth, FrameworkElement? anchor = null)
     {
         var width = fallbackWidth;
         if (p.Child is FrameworkElement fe)
@@ -534,9 +540,12 @@ public partial class MainWindow
             fe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             if (fe.DesiredSize.Width > 40) width = fe.DesiredSize.Width;
         }
-        p.PlacementTarget = MenuBtn;
+        // panel otwiera się przy własnym przycisku i po jego stronie okna (lewa połowa = wyrównany do lewej, prawa = do prawej)
+        var a = anchor != null && anchor.IsVisible && anchor.ActualWidth > 0 ? anchor : MenuBtn;
+        var onLeft = a.TranslatePoint(new Point(a.ActualWidth / 2, 0), this).X < ActualWidth / 2;
+        p.PlacementTarget = a;
         p.Placement = PlacementMode.Bottom;
-        p.HorizontalOffset = MenuBtn.ActualWidth - width + 6;
+        p.HorizontalOffset = onLeft ? -6 : a.ActualWidth - width + 6;
         p.VerticalOffset = 2;
     }
 
@@ -740,8 +749,9 @@ public partial class MainWindow
         ToolBarGrid.Margin = air ? new Thickness(10, 0, 10, 6) : new Thickness(0);
         if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
         {
-            ab.HorizontalAlignment = air ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-            ab.MaxWidth = air ? 780 : double.PositiveInfinity;
+            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => air ? 780.0 : double.PositiveInfinity };
+            ab.MaxWidth = wmax;
+            ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
             ab.MinHeight = air ? 34 : 32;
         }
         if (!_fs) WebHost.Margin = air ? new Thickness(12, 0, 12, 12) : new Thickness(6, 0, 6, 6);

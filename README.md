@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.5
+# Glass Browser Ultimate 2.6
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -134,3 +134,11 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Pasek narzędzi**: własny układ przycisków (np. pobieranie po lewej, odśwież po prawej) – Ustawienia → Pasek narzędzi.
 - **Panel boczny jak w Zen**: zakładki i foldery nad listą kart, przycisk „+” do dodawania bieżącej strony.
 - Animacja pola adresu przy kliknięciu.
+
+## Nowości w 2.6
+- **Panele** (menu, pobieranie, mini odtwarzacz) otwierają się przy własnym przycisku i po jego stronie okna – także po przeniesieniu przycisku na lewo.
+- **Podpowiedzi**: prostsza lista w pasku adresu (ikona, tytuł, domena) oraz podpowiedzi pod polem wyszukiwania na stronie startowej (także gdy wyszukiwarka jest na dole – lista otwiera się w górę).
+- **Kafelki ulubionych stron** na stronie startowej można przeciągać (kolejność jest zapamiętywana).
+- **Komunikatory**: linki klikane w Messengerze, WhatsAppie itd. otwierają się w nowej karcie (opcja w Ustawieniach); linki l.facebook.com są odpakowywane.
+- **Pasek narzędzi**: edytor z ikonami, podglądem układu, strzałkami ◀ ▶ i ukrywaniem; nowe przyciski (Pełny ekran, Nowa karta); regulowana szerokość paska adresu.
+- **Dźwięk w tle**: karty z dźwiękiem (i przez 10 min po jego zakończeniu) nie są usypiane ani oszczędzane; opcjonalne wyłączenie spowalniania kart w tle.

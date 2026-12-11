@@ -48,6 +48,7 @@ internal sealed class BrowserTab
     public string TopHost = "";
     public int Blocked;
     public bool Loading, Suspended, Playing, Muted, NeedsTranslate, MediaSeen;
+    public DateTime LastAudible = DateTime.MinValue;
     public DateTime MediaAt = DateTime.MinValue;
     public DateTime LastActive = DateTime.UtcNow;
     public List<string> ScriptIds = new();

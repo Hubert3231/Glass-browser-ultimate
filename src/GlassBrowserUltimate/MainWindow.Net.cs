@@ -138,7 +138,7 @@ public partial class MainWindow
         cw.ServerCertificateErrorDetected += (_, e) => OnCertError(tab, e);
         try { cw.Settings.IsReputationCheckingRequired = true; } catch { }
         ApplyTracking(tab);
-        cw.IsDocumentPlayingAudioChanged += (_, _) => { tab.Playing = cw.IsDocumentPlayingAudio; UpdateAudioIcon(tab); };
+        cw.IsDocumentPlayingAudioChanged += (_, _) => { tab.Playing = cw.IsDocumentPlayingAudio; tab.LastAudible = DateTime.UtcNow; UpdateAudioIcon(tab); };
         cw.DownloadStarting += (_, e) => OnDownload(e);
 
         cw.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
@@ -149,7 +149,26 @@ public partial class MainWindow
 
     private void OnNavStarting(BrowserTab tab, CoreWebView2 cw, CoreWebView2NavigationStartingEventArgs e)
     {
+        var fromHost = tab.TopHost;
         if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u)) tab.TopHost = u.Host;
+
+        if (S.MessengerLinksNewTab && e.IsUserInitiated && !e.IsRedirected && u != null && (u.Scheme == "http" || u.Scheme == "https") && Sites.IsMessenger(fromHost))
+        {
+            var target = u;
+            var wrapped = false;
+            if (u.Host.StartsWith("l.", StringComparison.OrdinalIgnoreCase) && u.AbsolutePath.StartsWith("/l.php", StringComparison.OrdinalIgnoreCase))
+            {
+                var real = System.Web.HttpUtility.ParseQueryString(u.Query)["u"];
+                if (!string.IsNullOrEmpty(real) && Uri.TryCreate(real, UriKind.Absolute, out var ru)) { target = ru; wrapped = true; }
+            }
+            if (wrapped || !Sites.IsMessenger(u.Host))
+            {
+                tab.TopHost = fromHost;
+                e.Cancel = true;
+                _ = AddTabAsync(target.AbsoluteUri);
+                return;
+            }
+        }
 
         if (TryUpgradeHttps(tab, cw, e.Uri)) { e.Cancel = true; return; }
 
@@ -734,7 +753,7 @@ public partial class MainWindow
         item.Changed = () => { SaveDownloads(); UpdateDownloadsEmpty(); };
         _downloads.Insert(0, item);
         UpdateDownloadsEmpty();
-        PlaceSidePopup(DownloadsPopup, 414);
+        PlaceSidePopup(DownloadsPopup, 414, DownloadBtn);
         DownloadsPopup.IsOpen = true;
     }
 

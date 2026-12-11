@@ -246,6 +246,8 @@ public partial class MainWindow
                     "bookmarks" => ("star", "Zakładki", (Action)(() => _ = AddTabAsync("gb://bookmarks"))),
                     "history" => ("history", "Historia", (Action)(() => _ = AddTabAsync("gb://history"))),
                     "settings" => ("settings", "Ustawienia", (Action)(() => _ = AddTabAsync("gb://settings"))),
+                    "fullscreen" => ("max", "Pełny ekran (F11)", (Action)(() => { if (_fs) { _fsManual = false; SetFullscreen(false); } else { _fsManual = true; SetFullscreen(true); } })),
+                    "newtab" => ("newtab", "Nowa karta", (Action)(() => _ = AddTabAsync(NewTabUrl))),
                     _ => ("globe", "Nowe okno", (Action)(() => OpenNewWindow())),
                 };
                 b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = tip, Content = Icons.Vector(icon, 18) };

@@ -35,16 +35,21 @@ public partial class MainWindow
         var seen = new HashSet<string>();
         foreach (var b in _store.Bookmarks)
             if (Matches(tokens, b.Title, b.Url) && seen.Add(b.Url.TrimEnd('/')))
-                _sugItems.Add((b.Url, string.IsNullOrWhiteSpace(b.Title) ? b.Url : b.Title, b.Url));
+                _sugItems.Add((b.Url, string.IsNullOrWhiteSpace(b.Title) ? b.Url : b.Title, SugHost(b.Url)));
         foreach (var h in _store.History.Take(4000))
         {
-            if (_sugItems.Count >= 8) break;
+            if (_sugItems.Count >= 7) break;
             if (Matches(tokens, h.Title, h.Url) && seen.Add(h.Url.TrimEnd('/')))
-                _sugItems.Add((h.Url, string.IsNullOrWhiteSpace(h.Title) ? h.Url : h.Title, h.Url));
+                _sugItems.Add((h.Url, string.IsNullOrWhiteSpace(h.Title) ? h.Url : h.Title, SugHost(h.Url)));
         }
-        if (_sugItems.Count > 8) _sugItems.RemoveRange(8, _sugItems.Count - 8);
+        if (_sugItems.Count > 7) _sugItems.RemoveRange(7, _sugItems.Count - 7);
         _sugIndex = -1;
         RenderSuggestions();
+    }
+
+    private static string SugHost(string url)
+    {
+        try { return new Uri(url).Host.Replace("www.", ""); } catch { return url; }
     }
 
     private void RenderSuggestions()
@@ -54,18 +59,18 @@ public partial class MainWindow
             _sugPanel = new StackPanel();
             var card = new Border
             {
-                Margin = new Thickness(10), Padding = new Thickness(6), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1),
-                Child = _sugPanel, Effect = new DropShadowEffect { BlurRadius = 16, Opacity = 0.3, ShadowDepth = 2 },
+                Margin = new Thickness(8), Padding = new Thickness(5), CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1),
+                Child = _sugPanel, Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.28, ShadowDepth = 3 },
             };
             card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
             card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
             _sugPopup = new Popup
             {
-                PlacementTarget = AddressBox, Placement = PlacementMode.Bottom, HorizontalOffset = -44, StaysOpen = true,
+                PlacementTarget = AddressBox, Placement = PlacementMode.Bottom, HorizontalOffset = -44, VerticalOffset = 6, StaysOpen = true,
                 AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade, Child = card,
             };
         }
-        ((Border)_sugPopup.Child).Width = Math.Max(340, AddressBox.ActualWidth + 88);
+        ((Border)_sugPopup.Child).Width = Math.Max(360, AddressBox.ActualWidth + 88);
 
         _sugPanel!.Children.Clear();
         for (var i = 0; i < _sugItems.Count; i++)
@@ -74,21 +79,21 @@ public partial class MainWindow
             var it = _sugItems[i];
             FrameworkElement icon = i == 0 ? Icons.Vector("find", 15) : BmIcon(it.Url);
             icon.VerticalAlignment = VerticalAlignment.Center;
-            var title = new TextBlock { Text = it.Text, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
+            icon.Margin = new Thickness(0, 0, 11, 0);
+            var title = new TextBlock { Text = it.Text, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
-            var texts = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            texts.Children.Add(title);
-            if (it.Sub.Length > 0)
-            {
-                var sub = new TextBlock { Text = it.Sub, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
-                sub.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
-                texts.Children.Add(sub);
-            }
-            var dock = new DockPanel();
+            var dock = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(icon, Dock.Left);
             dock.Children.Add(icon);
-            dock.Children.Add(texts);
-            var row = new Border { Padding = new Thickness(10, 7, 10, 7), CornerRadius = new CornerRadius(9), Background = Brushes.Transparent, Child = dock, Cursor = Cursors.Hand };
+            if (it.Sub.Length > 0)
+            {
+                var sub = new TextBlock { Text = it.Sub, FontSize = 12, Margin = new Thickness(14, 0, 0, 0), MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                sub.SetResourceReference(TextBlock.ForegroundProperty, "FgDimBrush");
+                DockPanel.SetDock(sub, Dock.Right);
+                dock.Children.Add(sub);
+            }
+            dock.Children.Add(title);
+            var row = new Border { Padding = new Thickness(11, 8, 11, 8), CornerRadius = new CornerRadius(11), Background = Brushes.Transparent, Child = dock, Cursor = Cursors.Hand };
             row.MouseEnter += (_, _) => { _sugIndex = idx; HighlightSuggestion(); };
             row.MouseLeftButtonUp += (_, _) =>
             {

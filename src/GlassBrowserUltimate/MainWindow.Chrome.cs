@@ -815,7 +815,7 @@ public partial class MainWindow
         card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
         popup.Child = card;
-        PlaceSidePopup(popup, 324);
+        PlaceSidePopup(popup, 324, MenuBtn);
         popup.IsOpen = true;
     }
 
@@ -870,7 +870,7 @@ public partial class MainWindow
     // ---------- pobieranie (interfejs) ----------
 
     private void DownloadBtn_Click(object sender, RoutedEventArgs e) => ShowDownloads();
-    private void ShowDownloads() { UpdateDownloadsEmpty(); PlaceSidePopup(DownloadsPopup, 414); DownloadsPopup.IsOpen = !DownloadsPopup.IsOpen; }
+    private void ShowDownloads() { UpdateDownloadsEmpty(); PlaceSidePopup(DownloadsPopup, 414, DownloadBtn); DownloadsPopup.IsOpen = !DownloadsPopup.IsOpen; }
     private void UpdateDownloadsEmpty() => DlEmpty.Visibility = _downloads.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private static DownloadItem? ItemOf(object sender) => (sender as FrameworkElement)?.Tag as DownloadItem;
