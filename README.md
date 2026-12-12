@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.8
+# Glass Browser Ultimate 2.9
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -160,3 +160,11 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Kształty kart**: pigułka, bąbel, kwadratowe, mini, liść, wysokie (oprócz okrągłych, półkwadratowych i klasycznych).
 - **Własne motywy**: dodatkowe kolory tekstu, pasków, pól, kart i menu.
 - Upuszczenie linku na „+” otwiera go w nowej karcie.
+
+## Nowości w 2.9
+- **Szkło w Windows 11**: domyślnie ta sama sprawdzona metoda co w Windows 10; Akryl i Mika (systemowe) tylko na życzenie, z automatycznym zapasem. Czytelne nazwy rodzajów szkła; ostrzeżenie, gdy w Windows wyłączone są efekty przezroczystości.
+- **Ikona aplikacji**: ta sama grafika w innych kolorach (niebieska, turkusowa, zielona, żółta, pomarańczowa, czerwona, różowa, fioletowa, czarno-biała).
+- **Ikona profilu** na pasku: sylwetka z kolorową kropką profilu.
+- **Brak internetu**: własna strona z komunikatem i podpowiedziami; po powrocie sieci strona otwiera się sama.
+- **Płynność**: animowane otwieranie paneli, płynne podświetlenia, płynne przejścia na stronach wewnętrznych, włączone płynne przewijanie i rasteryzacja GPU, respektowanie ustawienia Windows „ogranicz animacje”.
+- **Wydania**: w wydaniu zostają tylko dwa pliki – Portable i Setup (usunięty zbędny trzeci plik exe).

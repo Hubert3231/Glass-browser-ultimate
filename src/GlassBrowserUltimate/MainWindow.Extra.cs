@@ -285,6 +285,9 @@ public partial class MainWindow
                 SaveSettings();
                 return true;
             }
+            case "open-network":
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network") { UseShellExecute = true }); } catch { }
+                return true;
             case "tile-order":
             {
                 S.TileOrder = r.GetProperty("urls").EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).Take(60).ToList();
@@ -547,8 +550,19 @@ public partial class MainWindow
     // ---------- panele boczne (pobieranie, odtwarzacz) ----------
 
     /// <summary>Panel wyrównany do prawej krawędzi okna, tuż pod paskiem narzędzi (przy przycisku menu).</summary>
+    private readonly HashSet<Popup> _animPopups = new();
+
     private void PlaceSidePopup(Popup p, double fallbackWidth, FrameworkElement? anchor = null)
     {
+        if (S.Animations && _animPopups.Add(p))
+            p.Opened += (_, _) =>
+            {
+                if (p.Child is not FrameworkElement ch) return;
+                var tr = new TranslateTransform(0, 10);
+                ch.RenderTransform = tr;
+                ch.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)));
+                tr.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            };
         var width = fallbackWidth;
         if (p.Child is FrameworkElement fe)
         {

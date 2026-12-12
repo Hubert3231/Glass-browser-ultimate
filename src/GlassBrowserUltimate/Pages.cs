@@ -13,6 +13,10 @@ internal static class Pages
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}html{scroll-behavior:smooth}
 body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--fg);background:var(--page);background-attachment:fixed;color-scheme:var(--scheme);animation:fade .35s ease}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pagein{from{opacity:0}to{opacity:1}}
+body{animation:pagein .4s ease both}
+button,a,.card,.chip,.tile,.sw,select,input{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .22s ease,transform .18s ease,opacity .18s ease}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:var(--fg)}
 input[type=text],input[type=url],select,textarea{background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:9px 12px;outline:none;min-width:0}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
@@ -512,7 +516,7 @@ drawW();
                 id = p.Id, name = p.Name, stroke = Icons.StyleOf(p.Id).Stroke, duo = Icons.StyleOf(p.Id).Duo, accent = Icons.StyleOf(p.Id).Accent,
                 paths = new[] { "back", "home", "star", "download", "shield", "reload" }.Select(k => Icons.PathOf(k)).ToArray(),
             }),
-            appIcons = AppIcons.All.Select(x => new { id = x.Id, name = x.Name, c1 = x.C1, c2 = x.C2, ink = x.Ink }),
+            appIcons = AppIcons.All.Select(x => new { id = x.Id, name = x.Name, img = AppIcons.Preview(x.Id) }),
             summary = b.Summary,
             ver = Updater.Current.ToString(2),
             engine = engineVersion,
@@ -529,6 +533,7 @@ section{padding:22px 24px;margin-bottom:18px;animation:fade .45s ease both}secti
 .prev u{position:absolute;left:8px;right:8px;bottom:8px;top:28px;border-radius:8px;background:rgba(255,255,255,.18)}
 .cn{font-size:13px;font-weight:600}.cs{font-size:11px;opacity:.65}
 .eng{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.card.en{display:flex;align-items:center;gap:10px;padding:10px 12px}.eic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--field);font-weight:700;flex:none;overflow:hidden}.eic img{width:20px;height:20px}
+.aipimg{width:56px;height:56px;display:block;margin:4px auto 8px;object-fit:contain}
 .aip{width:56px;height:56px;border-radius:15px;display:grid;place-items:center;margin:4px auto 8px}.aip i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--ink);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ink) 55%,transparent),transparent 70%)}
 .tbz{border:1px dashed var(--edge);border-radius:16px;padding:10px;margin-bottom:10px}.tbz.over{border-color:var(--accent);background:var(--field)}.tbt{font-size:12px;opacity:.65;margin-bottom:8px}.tbr{display:flex;flex-wrap:wrap;gap:8px;min-height:38px}.tbc{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);cursor:grab;font-size:13px}.tbc:hover{background:var(--hover)}
 .tbbar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}.tbbar .tbz{margin:0}.tbmock{display:grid;place-items:center;padding:0 26px;border-radius:999px;background:var(--field);border:1px solid var(--edge);font-size:12.5px;opacity:.85}
@@ -577,7 +582,7 @@ function svgIco(d,p){const ns='http://www.w3.org/2000/svg',s=document.createElem
  if(p.duo&&/[Zz]/.test(d)){const f=document.createElementNS(ns,'path');f.setAttribute('d',d);f.setAttribute('fill','var(--accent)');f.setAttribute('fill-opacity','.22');f.setAttribute('stroke','none');s.append(f);}
  const q=document.createElementNS(ns,'path');q.setAttribute('d',d);q.setAttribute('stroke',p.accent?'var(--accent)':'currentColor');q.setAttribute('stroke-width',p.stroke||1.8);q.setAttribute('stroke-linecap','round');q.setAttribute('stroke-linejoin','round');s.append(q);return s;}
 function iconCards(){return el('div',{class:'cards'},D.packs.map(p=>{const c=el('div',{class:'card ip'+(S.IconPack===p.id?' sel':'')},el('div',{class:'gl'},p.paths.map(d=>svgIco(d,p))),el('div',{class:'cn'},p.name));c.onclick=()=>{set('IconPack',p.id);pick('.ip',c);};return c;}));}
-function appIconCards(){return el('div',{class:'cards'},D.appIcons.map(a=>{const c=el('div',{class:'card ai'+((S.AppIcon||'default')===a.id?' sel':'')},el('div',{class:'aip',style:'background:linear-gradient(135deg,'+a.c1+','+a.c2+');--ink:'+a.ink},el('i')),el('div',{class:'cn'},a.name));c.onclick=()=>{set('AppIcon',a.id);pick('.ai',c);};return c;}));}
+function appIconCards(){return el('div',{class:'cards'},D.appIcons.map(a=>{const c=el('div',{class:'card ai'+((S.AppIcon||'default')===a.id?' sel':'')},a.img?el('img',{src:a.img,class:'aipimg'}):el('div',{class:'aipimg'}),el('div',{class:'cn'},a.name));c.onclick=()=>{set('AppIcon',a.id);pick('.ai',c);};return c;}));}
 function accents(){const cs=['#4F8CFF','#8A5CFF','#E0479E','#1FA971','#F08A24','#E5484D','#14A3C7','#C0A060'];const w=el('div',{class:'swatches'});
  cs.forEach(c=>{const a=el('div',{class:'sa'+(S.Accent.toLowerCase()===c.toLowerCase()?' sel':''),style:'background:'+c});a.onclick=()=>{set('Accent',c);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');custom.value=c;};w.append(a);});
  const custom=el('input',{type:'color'});custom.value=S.Accent;custom.onchange=()=>{set('Accent',custom.value);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));};w.append(custom);return w;}
@@ -654,11 +659,11 @@ main.append(
  sec('wyglad','Wygląd','Motyw, kolory, ikony i przezroczystość.',
   el('div',{class:'t'},'Styl interfejsu'),styleCards(),el('div',{class:'t'},'Motyw'),el('div',{id:'themeBox'},themeCards()),
   el('div',{class:'t'},'Kształt kart'),tabCards(),
-  el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),el('div',{class:'t',style:'margin-top:16px'},'Ikona aplikacji (okno i pasek zadań)'),appIconCards(),
+  el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),el('div',{class:'t',style:'margin-top:16px'},'Kolor ikony aplikacji (okno i pasek zadań) – ta sama ikona, inny kolor'),appIconCards(),
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
   row('Krycie pasków','Mniej = bardziej przezroczyste paski i karty (działa w każdym motywie).',range('Glass',0,100,'%')),
   row('Przezroczyste okno','Włącza efekt szkła w każdym motywie (także jednolitych). Wyłącz, jeśli wolisz zwykłe, nieprzezroczyste okno.',toggle('Transparency')),
-  row('Tło okna (szkło)','Automatycznie dobiera efekt do motywu. „Całkowicie przezroczyste” pokazuje pulpit bez rozmycia (motyw Szyba). Rozmycie i przezroczystość działają też w Windows 10.',select('Backdrop',[['auto','Automatycznie'],['acrylic','Akryl'],['mica','Mika (Windows 11)'],['blur','Rozmycie (Windows 10 i 11)'],['clear','Całkowicie przezroczyste'],['none','Brak (jednolite)']])),
+  row('Rodzaj szkła','Jeśli na twoim komputerze szkło nie działa, wybierz „Szkło rozmyte” – ta metoda działa w Windows 10 i 11. Akryl i Mika to efekty systemowe tylko dla Windows 11 (w Windows 10 zamieniają się w rozmycie).',select('Backdrop',[['auto','Automatycznie (zalecane)'],['blur','Szkło rozmyte (Windows 10 i 11)'],['acrylic','Akryl (Windows 11, mocniejsze rozmycie)'],['mica','Mika (Windows 11, subtelna)'],['clear','Szkło przezroczyste (bez rozmycia)'],['none','Jednolite (bez przezroczystości)']])),
   row('Przyciemnienie szkła','Im więcej, tym mniej widać tło za oknem (łatwiej czytać).',range('GlassDim',0,100,'%')),
   el('p',{class:'note',id:'glassinfo'},'Stan szkła: '+D.glass),
   row('Gęstość paska','Wysokość paska z adresem.',select('Density',[['compact','Kompaktowy'],['normal','Normalny'],['comfy','Przestronny']])),
@@ -980,6 +985,34 @@ adv.onclick=()=>a.classList.toggle('on');
 go.onclick=()=>post({t:'warn-go',k:D.kind,u:D.url});
 """;
         return Render(D_Title(kindTitle: kind), s, css, body, script, data);
+    }
+
+    // ================= BRAK POŁĄCZENIA =================
+    public static string Offline(Settings s, string kind, string url, string detail)
+    {
+        var data = new { kind, url, detail };
+        const string css = """
+.wz{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{max-width:600px;width:100%;background:var(--panel);border:1px solid var(--edge);border-radius:28px;padding:40px;text-align:center;animation:fade .5s ease both;backdrop-filter:blur(16px)}
+.ico{width:84px;height:84px;margin:0 auto 14px;color:var(--accent);display:block;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.07);opacity:1}}
+h1{margin:0 0 10px;font-size:28px}p{line-height:1.6;opacity:.82;margin:0 0 10px}.code{font-family:Consolas,monospace;font-size:12px;opacity:.5;margin:16px 0 0;word-break:break-all}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:22px}.tips{text-align:left;margin:14px auto 0;max-width:430px;font-size:14px;opacity:.85;line-height:1.75;padding-left:20px}.st{margin-top:18px;font-size:13px;opacity:.7}
+""";
+        const string body = """<div class="wz"><div class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 5.17-2.39"/><path d="M1.42 9a16 16 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M16.85 11.25A10.94 10.94 0 0 1 19 12.55"/><path d="M2 2l20 20"/></svg><h1 id="t"></h1><p id="d"></p><ul class="tips" id="tips"></ul><div class="row"><button class="b pri" id="retry">Spróbuj ponownie</button><button class="b" id="net">Ustawienia sieci</button></div><div class="st" id="st"></div><div class="code" id="c"></div></div></div>""";
+        const string script = """
+const M={offline:['Brak połączenia z internetem','Nie udało się połączyć z siecią, więc ta strona nie może zostać otwarta.',['Sprawdź, czy Wi‑Fi lub kabel sieciowy jest podłączony.','Wyłącz tryb samolotowy.','Zrestartuj router, jeśli inne urządzenia też nie mają internetu.']],
+dns:['Nie znaleziono serwera','Nie można znaleźć adresu tej strony.',['Sprawdź, czy adres jest wpisany poprawnie.','Jeśli inne strony działają, problem dotyczy tylko tej witryny albo ustawień DNS.']],
+timeout:['Strona nie odpowiada','Serwer zbyt długo nie odpowiadał.',['Spróbuj ponownie za chwilę.','Strona może być przeciążona lub chwilowo niedostępna.']],
+refused:['Nie można połączyć się ze stroną','Serwer odrzucił połączenie lub jest nieosiągalny.',['Spróbuj ponownie za chwilę.','Sprawdź, czy zapora lub program antywirusowy nie blokuje połączenia.']]};
+const m=M[D.kind]||M.refused;let host=D.url;try{host=new URL(D.url).hostname;}catch(e){}
+t.textContent=m[0];d.textContent=m[1]+' ('+host+')';tips.replaceChildren(...m[2].map(x=>{const li=document.createElement('li');li.textContent=x;return li;}));c.textContent=D.detail||'';
+const go=()=>{location.href=D.url;};retry.onclick=go;net.onclick=()=>post({t:'open-network'});
+if(D.kind!=='offline')net.style.display='none';
+addEventListener('online',()=>{st.textContent='Połączenie wróciło – otwieram stronę…';setTimeout(go,600);});
+if(D.kind==='offline'&&!navigator.onLine){st.textContent='Gdy tylko internet wróci, otworzymy stronę automatycznie.';const iv=setInterval(()=>{if(navigator.onLine){clearInterval(iv);go();}},3000);}
+""";
+        return Render("Brak połączenia", s, css, body, script, data);
     }
 
     private static string D_Title(string kindTitle) => kindTitle == "cert" ? "Połączenie nie jest prywatne" : "Brak HTTPS";

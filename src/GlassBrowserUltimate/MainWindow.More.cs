@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Web.WebView2.Core;
 
 namespace GlassBrowserUltimate;
 
@@ -78,7 +80,12 @@ public partial class MainWindow
     {
         _defIcon ??= Icon;
         _defLogo ??= LogoImg.Source;
-        var img = AppIcons.Render(S.AppIcon, 256);
+        if (AppIcons.Source == null && _defLogo is BitmapSource bs)
+        {
+            if (!bs.IsFrozen && bs.CanFreeze) { bs = bs.Clone(); bs.Freeze(); }
+            AppIcons.Source = bs;
+        }
+        var img = AppIcons.Render(S.AppIcon);
         Icon = img ?? _defIcon;
         LogoImg.Source = img ?? _defLogo;
     }
@@ -92,15 +99,19 @@ public partial class MainWindow
         var prof = S.Profiles.FirstOrDefault(p => p.Id == pid);
         var color = prof != null ? Themes.Parse(prof.Color) : ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;
         var name = prof?.Name ?? "Główny";
-        _profileBtn.Content = new Border
+        var grid = new Grid { Width = 26, Height = 26 };
+        var icon = Icons.Vector("profile", 22);
+        icon.HorizontalAlignment = HorizontalAlignment.Center;
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        grid.Children.Add(icon);
+        var dot = new Border
         {
-            Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(color),
-            Child = new TextBlock
-            {
-                Text = name.Length > 0 ? name[..1].ToUpperInvariant() : "?", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            },
+            Width = 11, Height = 11, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(color), BorderThickness = new Thickness(1.5),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
         };
+        dot.SetResourceReference(Border.BorderBrushProperty, "PanelBrush");
+        grid.Children.Add(dot);
+        _profileBtn.Content = grid;
         _profileBtn.ToolTip = "Profil tej karty: " + name;
     }
 
@@ -117,5 +128,23 @@ public partial class MainWindow
         AddItem(m, "Nowa karta prywatna", () => _ = NewTabAndFocusAsync(true));
         AddItem(m, "Dodaj lub zarządzaj profilami…", () => _ = AddTabAsync("gb://settings#profile"));
         m.IsOpen = true;
+    }
+
+    // ---------- brak internetu i błędy połączenia ----------
+
+    private bool HandleNetworkError(BrowserTab tab, CoreWebView2 cw, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        var st = e.WebErrorStatus;
+        if (st is not (CoreWebView2WebErrorStatus.Disconnected or CoreWebView2WebErrorStatus.CannotConnect or CoreWebView2WebErrorStatus.HostNameNotResolved
+            or CoreWebView2WebErrorStatus.ConnectionAborted or CoreWebView2WebErrorStatus.ConnectionReset or CoreWebView2WebErrorStatus.Timeout
+            or CoreWebView2WebErrorStatus.ServerUnreachable)) return false;
+        var url = tab.LastNavUrl;
+        if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || url.Contains("gb.internal", StringComparison.OrdinalIgnoreCase)) return false;
+        var net = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable();
+        var kind = !net || st == CoreWebView2WebErrorStatus.Disconnected ? "offline"
+            : st == CoreWebView2WebErrorStatus.HostNameNotResolved ? "dns"
+            : st == CoreWebView2WebErrorStatus.Timeout ? "timeout" : "refused";
+        cw.Navigate("https://gb.internal/offline?k=" + kind + "&u=" + Uri.EscapeDataString(url) + "&d=" + Uri.EscapeDataString(st.ToString()));
+        return true;
     }
 }

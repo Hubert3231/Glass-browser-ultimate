@@ -182,9 +182,12 @@ public partial class MainWindow
         icon.HorizontalAlignment = HorizontalAlignment.Center;
         icon.VerticalAlignment = VerticalAlignment.Center;
         var tile = new Border { Width = 38, Height = 38, Margin = new Thickness(2), CornerRadius = new CornerRadius(12), Cursor = Cursors.Hand, ToolTip = tip, Child = icon };
-        tile.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
-        tile.MouseEnter += (_, _) => tile.Background = (Brush)Application.Current.Resources["HoverBrush"];
-        tile.MouseLeave += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+        var rest = Application.Current.Resources["FieldBrush"] is SolidColorBrush fb ? fb.Color : Colors.Transparent;
+        var hover = Application.Current.Resources["HoverBrush"] is SolidColorBrush hb ? hb.Color : rest;
+        var bg = new SolidColorBrush(rest);
+        tile.Background = bg;
+        tile.MouseEnter += (_, _) => bg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hover, TimeSpan.FromMilliseconds(140)));
+        tile.MouseLeave += (_, _) => bg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(rest, TimeSpan.FromMilliseconds(220)));
         return tile;
     }
 

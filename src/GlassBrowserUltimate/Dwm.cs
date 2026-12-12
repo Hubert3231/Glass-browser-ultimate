@@ -124,4 +124,15 @@ internal static class Dwm
         }
         catch { return null; }
     }
+
+    /// <summary>Czy w Windows włączone są efekty przezroczystości (Personalizacja → Kolory).</summary>
+    public static bool TransparencyEnabled()
+    {
+        try
+        {
+            var o = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
+            return !(o is int v && v == 0);
+        }
+        catch { return true; }
+    }
 }

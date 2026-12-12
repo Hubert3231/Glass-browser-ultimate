@@ -80,36 +80,41 @@ public partial class MainWindow
         var build = Environment.OSVersion.Version.Build;
         var win11 = build >= 22621;
         var mode = S.Backdrop;
-        if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : (win11 ? "acrylic" : "blur");
+        if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : "blur";
         var want = S.Transparency && mode != "none" && !t.Opaque;
         var ok = false;
-        string method;
+        var method = "wyłączone (jednolite okno)";
 
         if (!want)
         {
             Dwm.SetAccent(_hwnd, 0, 0);
             Dwm.SetBackdrop(_hwnd, t.Dark, 1);
-            method = "wyłączone (jednolite okno)";
-        }
-        else if (win11 && (mode == "acrylic" || mode == "mica"))
-        {
-            Dwm.SetAccent(_hwnd, 0, 0);
-            ok = Dwm.SetBackdrop(_hwnd, t.Dark, mode == "mica" ? 2 : 3);
-            method = mode == "mica" ? "Mika (DWM)" : "Akryl (DWM)";
         }
         else
         {
-            if (win11) Dwm.SetBackdrop(_hwnd, t.Dark, 1);
-            Dwm.Extend(_hwnd);
-            var state = mode == "clear" ? 2 : (mode == "acrylic" && build >= 17134) ? 4 : 3;
-            var tint = Themes.Parse(t.Win);
-            var alpha = state == 4 ? 0x18u : 0x01u;
-            var abgr = (alpha << 24) | ((uint)tint.B << 16) | ((uint)tint.G << 8) | tint.R;
-            ok = Dwm.SetAccent(_hwnd, state, abgr);
-            method = state == 2 ? "przezroczystość (accent)" : state == 4 ? "akryl (accent)" : "rozmycie (accent)";
+            // Akryl i Mika z Windows 11 (system) – tylko na życzenie
+            if (win11 && (mode == "acrylic" || mode == "mica"))
+            {
+                Dwm.SetAccent(_hwnd, 0, 0);
+                ok = Dwm.SetBackdrop(_hwnd, t.Dark, mode == "mica" ? 2 : 3);
+                method = mode == "mica" ? "Mika (system Windows 11)" : "Akryl (system Windows 11)";
+            }
+            // klasyczna metoda – ta sama w Windows 10 i 11 (także zapas, gdy powyższa się nie uda)
+            if (!ok)
+            {
+                if (win11) Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+                Dwm.Extend(_hwnd);
+                var state = mode == "clear" ? 2 : (mode == "acrylic" && build >= 17134) ? 4 : 3;
+                var tint = Themes.Parse(t.Win);
+                var alpha = state == 4 ? 0x18u : 0x01u;
+                var abgr = (alpha << 24) | ((uint)tint.B << 16) | ((uint)tint.G << 8) | tint.R;
+                ok = Dwm.SetAccent(_hwnd, state, abgr);
+                method = (state == 2 ? "przezroczyste" : state == 4 ? "akryl" : "rozmyte") + " (klasyczna metoda)";
+            }
         }
 
-        Dwm.LastInfo = "Windows " + Environment.OSVersion.Version + " · tryb: " + mode + " · metoda: " + method + " · " + (want ? (ok ? "OK" : "nie udało się włączyć") : "wyłączone");
+        Dwm.LastInfo = "Windows " + Environment.OSVersion.Version + " · metoda: " + method + " · " + (want ? (ok ? "OK" : "nie udało się włączyć") : "wyłączone")
+            + (Dwm.TransparencyEnabled() ? "" : " · UWAGA: w Windows wyłączone są efekty przezroczystości (Ustawienia → Personalizacja → Kolory)");
 
         if (ok)
         {

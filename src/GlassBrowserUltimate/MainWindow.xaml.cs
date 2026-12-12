@@ -93,7 +93,7 @@ public partial class MainWindow : Window
 
     private CoreWebView2EnvironmentOptions MakeOptions() => new()
     {
-        AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" + (S.BackgroundAudio ? " --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion" : ""),
+        AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required --enable-smooth-scrolling --enable-gpu-rasterization --enable-zero-copy" + (S.BackgroundAudio ? " --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion" : ""),
         AreBrowserExtensionsEnabled = true,
     };
 

@@ -103,6 +103,7 @@ public partial class MainWindow
         {
             tab.Loading = false;
             if (HandleUpgradeResult(tab, cw, e)) return;
+            if (!e.IsSuccess && HandleNetworkError(tab, cw, e)) return;
             if (tab == _current) { UpdateReloadIcon(); SetLoadBar(false); UpdateNav(); UpdateStar(); UpdateAddress(); }
             if (e.IsSuccess && !tab.Private) _store.AddHistory(cw.Source, cw.DocumentTitle);
             if (e.IsSuccess && cw.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) _ = DetectLanguageAsync(tab, cw);
@@ -149,6 +150,7 @@ public partial class MainWindow
 
     private void OnNavStarting(BrowserTab tab, CoreWebView2 cw, CoreWebView2NavigationStartingEventArgs e)
     {
+        tab.LastNavUrl = e.Uri;
         var fromHost = tab.TopHost;
         if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u)) tab.TopHost = u.Host;
 
@@ -390,6 +392,7 @@ public partial class MainWindow
             "welcome" => Pages.Welcome(S),
             "cookies" => Pages.Cookies(S, ProfileLabel(tab)),
             "permissions" => Pages.Permissions(S),
+            "offline" => Pages.Offline(S, QueryValue(uri, "k"), QueryValue(uri, "u"), QueryValue(uri, "d")),
             "warning" => Pages.Warning(S, QueryValue(uri, "k"), QueryValue(uri, "u"), QueryValue(uri, "d")),
             "" or "newtab" => Pages.NewTab(S, _store, _blocker),
             "settings" => Pages.SettingsPage(S, _blocker, _env?.BrowserVersionString ?? ""),
