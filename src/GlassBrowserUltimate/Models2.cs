@@ -60,7 +60,7 @@ internal static class Native
 
 internal sealed class UpdateInfo
 {
-    public string Version = "", Url = "", AssetName = "", Notes = "", PageUrl = "";
+    public string Version = "", Url = "", AssetName = "", Notes = "", PageUrl = "", Sha256 = "";
     public bool PageOnly;
 }
 
@@ -107,7 +107,7 @@ internal static class Updater
         LastLatest = bestV?.ToString(3) ?? "brak wydań";
         if (bestV == null || bestV <= Current) return null;
 
-        string? url = null, name = null;
+        string? url = null, name = null, sha = null;
         foreach (var a in best.GetProperty("assets").EnumerateArray())
         {
             var n = a.GetProperty("name").GetString() ?? "";
@@ -118,12 +118,20 @@ internal static class Updater
             {
                 url = a.GetProperty("browser_download_url").GetString();
                 name = n;
+                if (a.TryGetProperty("digest", out var dg) && dg.ValueKind == JsonValueKind.String)
+                {
+                    var dv = dg.GetString() ?? "";
+                    if (dv.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = dv[7..];
+                }
                 break;
             }
         }
 
+        if (url != null && !IsTrustedUrl(url)) { url = null; sha = null; }
+
         return new UpdateInfo
         {
+            Sha256 = sha ?? "",
             Version = bestV.ToString(3),
             Url = url ?? "",
             AssetName = name ?? "",
@@ -132,6 +140,11 @@ internal static class Updater
             Notes = best.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
         };
     }
+
+    private static bool IsTrustedUrl(string u) =>
+        Uri.TryCreate(u, UriKind.Absolute, out var x) && x.Scheme == Uri.UriSchemeHttps &&
+        (x.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) || x.Host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase) ||
+         x.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
 
     public static async Task<string> DownloadAsync(UpdateInfo u, Action<double> progress)
     {
@@ -152,6 +165,17 @@ internal static class Updater
             await dst.WriteAsync(buf.AsMemory(0, n));
             read += n;
             if (total > 0) progress((double)read / total);
+        }
+        await dst.DisposeAsync();
+        if (!string.IsNullOrEmpty(u.Sha256))
+        {
+            string actual;
+            await using (var fs = File.OpenRead(path)) actual = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(fs));
+            if (!actual.Equals(u.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(path); } catch { }
+                throw new InvalidDataException("Pobrany plik ma nieprawidłową sumę kontrolną – aktualizacja została przerwana ze względów bezpieczeństwa.");
+            }
         }
         return path;
     }

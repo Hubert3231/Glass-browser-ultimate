@@ -286,6 +286,10 @@ public partial class MainWindow
                 SaveSettings();
                 return true;
             }
+            case "glass-reapply":
+                ApplyEverywhere();
+                PushToInternal(new { t = "glass", text = Dwm.LastInfo });
+                return true;
             case "open-network":
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network") { UseShellExecute = true }); } catch { }
                 return true;

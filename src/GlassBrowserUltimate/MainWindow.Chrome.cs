@@ -73,6 +73,8 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(new Action(ApplyBackdropCore), DispatcherPriority.ApplicationIdle);
     }
 
+    private bool _accentActive, _dwmActive;
+
     private void ApplyBackdropCore()
     {
         if (_hwnd == IntPtr.Zero) return;
@@ -80,35 +82,37 @@ public partial class MainWindow
         var build = Environment.OSVersion.Version.Build;
         var win11 = build >= 22621;
         var mode = S.Backdrop;
-        if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : "blur";
+        if (mode == "auto") mode = t.Id == "glass-clear" ? "clear" : win11 ? "mica" : "blur";
         var want = S.Transparency && mode != "none" && !t.Opaque;
         var ok = false;
         var method = "wyłączone (jednolite okno)";
 
         if (!want)
         {
-            Dwm.SetAccent(_hwnd, 0, 0);
-            Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+            if (_accentActive) { Dwm.SetAccent(_hwnd, 0, 0); _accentActive = false; }
+            if (_dwmActive) { Dwm.SetBackdrop(_hwnd, t.Dark, 1); _dwmActive = false; }
         }
         else
         {
-            // Akryl i Mika z Windows 11 (system) – tylko na życzenie
+            // Mika i Akryl: efekty systemowe Windows 11
             if (win11 && (mode == "acrylic" || mode == "mica"))
             {
-                Dwm.SetAccent(_hwnd, 0, 0);
+                if (_accentActive) { Dwm.SetAccent(_hwnd, 0, 0); _accentActive = false; }
                 ok = Dwm.SetBackdrop(_hwnd, t.Dark, mode == "mica" ? 2 : 3);
+                _dwmActive = ok;
                 method = mode == "mica" ? "Mika (system Windows 11)" : "Akryl (system Windows 11)";
             }
-            // klasyczna metoda – ta sama w Windows 10 i 11 (także zapas, gdy powyższa się nie uda)
+            // klasyczna metoda (Windows 10 i zapas dla Windows 11)
             if (!ok)
             {
-                if (win11) Dwm.SetBackdrop(_hwnd, t.Dark, 1);
+                if (_dwmActive) { Dwm.SetBackdrop(_hwnd, t.Dark, 1); _dwmActive = false; }
                 Dwm.Extend(_hwnd);
                 var state = mode == "clear" ? 2 : (mode == "acrylic" && build >= 17134) ? 4 : 3;
                 var tint = Themes.Parse(t.Win);
                 var alpha = state == 4 ? 0x18u : 0x01u;
                 var abgr = (alpha << 24) | ((uint)tint.B << 16) | ((uint)tint.G << 8) | tint.R;
                 ok = Dwm.SetAccent(_hwnd, state, abgr);
+                _accentActive = ok;
                 method = (state == 2 ? "przezroczyste" : state == 4 ? "akryl" : "rozmyte") + " (klasyczna metoda)";
             }
         }
@@ -125,6 +129,9 @@ public partial class MainWindow
         }
         else if (t.Opaque && t.Win2.Length > 0) Background = new LinearGradientBrush(Themes.Parse(t.Win), Themes.Parse(t.Win2), 40);
         else Background = (Brush)Application.Current.Resources["WindowBrush"];
+
+        Dwm.HideSystemButtons(_hwnd);
+        Dwm.Refresh(_hwnd);
     }
 
     private void ApplyIcons()

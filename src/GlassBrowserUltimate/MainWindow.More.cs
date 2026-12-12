@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
 namespace GlassBrowserUltimate;
@@ -16,6 +17,17 @@ public partial class MainWindow
 
     private void InitMoreUi()
     {
+        // szkło: ponowne zastosowanie, gdy okno jest już widoczne (Windows bywa wtedy bardziej „łaskawy”)
+        ContentRendered += (_, _) =>
+        {
+            foreach (var ms in new[] { 150, 700, 2000 })
+            {
+                var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+                tm.Tick += (sender, _) => { ((DispatcherTimer)sender!).Stop(); ApplyBackdropCore(); };
+                tm.Start();
+            }
+        };
+        StateChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => { Dwm.HideSystemButtons(_hwnd); Dwm.Refresh(_hwnd); }), DispatcherPriority.Background);
         // uchwyt zmiany szerokości panelu bocznego
         SideGrip.MouseEnter += (_, _) => SideGrip.Background = (Brush)Application.Current.Resources["HoverBrush"];
         SideGrip.MouseLeave += (_, _) => { if (!_gripDown) SideGrip.Background = Brushes.Transparent; };
@@ -80,10 +92,14 @@ public partial class MainWindow
     {
         _defIcon ??= Icon;
         _defLogo ??= LogoImg.Source;
-        if (AppIcons.Source == null && _defLogo is BitmapSource bs)
+        if (AppIcons.Source == null)
         {
-            if (!bs.IsFrozen && bs.CanFreeze) { bs = bs.Clone(); bs.Freeze(); }
-            AppIcons.Source = bs;
+            AppIcons.Source = AppIcons.LoadSource();
+            if (AppIcons.Source == null && _defLogo is BitmapSource bs)
+            {
+                if (!bs.IsFrozen && bs.CanFreeze) { bs = bs.Clone(); bs.Freeze(); }
+                AppIcons.Source = bs;
+            }
         }
         var img = AppIcons.Render(S.AppIcon);
         Icon = img ?? _defIcon;
@@ -147,4 +163,14 @@ public partial class MainWindow
         cw.Navigate("https://gb.internal/offline?k=" + kind + "&u=" + Uri.EscapeDataString(url) + "&d=" + Uri.EscapeDataString(st.ToString()));
         return true;
     }
+
+    // ---------- bezpieczeństwo ----------
+
+    private static readonly HashSet<string> RiskyExt = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".scr", ".com", ".pif", ".lnk",
+        ".jar", ".hta", ".reg", ".dll", ".cpl", ".msix", ".appx", ".msp", ".application",
+    };
+
+    private static bool IsRiskyFile(string name) => RiskyExt.Contains(System.IO.Path.GetExtension(name));
 }

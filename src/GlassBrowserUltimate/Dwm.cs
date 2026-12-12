@@ -135,4 +135,33 @@ internal static class Dwm
         }
         catch { return true; }
     }
+
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rgn, uint flags);
+
+    /// <summary>Usuwa styl WS_SYSMENU, przez co Windows 11 nie rysuje własnych przycisków minimalizacji/zamknięcia (mamy swoje).</summary>
+    public static void HideSystemButtons(IntPtr hwnd)
+    {
+        try
+        {
+            var style = GetWindowLong(hwnd, -16);
+            if ((style & 0x00080000) == 0) return;
+            SetWindowLong(hwnd, -16, style & ~0x00080000);
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);
+        }
+        catch { }
+    }
+
+    /// <summary>Wymusza odświeżenie ramki i zawartości, żeby Windows od razu pokazał zmieniony efekt szkła.</summary>
+    public static void Refresh(IntPtr hwnd)
+    {
+        try
+        {
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);
+            RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0080 | 0x0400);
+        }
+        catch { }
+    }
 }

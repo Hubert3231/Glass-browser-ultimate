@@ -535,6 +535,8 @@ section{padding:22px 24px;margin-bottom:18px;animation:fade .45s ease both}secti
 .eng{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.card.en{display:flex;align-items:center;gap:10px;padding:10px 12px}.eic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--field);font-weight:700;flex:none;overflow:hidden}.eic img{width:20px;height:20px}
 .aipimg{width:56px;height:56px;display:block;margin:4px auto 8px;object-fit:contain}
 .aip{width:56px;height:56px;border-radius:15px;display:grid;place-items:center;margin:4px auto 8px}.aip i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--ink);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ink) 55%,transparent),transparent 70%)}
+.sec-sum{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:18px;background:var(--field);margin-bottom:12px}.sec-score{font-size:26px;font-weight:700;color:var(--accent);min-width:64px;text-align:center}.sec-sum>div:nth-child(2){flex:1}
+.sec-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--edge)}.sec-t{flex:1}.sec-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}.sec-dot.ok{background:rgba(60,190,120,.22);color:#3cbe78}.sec-dot.bad{background:rgba(240,170,60,.25);color:#e6a23c}
 .tbz{border:1px dashed var(--edge);border-radius:16px;padding:10px;margin-bottom:10px}.tbz.over{border-color:var(--accent);background:var(--field)}.tbt{font-size:12px;opacity:.65;margin-bottom:8px}.tbr{display:flex;flex-wrap:wrap;gap:8px;min-height:38px}.tbc{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);cursor:grab;font-size:13px}.tbc:hover{background:var(--hover)}
 .tbbar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}.tbbar .tbz{margin:0}.tbmock{display:grid;place-items:center;padding:0 26px;border-radius:999px;background:var(--field);border:1px solid var(--edge);font-size:12.5px;opacity:.85}
 .tbc{display:inline-flex;align-items:center;gap:8px}.tbc svg{width:16px;height:16px;flex:none}.tba{display:none;gap:5px;margin-left:4px}.tbc:hover .tba{display:inline-flex}.tba a{opacity:.7;cursor:pointer;font-size:11px;padding:0 2px}.tba a:hover{opacity:1}
@@ -552,7 +554,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -622,6 +624,24 @@ const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset',
 const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile'};
 function tbIco(k){return svgi((D.tbIcons&&D.tbIcons[k])||'M12 12h.01');}
 function svgi(d){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',d);s.append(p);return s;}
+function securitySection(){const box=el('div');
+ const defs=[
+  ['Tylko HTTPS','Strony ładują się szyfrowanym połączeniem; przy braku HTTPS dostajesz ostrzeżenie.','HttpsOnly',true],
+  ['Blokowanie reklam','Odcina natrętne i złośliwe reklamy.','BlockAds',true],
+  ['Blokowanie trackerów','Ogranicza śledzenie między stronami.','BlockTrackers',true],
+  ['Czyszczenie linków ze śledzących parametrów','Usuwa z adresów dopiski typu utm_ i fbclid.','StripParams',true],
+  ['Sygnał Global Privacy Control','Informuje strony, że nie zgadzasz się na sprzedaż danych.','Gpc',true],
+  ['Blokowanie wyskakujących okien bez kliknięcia','Strona nie otworzy okna, jeśli go o to nie poprosisz.','BlockPopups',true],
+  ['Ostrzeżenia przed ryzykownymi plikami','Pytamy, zanim pobierzesz program lub skrypt (.exe, .msi, .bat, .ps1…).','WarnRiskyDownloads',true],
+  ['Hasła nie są zapisywane w przeglądarce','Lepiej używać osobnego menedżera haseł.','SavePasswords',false],
+  ['Autouzupełnianie formularzy wyłączone','Mniej danych osobowych zapisanych w profilu przeglądarki.','Autofill',false]];
+ const okOf=d=>S[d[2]]===d[3];
+ const fix=d=>{S[d[2]]=d[3];set(d[2],d[3]);draw();};
+ function draw(){const good=defs.filter(okOf).length+1,total=defs.length+1;
+  const rows=defs.map(d=>{const ok=okOf(d);return el('div',{class:'sec-row'},el('span',{class:'sec-dot '+(ok?'ok':'bad')},ok?'✓':'!'),el('div',{class:'sec-t'},el('b',{},d[0]),el('div',{class:'note'},d[1])),ok?null:el('button',{class:'b',onclick:()=>fix(d)},'Włącz'));});
+  rows.push(el('div',{class:'sec-row'},el('span',{class:'sec-dot ok'},'✓'),el('div',{class:'sec-t'},el('b',{},'Aktualizacje sprawdzane sumą kontrolną'),el('div',{class:'note'},'Pobrany plik aktualizacji jest porównywany z sumą SHA-256 z GitHuba, a adresy spoza GitHuba są odrzucane.'))));
+  box.replaceChildren(el('div',{class:'sec-sum'},el('div',{class:'sec-score'},good+'/'+total),el('div',{},el('b',{},good===total?'Wszystko w porządku':'Można poprawić kilka rzeczy'),el('div',{class:'note'},'Szybki przegląd ustawień bezpieczeństwa i prywatności.')),good<total?el('button',{class:'b pri',onclick:()=>{defs.filter(d=>!okOf(d)).forEach(d=>{S[d[2]]=d[3];set(d[2],d[3]);});draw();}},'Napraw wszystko'):null),...rows);}
+ draw();return sec('bezp','Bezpieczeństwo','Przegląd ustawień chroniących przed złośliwymi stronami, plikami i śledzeniem.',box);}
 function toolbarSection(){const box=el('div');let L=S.ToolbarLeft.slice(),R=S.ToolbarRight.slice();
  const hidden=()=>Object.keys(TB).filter(k=>!L.includes(k)&&!R.includes(k));
  const commit=()=>{S.ToolbarLeft=L;S.ToolbarRight=R;set('ToolbarLeft',L);set('ToolbarRight',R);draw();};
@@ -663,9 +683,10 @@ main.append(
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
   row('Krycie pasków','Mniej = bardziej przezroczyste paski i karty (działa w każdym motywie).',range('Glass',0,100,'%')),
   row('Przezroczyste okno','Włącza efekt szkła w każdym motywie (także jednolitych). Wyłącz, jeśli wolisz zwykłe, nieprzezroczyste okno.',toggle('Transparency')),
-  row('Rodzaj szkła','Jeśli na twoim komputerze szkło nie działa, wybierz „Szkło rozmyte” – ta metoda działa w Windows 10 i 11. Akryl i Mika to efekty systemowe tylko dla Windows 11 (w Windows 10 zamieniają się w rozmycie).',select('Backdrop',[['auto','Automatycznie (zalecane)'],['blur','Szkło rozmyte (Windows 10 i 11)'],['acrylic','Akryl (Windows 11, mocniejsze rozmycie)'],['mica','Mika (Windows 11, subtelna)'],['clear','Szkło przezroczyste (bez rozmycia)'],['none','Jednolite (bez przezroczystości)']])),
+  row('Rodzaj szkła','Jeśli na twoim komputerze szkło nie działa, wybierz „Szkło rozmyte” – ta metoda działa w Windows 10 i 11. Akryl i Mika to efekty systemowe tylko dla Windows 11 (w Windows 10 zamieniają się w rozmycie).',select('Backdrop',[['auto','Automatycznie (Mika w Windows 11, rozmycie w Windows 10)'],['blur','Szkło rozmyte (Windows 10 i 11)'],['acrylic','Akryl (Windows 11, mocniejsze rozmycie)'],['mica','Mika (Windows 11, subtelna)'],['clear','Szkło przezroczyste (bez rozmycia)'],['none','Jednolite (bez przezroczystości)']])),
   row('Przyciemnienie szkła','Im więcej, tym mniej widać tło za oknem (łatwiej czytać).',range('GlassDim',0,100,'%')),
   el('p',{class:'note',id:'glassinfo'},'Stan szkła: '+D.glass),
+  btn('Zastosuj szkło ponownie',()=>post({t:'glass-reapply'})),
   row('Gęstość paska','Wysokość paska z adresem.',select('Density',[['compact','Kompaktowy'],['normal','Normalny'],['comfy','Przestronny']])),
   row('Animacje','Płynne animacje kart i pasków.',toggle('Animations'))),
  sec('karty','Karty','Wygląd i zachowanie kart.',
@@ -719,6 +740,7 @@ main.append(
   el('div',{class:'t',style:'margin-top:10px'},'Wyjątki (strony z wyłączonym blokowaniem)'),siteChips(),
   el('div',{class:'t',style:'margin-top:14px'},'Własne reguły'),el('div',{class:'note'},'Jedna domena w linii, np. reklamy.example.com'),area('CustomRules','reklamy.example.com'),
   row('Dane przeglądania','Czyści ciasteczka, dane stron i pamięć podręczną.',btn('Wyczyść dane',()=>{if(confirm('Wyczyścić ciasteczka i dane stron? Zostaniesz wylogowany z serwisów.')){post({t:'act',a:'clearData'});}},'dng'))),
+ securitySection(),
  toolbarSection(),
  profSection(),
  sec('pobieranie','Pobieranie','',

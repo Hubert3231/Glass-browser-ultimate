@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.9
+# Glass Browser Ultimate 3.0
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -168,3 +168,9 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Brak internetu**: własna strona z komunikatem i podpowiedziami; po powrocie sieci strona otwiera się sama.
 - **Płynność**: animowane otwieranie paneli, płynne podświetlenia, płynne przejścia na stronach wewnętrznych, włączone płynne przewijanie i rasteryzacja GPU, respektowanie ustawienia Windows „ogranicz animacje”.
 - **Wydania**: w wydaniu zostają tylko dwa pliki – Portable i Setup (usunięty zbędny trzeci plik exe).
+
+## Nowości w 3.0
+- **Szkło**: efekt jest od razu odświeżany po każdej zmianie ustawień i ponownie stosowany po pokazaniu okna; w Windows 11 „Automatycznie” używa Miki, a Akryl i rozmycie są do wyboru. Przycisk „Zastosuj szkło ponownie”.
+- **Przyciski okna**: usunięty styl systemowy, który w Windows 11 rysował drugi komplet przycisków (minimalizacja, maksymalizacja, zamknięcie).
+- **Ikona aplikacji**: kolory tworzone z oryginalnego logo wczytywanego prosto z zasobów programu.
+- **Bezpieczeństwo**: nowa sekcja „Bezpieczeństwo” (przegląd ustawień z przyciskiem „Napraw wszystko”), ostrzeżenie przed pobraniem programów i skryptów, blokada wyskakujących okien bez kliknięcia, weryfikacja sumy SHA-256 i adresu pobieranych aktualizacji.

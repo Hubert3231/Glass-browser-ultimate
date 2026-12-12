@@ -111,6 +111,7 @@ public partial class MainWindow
 
         cw.NewWindowRequested += async (_, e) =>
         {
+            if (S.BlockPopups && !e.IsUserInitiated && !Sites.IsMessenger(tab.TopHost)) { e.Handled = true; return; }
             var deferral = e.GetDeferral();
             try
             {
@@ -737,6 +738,15 @@ public partial class MainWindow
         var dir = DownloadDir();
         var name = Path.GetFileName(e.ResultFilePath);
         if (string.IsNullOrWhiteSpace(name)) name = "plik";
+        if (S.WarnRiskyDownloads && IsRiskyFile(name))
+        {
+            var host = "";
+            try { host = new Uri(e.DownloadOperation.Uri).Host; } catch { }
+            var ans = MessageBox.Show(this,
+                "Pobierasz program lub skrypt:\n\n" + name + "\nze strony: " + host + "\n\nTakie pliki mogą zawierać wirusy. Pobieraj je tylko od zaufanych wydawców i nie uruchamiaj, jeśli nie masz pewności.\n\nCzy na pewno pobrać?",
+                "Ostrzeżenie bezpieczeństwa", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (ans != MessageBoxResult.Yes) { e.Cancel = true; return; }
+        }
         var path = Path.Combine(dir, name);
 
         if (S.AskDownload)

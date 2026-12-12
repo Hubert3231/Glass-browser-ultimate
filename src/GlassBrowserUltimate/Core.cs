@@ -96,6 +96,8 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public bool WarnRiskyDownloads { get; set; } = true;     // ostrzeżenie przy pobieraniu programów i skryptów
+    public bool BlockPopups { get; set; } = true;            // blokuj wyskakujące okna bez kliknięcia
     public string AnimBg { get; set; } = "none";             // none, aurora, bubbles, stars, snow, rain, waves, fireflies
     public int SideWidth { get; set; } = 250;
     public string AppIcon { get; set; } = "default";

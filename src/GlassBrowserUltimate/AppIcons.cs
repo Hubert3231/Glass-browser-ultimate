@@ -26,6 +26,21 @@ internal static class AppIcons
     /// <summary>Oryginalne logo (ustawiane przy starcie okna).</summary>
     public static BitmapSource? Source;
 
+    /// <summary>Wczytuje logo prosto z zasobów programu (niezależnie od elementu w oknie).</summary>
+    public static BitmapSource? LoadSource()
+    {
+        try
+        {
+            var info = Application.GetResourceStream(new Uri("pack://application:,,,/logo.png"));
+            if (info == null) return null;
+            var dec = BitmapDecoder.Create(info.Stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            var fr = dec.Frames[0];
+            fr.Freeze();
+            return fr;
+        }
+        catch { return null; }
+    }
+
     private static readonly Dictionary<string, BitmapSource> Cache = new();
     private static readonly Dictionary<string, string> Previews = new();
 
@@ -51,9 +66,11 @@ internal static class AppIcons
 
             // dominujący odcień oryginału
             double sx = 0, sy = 0, weight = 0;
+            var opaque = 0;
             for (var i = 0; i < px.Length; i += 4)
             {
                 if (px[i + 3] < 40) continue;
+                opaque++;
                 var (hh, ss, ll) = ToHsl(px[i + 2], px[i + 1], px[i]);
                 var wgt = ss * (1 - Math.Abs(2 * ll - 1));
                 if (ss < 0.25 || wgt < 0.08) continue;
@@ -61,7 +78,7 @@ internal static class AppIcons
                 sx += Math.Cos(rad) * wgt; sy += Math.Sin(rad) * wgt; weight += wgt;
             }
             var baseHue = weight > 1 ? (Math.Atan2(sy, sx) * 180 / Math.PI + 360) % 360 : 0;
-            var colorize = weight <= 1;
+            var colorize = weight < Math.Max(1, opaque * 0.03);
             var delta = v.Hue >= 0 ? v.Hue - baseHue : 0;
 
             for (var i = 0; i < px.Length; i += 4)
@@ -69,7 +86,7 @@ internal static class AppIcons
                 if (px[i + 3] == 0) continue;
                 var (hh, ss, ll) = ToHsl(px[i + 2], px[i + 1], px[i]);
                 if (v.Hue == -2) ss = 0;
-                else if (colorize) { hh = v.Hue; ss = Math.Max(ss, 0.6 * (1 - Math.Abs(2 * ll - 1))); }
+                else if (colorize) { hh = v.Hue; ss = Math.Max(ss, 0.8 * (1 - Math.Abs(2 * ll - 1))); }
                 else if (ss > 0.06) hh = (hh + delta + 720) % 360;
                 FromHsl(hh, ss, ll, out var r, out var g, out var b);
                 px[i + 2] = r; px[i + 1] = g; px[i] = b;
