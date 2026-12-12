@@ -41,7 +41,7 @@ public partial class MainWindow : Window
         _privateWindow = privateWindow;
         Themes.SetCustom(S.CustomThemes ?? new());
         S.Validate();
-        if (S.SettingsVersion < 2) { S.IconPack = "brave"; S.SettingsVersion = 2; }
+        if (S.SettingsVersion < 2) { S.IconPack = "line"; S.SettingsVersion = 2; }
         if (S.SettingsVersion < 3) { if (!S.ShowBookmarksBar) S.BookmarksBar = "never"; S.SettingsVersion = 3; }
         if (S.SettingsVersion < 4) { if (S.Backdrop == "none") { S.Transparency = false; S.Backdrop = "auto"; } S.SettingsVersion = 4; }
         InitializeComponent();
@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         BmBar.DragOver += BmBar_DragOver;
         BmBar.DragLeave += (_, _) => ClearBarMarker();
         BmBar.Drop += BmBar_Drop;
+        InitMoreUi();
         AddressBox.GotKeyboardFocus += (_, _) => AnimateAddress(true);
         AddressBox.LostKeyboardFocus += (_, _) => AnimateAddress(false);
         AddressBox.TextChanged += (_, _) => UpdateSuggestions();
@@ -214,6 +215,7 @@ public partial class MainWindow : Window
     {
         if (_current != null && _current != tab) _current.LastActive = DateTime.UtcNow;
         _current = tab;
+        UpdateProfileButton();
         foreach (var t in _tabs)
         {
             var on = t == tab;

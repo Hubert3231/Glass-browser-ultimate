@@ -21,7 +21,8 @@ public partial class MainWindow
         var side = S.TabLayout == "side";
         var rail = S.UiStyle == "air" && !side;
         SidePanel.Visibility = side || rail ? Visibility.Visible : Visibility.Collapsed;
-        SideCol.Width = side ? new GridLength(S.SideCompact ? 64 : 250) : rail ? new GridLength(66) : new GridLength(0);
+        SideCol.Width = side ? new GridLength(S.SideCompact ? 64 : S.SideWidth) : rail ? new GridLength(66) : new GridLength(0);
+        SideGrip.Visibility = side ? Visibility.Visible : Visibility.Collapsed;
         RailPanel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
         SideScroll.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
         SideNewBtn.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
@@ -265,6 +266,25 @@ public partial class MainWindow
             case "prof-open": _ = AddTabAsync(null, false, Str(r, "id")); return true;
 
             case "upd-check": _ = CheckUpdatesAsync(true, cw); return true;
+            case "utiles-save":
+            {
+                var list = JsonSerializer.Deserialize<List<UserTile>>(r.GetProperty("items").GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                S.UserTiles = list.Where(x => !string.IsNullOrWhiteSpace(x.Url)).Take(40).Select(x =>
+                {
+                    var u = x.Url.Trim();
+                    if (!u.Contains("://")) u = "https://" + u;
+                    var title = (x.Title ?? "").Trim();
+                    return new UserTile
+                    {
+                        Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N")[..8] : x.Id,
+                        Title = title.Length > 60 ? title[..60] : title,
+                        Url = u.Length > 2000 ? u[..2000] : u,
+                    };
+                }).ToList();
+                S.UserTilesInit = true;
+                SaveSettings();
+                return true;
+            }
             case "tile-order":
             {
                 S.TileOrder = r.GetProperty("urls").EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).Take(60).ToList();
@@ -769,7 +789,7 @@ public partial class MainWindow
         if (S.UiStyle == "air")
         {
             if (!S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "air-day"; S.Accent = "#5BA89A"; }
-            S.TabLayout = "top"; S.Density = "compact"; S.TabStyle = "round"; S.IconPack = "brave";
+            S.TabLayout = "top"; S.Density = "compact"; S.TabStyle = "round"; S.IconPack = "line";
             S.Wallpaper = "hills"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = false; S.ShowWidgets = false;
             S.BookmarksBar = "newtab"; S.Transparency = true;
         }

@@ -68,6 +68,16 @@ internal static class Themes
 
     public static ThemeDef FromCustom(CustomTheme c)
     {
+        var t = BaseCustom(c);
+        static string Ov(string cur, string rgb) => string.IsNullOrWhiteSpace(rgb) || rgb.TrimStart('#').Length != 6 ? cur : "#" + (cur.Length == 9 ? cur.Substring(1, 2) : "FF") + rgb.TrimStart('#');
+        t.Fg = Ov(t.Fg, c.Fg); t.Bar = Ov(t.Bar, c.Bar); t.Tool = Ov(t.Tool, c.Tool); t.Field = Ov(t.Field, c.Field);
+        t.FieldBorder = Ov(t.FieldBorder, c.FieldBorder); t.Hover = Ov(t.Hover, c.Hover);
+        t.TabSel = Ov(t.TabSel, c.TabSel); t.TabIdle = Ov(t.TabIdle, c.TabIdle); t.Panel = Ov(t.Panel, c.Panel);
+        return t;
+    }
+
+    private static ThemeDef BaseCustom(CustomTheme c)
+    {
         var rgb = c.Win.TrimStart('#');
         var win = "#FF" + rgb;
         switch (c.Kind)

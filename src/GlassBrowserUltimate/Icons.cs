@@ -7,36 +7,28 @@ namespace GlassBrowserUltimate;
 
 internal static class Icons
 {
-    public static readonly (string Id, string Name, string Font)[] Packs =
+    public static readonly (string Id, string Name)[] Packs =
     {
-        ("brave", "Brave (liniowe)", "Segoe Fluent Icons, Segoe MDL2 Assets"),
-        ("fluent", "Fluent (Windows 11)", "Segoe Fluent Icons, Segoe MDL2 Assets"),
-        ("emoji", "Kolorowe", "Segoe UI Emoji"),
-        ("minimal", "Minimalne", "Segoe UI Symbol"),
-        ("bold", "Pogrubione", "Segoe UI Symbol"),
+        ("line", "Liniowe (domyślne)"),
+        ("thin", "Cienkie"),
+        ("bold", "Grube"),
+        ("duo", "Dwukolorowe"),
+        ("accent", "Akcentowe"),
     };
 
-    private static readonly Dictionary<string, string[]> G = new()
+    /// <summary>Aktualnie wybrany styl ikon (ustawiany przy zmianie wyglądu).</summary>
+    public static string Current = "line";
+
+    public static (double Stroke, bool Duo, bool Accent) StyleOf(string id) => id switch
     {
-        //                 back     forward  reload   stop     home     newtab   menu     close    star     starOn   shield   download min      max      restore  closeWin find
-        ["fluent"]  = new[] { "\uE72B", "\uE72A", "\uE72C", "\uE711", "\uE80F", "\uE710", "\uE712", "\uE711", "\uE734", "\uE735", "\uEA18", "\uE896", "\uE921", "\uE922", "\uE923", "\uE8BB", "\uE721" },
-        ["emoji"]   = new[] { "⬅️", "➡️", "🔄", "✖️", "🏠", "➕", "⋯", "✖", "☆", "⭐", "🛡️", "⬇️", "➖", "⬜", "🗗", "✖", "🔍" },
-        ["minimal"] = new[] { "‹", "›", "⟳", "×", "⌂", "+", "⋯", "×", "☆", "★", "⛨", "↓", "–", "▢", "❐", "✕", "⌕" },
-        ["bold"]    = new[] { "←", "→", "↻", "✕", "⌂", "＋", "≡", "✕", "☆", "★", "◈", "⇩", "—", "□", "❐", "✕", "⌕" },
+        "thin" => (1.25, false, false),
+        "bold" => (2.5, false, false),
+        "duo" => (1.8, true, false),
+        "accent" => (1.9, false, true),
+        _ => (1.8, false, false),
     };
 
-    private static readonly string[] Keys =
-        { "back", "forward", "reload", "stop", "home", "newtab", "menu", "close", "star", "starOn", "shield", "download", "min", "max", "restore", "closeWin", "find" };
-
-    public static string Glyph(string pack, string key)
-    {
-        var i = Array.IndexOf(Keys, key);
-        if (i < 0) return "?";
-        return (G.TryGetValue(pack, out var g) ? g : G["fluent"])[i];
-    }
-
-    public static FontFamily Font(string pack) =>
-        new((Packs.FirstOrDefault(p => p.Id == pack).Font) ?? Packs[0].Font);
+    private static readonly HashSet<string> Closed = new() { "home", "shield", "star", "globe", "music", "folder", "download" };
 
     // ---------- ikony wektorowe (siatka 24x24, cienka linia, zaokrąglone końce) ----------
 
@@ -69,6 +61,7 @@ internal static class Icons
         ["history"] = "M12,7 V12 L15,14 M3,12 A9,9 0 1 0 5.6,5.6 M3,4 V8 H7",
         ["settings"] = "M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9 Z M12,2 V5 M12,19 V22 M4.2,4.2 L6.3,6.3 M17.7,17.7 L19.8,19.8 M2,12 H5 M19,12 H22 M4.2,19.8 L6.3,17.7 M17.7,6.3 L19.8,4.2",
         ["bell"] = "M6,8 A6,6 0 0 1 18,8 C18,15 21,17 21,17 H3 C3,17 6,15 6,8 Z M10.3,21 A2,2 0 0 0 13.7,21",
+        ["profile"] = "M20,21 A8,8 0 0 0 4,21 M12,13 A4,4 0 1 0 12,5 A4,4 0 0 0 12,13 Z",
         ["globe"] = "M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M3,12 H21 M12,3 C15,6 15,18 12,21 C9,18 9,6 12,3",
     };
 
@@ -79,24 +72,27 @@ internal static class Icons
         var filled = key == "starOn";
         if (key == "starOn") key = "star";
         if (!PathData.TryGetValue(key, out var d)) d = PathData["globe"];
+        var (stroke, duo, accentPack) = StyleOf(Current);
+        var geo = Geometry.Parse(d);
+        var canvas = new Canvas { Width = 24, Height = 24 };
+        if (duo && Closed.Contains(key) && !filled)
+        {
+            var tint = new System.Windows.Shapes.Path { Data = geo, Opacity = 0.22, StrokeThickness = 0 };
+            tint.SetResourceReference(Shape.FillProperty, "AccentBrush");
+            canvas.Children.Add(tint);
+        }
         var path = new System.Windows.Shapes.Path
         {
-            Data = Geometry.Parse(d), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round,
+            Data = geo, StrokeThickness = stroke, StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
         };
-        path.SetResourceReference(Shape.StrokeProperty, filled || accent ? "AccentBrush" : "FgBrush");
+        path.SetResourceReference(Shape.StrokeProperty, filled || accent || accentPack ? "AccentBrush" : "FgBrush");
         if (filled) path.SetResourceReference(Shape.FillProperty, "AccentBrush");
         else if (fill) path.SetResourceReference(Shape.FillProperty, accent ? "AccentBrush" : "FgBrush");
-        var canvas = new Canvas { Width = 24, Height = 24 };
         canvas.Children.Add(path);
         return new Viewbox { Width = size, Height = size, Child = canvas };
     }
 
-    /// <summary>Ustawia ikonę przycisku w wybranym zestawie (wektorowym albo czcionkowym).</summary>
-    public static void Apply(Button b, string pack, string key, double size = 18, bool accent = false)
-    {
-        if (pack == "brave" || Array.IndexOf(Keys, key) < 0) { b.Content = Vector(key, size, accent); return; }
-        b.FontFamily = Font(pack);
-        b.Content = Glyph(pack, key);
-    }
+    /// <summary>Ustawia ikonę przycisku (wszystkie style są wektorowe).</summary>
+    public static void Apply(Button b, string pack, string key, double size = 18, bool accent = false) => b.Content = Vector(key, size, accent);
 }

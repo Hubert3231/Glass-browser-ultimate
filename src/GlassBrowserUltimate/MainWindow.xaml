@@ -196,6 +196,7 @@
         </DockPanel>
       </Border>
 
+      <Border x:Name="SideGrip" Grid.Column="0" Width="8" HorizontalAlignment="Right" Background="Transparent" Cursor="SizeWE" Visibility="Collapsed" Margin="0,10,0,16" CornerRadius="4" ToolTip="Przeciągnij, aby zmienić szerokość (dwuklik – zwiń/rozwiń)"/>
       <Grid x:Name="WebHost" Grid.Column="1" Margin="6,0,6,6" Background="Transparent"/>
     </Grid>
 

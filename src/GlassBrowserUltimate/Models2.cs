@@ -25,6 +25,16 @@ internal sealed class CustomTheme
     public string P3 { get; set; } = "#2A3C8A";
     public string PB { get; set; } = "#140F24";
     public string Accent { get; set; } = "#B48CFF";
+    // szczegółowe kolory (puste = automatycznie)
+    public string Fg { get; set; } = "";
+    public string Bar { get; set; } = "";
+    public string Tool { get; set; } = "";
+    public string Field { get; set; } = "";
+    public string FieldBorder { get; set; } = "";
+    public string Hover { get; set; } = "";
+    public string TabSel { get; set; } = "";
+    public string TabIdle { get; set; } = "";
+    public string Panel { get; set; } = "";
 }
 
 internal sealed class MediaInfo

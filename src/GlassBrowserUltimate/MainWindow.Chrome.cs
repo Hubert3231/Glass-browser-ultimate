@@ -24,6 +24,7 @@ public partial class MainWindow
 
     private void ApplyAll()
     {
+        Icons.Current = S.IconPack;
         ApplyThemeResources();
         ApplyBackdrop();
         ApplyIcons();
@@ -32,6 +33,8 @@ public partial class MainWindow
         ApplyLayout();
         ApplyUiStyle();
         ApplyToolbarLayout();
+        UpdateProfileButton();
+        ApplyAppIcon();
         RefreshSideBookmarks();
         foreach (var g in _groups) StyleChip(g);
         UpdateTabWidths(false);
@@ -122,6 +125,7 @@ public partial class MainWindow
     private void ApplyIcons()
     {
         var p = S.IconPack;
+        Icons.Current = p;
         Icons.Apply(BackBtn, p, "back"); Icons.Apply(FwdBtn, p, "forward"); Icons.Apply(HomeBtn, p, "home");
         Icons.Apply(NewTabBtn, p, "newtab", 17); Icons.Apply(MenuBtn, p, "menu"); Icons.Apply(DownloadBtn, p, "download");
         Icons.Apply(ShieldBtn, p, "shield", 17); Icons.Apply(MinBtn, p, "min", 12); Icons.Apply(CloseBtn, p, "closeWin", 12);

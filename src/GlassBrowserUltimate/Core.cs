@@ -75,7 +75,7 @@ internal sealed class Settings
     public string Theme { get; set; } = "crystal";
     public string Accent { get; set; } = "#4F8CFF";
     public string TabStyle { get; set; } = "round";      // round, semi, classic
-    public string IconPack { get; set; } = "brave";      // brave, fluent, emoji, minimal, bold
+    public string IconPack { get; set; } = "line";       // line, thin, bold, duo, accent
     public string TabWidth { get; set; } = "normal";     // narrow, normal, wide
     public string Density { get; set; } = "normal";      // compact, normal, comfy
     public int Glass { get; set; } = 55;                 // 0-100
@@ -96,6 +96,11 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public string AnimBg { get; set; } = "none";             // none, aurora, bubbles, stars, snow, rain, waves, fireflies
+    public int SideWidth { get; set; } = 250;
+    public string AppIcon { get; set; } = "default";
+    public List<UserTile> UserTiles { get; set; } = new();
+    public bool UserTilesInit { get; set; }
     public bool BackgroundAudio { get; set; } = true;        // dźwięk w tle bez spowalniania (wymaga restartu)
     public bool MessengerLinksNewTab { get; set; } = true;   // linki z komunikatorów w nowej karcie
     public string AddressWidth { get; set; } = "auto";       // auto, full, medium, narrow
@@ -156,7 +161,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Reminders", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -178,8 +183,12 @@ internal sealed class Settings
     public void Validate()
     {
         if (!Themes.Exists(Theme)) Theme = "crystal";
-        if (!new[] { "round", "semi", "classic" }.Contains(TabStyle)) TabStyle = "round";
-        if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "brave";
+        if (!new[] { "round", "semi", "classic", "pill", "square", "leaf", "tall", "mini", "bubble" }.Contains(TabStyle)) TabStyle = "round";
+        if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "line";
+        if (!new[] { "none", "aurora", "bubbles", "stars", "snow", "rain", "waves", "fireflies" }.Contains(AnimBg)) AnimBg = "none";
+        SideWidth = Math.Clamp(SideWidth, 170, 420);
+        if (!AppIcons.All.Any(a => a.Id == AppIcon)) AppIcon = "default";
+        UserTiles ??= new();
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
         if (!new[] { "compact", "normal", "comfy" }.Contains(Density)) Density = "normal";
         if (!new[] { "auto", "acrylic", "mica", "blur", "clear", "none" }.Contains(Backdrop)) Backdrop = "auto";
@@ -197,7 +206,7 @@ internal sealed class Settings
         if (UiStyle != "air") UiStyle = "classic";
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
-        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab" };
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile" };
         ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
         ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
         if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");
@@ -464,4 +473,11 @@ internal sealed class ReminderInfo
     public string At { get; set; } = "";       // yyyy-MM-ddTHH:mm
     public string Repeat { get; set; } = "";   // "" albo "daily"
     public bool Done { get; set; }
+}
+
+internal sealed class UserTile
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
 }

@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 2.7
+# Glass Browser Ultimate 2.8
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -148,3 +148,15 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Okno „Dodaj kafelek”** przewija się (kółkiem i paskiem), więc można wybrać każdy kafelek.
 - **10 nowych kafelków**: Zegar światowy, Zegar analogowy, Odliczanie do daty, Postęp roku, Myśl dnia, Kursy walut (NBP), Licznik, Losowanie, Konwerter jednostek, Generator haseł.
 - Listy rozwijane i pola daty na stronach przeglądarki dopasowują się do jasnego/ciemnego motywu.
+
+## Nowości w 2.8
+- **Animowane tło strony startowej**: zorza, bąbelki, gwiazdy, śnieg, deszcz, fale, świetliki (Ustawienia → Strona startowa).
+- **Własne strony zamiast „ulubionych”**: dodajesz, zmieniasz nazwę i adres (✎), usuwasz i przeciągasz kafelki stron.
+- **Profile na pasku narzędzi**: przycisk z awatarem profilu karty i menu „Nowa karta w profilu…” (Ustawienia → Pasek narzędzi).
+- **Panel boczny**: szerokość zmieniasz przeciągając krawędź (dwuklik zwija/rozwija), ładniejsze karty, przycisk zamknięcia po najechaniu.
+- **Kafelki**: wybór rozmiaru z listy (mały, szeroki, wysoki, duży, panorama…) i płynny uchwyt z podglądem docelowego rozmiaru.
+- **Ikony**: usunięte zestawy czcionkowe; zostały wektorowe style: Liniowe, Cienkie, Grube, Dwukolorowe, Akcentowe. Przyciski okna nie dublują się.
+- **Ikona aplikacji** (okno i pasek zadań): 7 wariantów.
+- **Kształty kart**: pigułka, bąbel, kwadratowe, mini, liść, wysokie (oprócz okrągłych, półkwadratowych i klasycznych).
+- **Własne motywy**: dodatkowe kolory tekstu, pasków, pól, kart i menu.
+- Upuszczenie linku na „+” otwiera go w nowej karcie.

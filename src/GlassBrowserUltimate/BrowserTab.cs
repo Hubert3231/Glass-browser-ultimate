@@ -101,11 +101,11 @@ internal sealed class BrowserTab
         _side = s.TabLayout == "side";
         if (s.TabLayout == "side")
         {
-            Header.CornerRadius = new CornerRadius(11);
-            Header.Height = 38;
+            Header.CornerRadius = new CornerRadius(14);
+            Header.Height = 40;
             Header.VerticalAlignment = VerticalAlignment.Center;
             Header.HorizontalAlignment = HorizontalAlignment.Stretch;
-            Header.Margin = new Thickness(6, 2, 6, 2);
+            Header.Margin = new Thickness(5, 2, 5, 2);
             Header.BeginAnimation(FrameworkElement.WidthProperty, null);
             Header.Width = double.NaN;
             var compact = s.SideCompact;
@@ -131,15 +131,44 @@ internal sealed class BrowserTab
                     Header.CornerRadius = new CornerRadius(6); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "classic":
                     Header.CornerRadius = new CornerRadius(10, 10, 0, 0); Header.Height = 36; Header.VerticalAlignment = VerticalAlignment.Bottom; break;
+                case "pill":
+                    Header.CornerRadius = new CornerRadius(17); Header.Height = 32; Header.VerticalAlignment = VerticalAlignment.Center; break;
+                case "square":
+                    Header.CornerRadius = new CornerRadius(0); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
+                case "leaf":
+                    Header.CornerRadius = new CornerRadius(14, 3, 14, 3); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
+                case "tall":
+                    Header.CornerRadius = new CornerRadius(16, 16, 0, 0); Header.Height = 40; Header.VerticalAlignment = VerticalAlignment.Bottom; break;
+                case "mini":
+                    Header.CornerRadius = new CornerRadius(4); Header.Height = 28; Header.VerticalAlignment = VerticalAlignment.Center; break;
+                case "bubble":
+                    Header.CornerRadius = new CornerRadius(20); Header.Height = 38; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 default:
                     Header.CornerRadius = new CornerRadius(14); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
             }
         }
         GroupTint.CornerRadius = Header.CornerRadius;
+        HookCloseHover();
         UpdateGroupBar();
         ApplyIcons(s.IconPack);
         SetSelected(_selected, false);
     }
+
+    private bool _closeHooked;
+
+    private void HookCloseHover()
+    {
+        if (!_closeHooked)
+        {
+            _closeHooked = true;
+            Header.MouseEnter += (_, _) => UpdateCloseVis();
+            Header.MouseLeave += (_, _) => UpdateCloseVis();
+        }
+        UpdateCloseVis();
+    }
+
+    // w panelu bbocznym przycisk zamknięcia pojawia się dopiero po najechaniu (jak w Zen)
+    private void UpdateCloseVis() => CloseBtn.Opacity = _side && !_selected && !Header.IsMouseOver ? 0 : 1;
 
     private void UpdateGroupBar()
     {
@@ -181,6 +210,7 @@ internal sealed class BrowserTab
     public void SetSelected(bool selected, bool animate)
     {
         _selected = selected;
+        UpdateCloseVis();
         var key = selected ? "TabSelBrush" : "TabIdleBrush";
         var target = ((SolidColorBrush)Application.Current.Resources[key]).Color;
         if (animate)

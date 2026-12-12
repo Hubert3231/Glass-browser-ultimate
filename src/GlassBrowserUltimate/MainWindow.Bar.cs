@@ -239,6 +239,10 @@ public partial class MainWindow
             case "download": b = DownloadBtn; break;
             case "menu": b = MenuBtn; break;
             case "media": b = MediaBtn; break;
+            case "profile":
+                b = _profileBtn = new Button { Style = (Style)FindResource("IconButton") };
+                b.Click += (_, _) => ShowProfileMenu(b);
+                break;
             default:
             {
                 var (icon, tip, act) = key switch
