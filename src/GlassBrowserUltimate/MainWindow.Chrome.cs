@@ -789,6 +789,11 @@ public partial class MainWindow
         if (_media != null && _mediaTab != null) stack.Children.Add(MenuRow("Odtwarzacz mediów", "", ShowMedia, popup));
         if (_upd != null) stack.Children.Add(MenuRow("Dostępna aktualizacja " + _upd.Version, "", ShowUpdateFound, popup));
         stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));
+        stack.Children.Add(MenuRow("Sklep rozszerzeń", "", () => _ = AddTabAsync("gb://store"), popup));
+        stack.Children.Add(MenuRow("Lista czytelnicza", "", () => _ = AddTabAsync("gb://reading"), popup));
+        stack.Children.Add(MenuRow("Raport prywatności", "", () => _ = AddTabAsync("gb://privacy"), popup));
+        stack.Children.Add(MenuRow("Widok czytnika", "", () => ToggleReader(), popup));
+        stack.Children.Add(MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup));
 
         stack.Children.Add(MenuSep());
         stack.Children.Add(MenuSection("Strona", false, new UIElement[]

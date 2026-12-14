@@ -242,6 +242,18 @@ public partial class MainWindow
             case "download": b = DownloadBtn; break;
             case "menu": b = MenuBtn; break;
             case "media": b = MediaBtn; break;
+            case "share":
+                b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Udostępnij", Content = Icons.Vector("share", 18) };
+                { var anchor = b; b.Click += (_, _) => ShowShareMenu(anchor); }
+                break;
+            case "readlist":
+                b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Lista czytelnicza", Content = Icons.Vector("readlist", 18) };
+                { var anchor = b; b.Click += (_, _) => ShowReadMenu(anchor); }
+                break;
+            case "reader":
+                b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Widok czytnika", Content = Icons.Vector("reader", 18) };
+                b.Click += (_, _) => ToggleReader();
+                break;
             case "profile":
                 b = _profileBtn = new Button { Style = (Style)FindResource("IconButton") };
                 b.Click += (_, _) => ShowProfileMenu(b);
@@ -281,6 +293,7 @@ public partial class MainWindow
 
     private void AnimateAddress(bool focused)
     {
+        AddressBox.TextAlignment = S.UiStyle == "lumen" && !focused ? TextAlignment.Center : TextAlignment.Left;
         if (!S.Animations) return;
         if ((AddressBox.Parent as FrameworkElement)?.Parent is not Border ab) return;
         var accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;

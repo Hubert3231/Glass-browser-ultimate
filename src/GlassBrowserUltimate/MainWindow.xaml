@@ -220,5 +220,14 @@
         </DockPanel>
       </Border>
     </Popup>
+    <Border x:Name="GlassEdge" Grid.RowSpan="5" IsHitTestVisible="False" BorderThickness="1" CornerRadius="7" Panel.ZIndex="50">
+      <Border.BorderBrush>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#38FFFFFF" Offset="0"/>
+          <GradientStop Color="#0DFFFFFF" Offset="0.3"/>
+          <GradientStop Color="#05FFFFFF" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.BorderBrush>
+    </Border>
   </Grid>
 </Window>

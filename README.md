@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 3.0
+# Glass Browser Ultimate 3.1
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -174,3 +174,11 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Przyciski okna**: usunięty styl systemowy, który w Windows 11 rysował drugi komplet przycisków (minimalizacja, maksymalizacja, zamknięcie).
 - **Ikona aplikacji**: kolory tworzone z oryginalnego logo wczytywanego prosto z zasobów programu.
 - **Bezpieczeństwo**: nowa sekcja „Bezpieczeństwo” (przegląd ustawień z przyciskiem „Napraw wszystko”), ostrzeżenie przed pobraniem programów i skryptów, blokada wyskakujących okien bez kliknięcia, weryfikacja sumy SHA-256 i adresu pobieranych aktualizacji.
+
+## Nowości w 3.1
+- **Sklep rozszerzeń** (`gb://store`, menu → „Sklep rozszerzeń”): tapety, motywy kolorystyczne, gotowe układy panelu i dodatkowe funkcje (style i skrypty stron).
+  Pliki pochodzą z repozytorium https://github.com/Hubert3231/Glass-store i są sprawdzane sumą SHA-256; skrypty wymagają zgody.
+- **Styl Lumen** (zamiast Air): jasny, czysty wygląd z wyśrodkowanym polem adresu, nowe motywy „Lumen – jasny/ciemny”.
+- **Lista czytelnicza**, **widok czytnika**, **raport prywatności** i **menu udostępniania** (przyciski do dodania na pasku narzędzi).
+- Subtelna krawędź szkła wokół okna, dopracowane kafelki i karty na stronie startowej.
+- Dokumentacja podpisywania aplikacji: `docs/PODPISYWANIE.md`; dodane pliki `LICENSE` i `SECURITY.md`.

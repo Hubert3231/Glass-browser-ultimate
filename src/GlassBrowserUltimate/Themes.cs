@@ -18,17 +18,17 @@ internal static class Themes
         LG("crystal", "Kryształ", "Zaokrąglony, lekko przezroczysty", "#FFE4ECF9", "#c4dbff", "#e3d2ff", "#c8f1ea", "#eef3fc"),
         DG("glass-dark", "Szkło ciemne", "Ciemne, przezroczyste", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"),
         LG("frosted", "Matowe szkło", "Mleczne, stonowane", "#FFDDE1E8", "#d9dfeb", "#e6e1f0", "#dbe8ea", "#eceef3"),
-        With(LG("air-day", "Air – dzień", "Spokojny, szklany, pastelowy", "#FFCFE8EA", "#bfe3ea", "#e7efd9", "#c9e0b0", "#eef6ee"), t =>
+        With(LG("lumen-light", "Lumen – jasny", "Czysty, jasny, matowy", "#FFECECF0", "#e9ecf5", "#dfe6f3", "#f1f1f6", "#f6f6f9"), t =>
         {
-            t.Glass = true; t.Opaque = false; t.Win = "#FFCFE8EA"; t.Win2 = "#FFE3EDD6"; t.Fg = "#FF1F3A3A";
-            t.Bar = "#4DFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#BFFFFFFF"; t.FieldBorder = "#80FFFFFF"; t.Hover = "#80FFFFFF"; t.Press = "#99FFFFFF";
-            t.TabSel = "#D9FFFFFF"; t.TabIdle = "#4DFFFFFF"; t.Panel = "#FAF7F5FF";
+            t.Glass = true; t.Opaque = false; t.Win = "#FFECECF0"; t.Win2 = "#FFF4F4F7"; t.Fg = "#FF1D1D1F";
+            t.Bar = "#A6FFFFFF"; t.Tool = "#8CFFFFFF"; t.Field = "#CCFFFFFF"; t.FieldBorder = "#1F000000"; t.Hover = "#14000000"; t.Press = "#26000000";
+            t.TabSel = "#FFFFFFFF"; t.TabIdle = "#1AFFFFFF"; t.Panel = "#FAF7F7F9";
         }),
-        With(DG("air-night", "Air – noc", "Spokojny, ciemny", "#FF1A1D3A", "#4b3f9e", "#1f6f8b", "#3b2d6b", "#12142b"), t =>
+        With(DG("lumen-dark", "Lumen – ciemny", "Czysty, grafitowy", "#FF232326", "#2a2c36", "#262a3a", "#1f2230", "#17181d"), t =>
         {
-            t.Glass = true; t.Opaque = false; t.Win = "#FF1A1D3A"; t.Win2 = "#FF123B4A";
-            t.Bar = "#1FFFFFFF"; t.Tool = "#00FFFFFF"; t.Field = "#2EFFFFFF"; t.FieldBorder = "#33FFFFFF"; t.Hover = "#33FFFFFF"; t.Press = "#4DFFFFFF";
-            t.TabSel = "#52FFFFFF"; t.TabIdle = "#1AFFFFFF"; t.Panel = "#F5202446";
+            t.Glass = true; t.Opaque = false; t.Win = "#FF232326"; t.Win2 = "#FF1C1C1F";
+            t.Bar = "#B32B2B2F"; t.Tool = "#992B2B2F"; t.Field = "#38FFFFFF"; t.FieldBorder = "#1FFFFFFF"; t.Hover = "#26FFFFFF"; t.Press = "#33FFFFFF";
+            t.TabSel = "#59FFFFFF"; t.TabIdle = "#0FFFFFFF"; t.Panel = "#F5262629";
         }),
         With(DG("glass-clear", "Szyba", "Prawie całkiem przezroczysty", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"), t =>
         {

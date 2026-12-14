@@ -307,6 +307,7 @@ public partial class MainWindow
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(Blocker.BuildScript(S)));
             tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(MediaHookJs));
             if (S.GoogleCompat) tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(ClientHintsJs()));
+            foreach (var us in StoreManager.UserScripts(S)) { try { tab.ScriptIds.Add(await cw.AddScriptToExecuteOnDocumentCreatedAsync(us)); } catch { } }
         }
         catch { }
     }
@@ -341,6 +342,7 @@ public partial class MainWindow
         e.Response = tab.Env!.CreateWebResourceResponse(null, 403, "Blocked", "");
         tab.Blocked++;
         S.TotalBlocked++;
+        RecordBlocked(uri.Host);
         if (tab == _current) UpdateShield();
     }
 
@@ -361,6 +363,18 @@ public partial class MainWindow
             }
             var type = FaviconCache.ContentType(data) ?? "image/png";
             e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(data), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: max-age=600");
+            return;
+        }
+        if (path == "store-file")
+        {
+            try
+            {
+                var f = StoreManager.FilePath(S, QueryValue(uri, "id"), QueryValue(uri, "f"));
+                if (f == null) { e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", ""); return; }
+                var ctype = Path.GetExtension(f).ToLowerInvariant() switch { ".png" => "image/png", ".webp" => "image/webp", _ => "image/jpeg" };
+                e.Response = tab.Env!.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(f)), 200, "OK", "Content-Type: " + ctype + "\r\nCache-Control: max-age=3600");
+            }
+            catch { e.Response = tab.Env!.CreateWebResourceResponse(null, 404, "Not Found", ""); }
             return;
         }
         if (path == "wallpaper")
@@ -393,6 +407,9 @@ public partial class MainWindow
             "welcome" => Pages.Welcome(S),
             "cookies" => Pages.Cookies(S, ProfileLabel(tab)),
             "permissions" => Pages.Permissions(S),
+            "store" => Pages.Store(S),
+            "reading" => Pages.Reading(S),
+            "privacy" => Pages.Privacy(S),
             "offline" => Pages.Offline(S, QueryValue(uri, "k"), QueryValue(uri, "u"), QueryValue(uri, "d")),
             "warning" => Pages.Warning(S, QueryValue(uri, "k"), QueryValue(uri, "u"), QueryValue(uri, "d")),
             "" or "newtab" => Pages.NewTab(S, _store, _blocker),

@@ -20,7 +20,7 @@ public partial class MainWindow
     private void ApplyLayout()
     {
         var side = S.TabLayout == "side";
-        var rail = S.UiStyle == "air" && !side;
+        var rail = false;
         SidePanel.Visibility = side || rail ? Visibility.Visible : Visibility.Collapsed;
         SideCol.Width = side ? new GridLength(S.SideCompact ? 64 : S.SideWidth) : rail ? new GridLength(66) : new GridLength(0);
         SideGrip.Visibility = side ? Visibility.Visible : Visibility.Collapsed;
@@ -286,6 +286,19 @@ public partial class MainWindow
                 SaveSettings();
                 return true;
             }
+            case "rl-read":
+            {
+                var u = Str(r, "url");
+                var it = S.ReadingList.FirstOrDefault(x => x.Url == u);
+                if (it != null) { it.Read = r.GetProperty("read").GetBoolean(); SaveSettings(); }
+                return true;
+            }
+            case "rl-del": S.ReadingList.RemoveAll(x => x.Url == Str(r, "url")); SaveSettings(); return true;
+            case "rl-clear": S.ReadingList.RemoveAll(x => x.Read); SaveSettings(); return true;
+            case "privacy-reset": S.TotalBlocked = 0; S.BlockedTop.Clear(); SaveSettings(); return true;
+            case "store-load": case "store-install": case "store-remove": case "store-toggle":
+            case "store-apply": case "store-theme": case "store-wall":
+                return HandleStoreMessage(cw, type, r);
             case "glass-reapply":
                 ApplyEverywhere();
                 PushToInternal(new { t = "glass", text = Dwm.LastInfo });
@@ -781,42 +794,47 @@ public partial class MainWindow
 
     // ---------- styl interfejsu: klasyczny / Air ----------
 
+    private CornerRadius? _abRadius;
+
     private void ApplyUiStyle()
     {
-        var air = S.UiStyle == "air";
-        if (air) { TitleBar.Background = Brushes.Transparent; ToolBarGrid.Background = Brushes.Transparent; }
-        else
-        {
-            TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
-            ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
-        }
-        ToolBarGrid.Margin = air ? new Thickness(10, 0, 10, 6) : new Thickness(0);
+        var lumen = S.UiStyle == "lumen";
+        TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
+        ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
+        ToolBarGrid.Margin = new Thickness(0);
         if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
         {
-            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => air ? 780.0 : double.PositiveInfinity };
+            _abRadius ??= ab.CornerRadius;
+            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 640.0 : double.PositiveInfinity };
             ab.MaxWidth = wmax;
             ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-            ab.MinHeight = air ? 34 : 32;
+            ab.MinHeight = lumen ? 34 : 32;
+            ab.CornerRadius = lumen ? new CornerRadius(10) : _abRadius.Value;
         }
-        if (!_fs) WebHost.Margin = air ? new Thickness(12, 0, 12, 12) : new Thickness(6, 0, 6, 6);
-        SidePanel.Margin = air ? new Thickness(12, 0, 0, 12) : new Thickness(6, 0, 0, 6);
-        SidePanel.CornerRadius = new CornerRadius(air ? 22 : 16);
+        AddressBox.TextAlignment = lumen && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;
+        if (!_fs) WebHost.Margin = new Thickness(6, 0, 6, 6);
+        SidePanel.Margin = new Thickness(6, 0, 0, 6);
+        SidePanel.CornerRadius = new CornerRadius(16);
     }
 
     private void ApplyStylePreset()
     {
-        if (S.UiStyle == "air")
+        if (S.UiStyle == "lumen")
         {
-            if (!S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "air-day"; S.Accent = "#5BA89A"; }
-            S.TabLayout = "top"; S.Density = "compact"; S.TabStyle = "round"; S.IconPack = "line";
-            S.Wallpaper = "hills"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = false; S.ShowWidgets = false;
-            S.BookmarksBar = "newtab"; S.Transparency = true;
+            if (!S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "lumen-light"; S.Accent = "#0A84FF"; }
+            S.TabLayout = "top"; S.Density = "normal"; S.TabStyle = "semi"; S.IconPack = "line";
+            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = true;
+            S.BookmarksBar = "newtab"; S.Transparency = true; S.AddressWidth = "auto"; S.SearchPos = "center";
+            S.ToolbarLeft = new List<string> { "back", "forward", "reload" };
+            S.ToolbarRight = new List<string> { "reader", "share", "readlist", "download", "menu" };
         }
         else
         {
-            if (S.Theme.StartsWith("air-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
+            if (S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
             S.TabLayout = "top"; S.Density = "normal"; S.Wallpaper = "theme";
             S.ShowTitle = true; S.ShowClock = true; S.ShowTiles = true; S.ShowWidgets = true;
+            S.ToolbarLeft = new List<string> { "back", "forward", "reload", "home" };
+            S.ToolbarRight = new List<string> { "media", "download", "menu" };
         }
         SaveSettings();
     }

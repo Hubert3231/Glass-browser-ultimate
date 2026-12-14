@@ -59,7 +59,9 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
             tiles = new[] { ("Spotify", "https://open.spotify.com"), ("YouTube", "https://www.youtube.com"), ("Messenger", "https://www.messenger.com"),
                             ("WhatsApp", "https://web.whatsapp.com"), ("Discord", "https://discord.com/app"), ("GitHub", "https://github.com") }
                     .Select(x => new { t = x.Item1, u = x.Item2 }).ToList();
-        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, air = s.UiStyle == "air", engineId = s.Search, tileOrder = s.TileOrder, animBg = s.AnimBg, utInit = s.UserTilesInit,
+        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, lumen = s.UiStyle == "lumen",
+            privacy = new { total = s.TotalBlocked, top = s.BlockedTop.OrderByDescending(v => v.Value).Take(3).Select(kv => new { host = kv.Key, n = kv.Value }).ToList() },
+            reading = s.ReadingList.Where(x => !x.Read).Take(4).Select(x => new { x.Title, x.Url }).ToList(), engineId = s.Search, tileOrder = s.TileOrder, animBg = s.AnimBg, utInit = s.UserTilesInit,
             userTiles = s.UserTiles.Select(x => new { x.Id, x.Title, x.Url }),
             sug = st.Bookmarks.Select(b4 => new { t = b4.Title, u = b4.Url }).Concat(st.History.Take(400).Select(h4 => new { t = h4.Title, u = h4.Url })), searchPos = s.SearchPos, clockPos = s.ClockPos,
             reminders = s.Reminders.Where(x => !x.Done).Select(x => new { x.Id, x.Text, x.At, x.Repeat }),
@@ -104,6 +106,14 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 .tile{position:relative}.tedit{position:absolute;top:6px;right:8px;font-size:12px;opacity:0;transition:opacity .15s;padding:2px 6px;border-radius:8px;background:var(--hover);z-index:2}.tile:hover .tedit{opacity:.9}
 .tadd .ic.plus{background:transparent;border:2px dashed var(--edge);font-size:24px;display:grid;place-items:center}.tadd{cursor:pointer;opacity:.75}.tadd:hover{opacity:1}.tlink{grid-column:1/-1;text-align:center;font-size:12px;opacity:.7;cursor:pointer;margin-top:4px}
 #abg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.lm{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;width:min(900px,92vw);margin-top:28px}
+.lc{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:18px 20px;backdrop-filter:blur(14px);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.lc:hover{transform:translateY(-3px);box-shadow:0 20px 40px -26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.lh{display:flex;align-items:center;gap:10px;font-size:15px}.lbig{font-size:38px;font-weight:300;letter-spacing:-.5px}
+.lr{color:inherit;text-decoration:none;padding:7px 0;border-top:1px solid var(--edge);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.lr:first-of-type{border-top:0}.lr:hover{color:var(--accent)}
+.tile{border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}.tile:hover{box-shadow:0 18px 36px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+.tile .ic{box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.wc{border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 44px -28px rgba(0,0,0,.55)}.wh{font-weight:600}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}.qtile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:16px;background:var(--field);cursor:pointer;font-size:11.5px;text-align:center;overflow:hidden;transition:transform .15s,background .15s;color:inherit}.qtile:hover{transform:translateY(-3px);background:var(--hover)}.qtile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;overflow:hidden}.qic.has{background:rgba(255,255,255,.92)}.qic img{width:62%;height:62%;object-fit:contain}
 .qfold{width:44px;height:44px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;place-items:center}.qpick{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
@@ -112,14 +122,14 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 #f{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 #q{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}#q:focus{transform:translateY(-2px) scale(1.012);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 38%,transparent),0 22px 54px -26px rgba(0,0,0,.55)}
 #q::placeholder{transition:opacity .2s}#q:focus::placeholder{opacity:.35}
-.air #clock{font-weight:200;font-size:96px}.air .wc{border-radius:28px;box-shadow:0 22px 54px -28px rgba(60,60,130,.45)}.air .tile{border-radius:24px}
+.lumen #clock{font-weight:200;font-size:96px}.lumen .wc{border-radius:28px;box-shadow:0 22px 54px -28px rgba(60,60,130,.45)}.lumen .tile{border-radius:24px}
 #f{position:relative}#eng{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:none;z-index:2}#eng img{width:22px;height:22px}
 #sg{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--panel);border:1px solid var(--edge);border-radius:22px;padding:6px;box-shadow:0 26px 60px -24px rgba(0,0,0,.55);backdrop-filter:blur(22px);z-index:30;animation:fade .18s ease;text-align:left}
 .pos-bottom #sg{top:auto;bottom:calc(100% + 8px)}
 .sgr{display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:15px;cursor:pointer;font-size:14px}.sgr.on,.sgr:hover{background:var(--hover)}
 .sgi{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:11px;font-weight:700;overflow:hidden;flex:none}.sgi.has{background:rgba(255,255,255,.92)}.sgi img{width:15px;height:15px}.sgi svg{width:15px;height:15px}
 .sgt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgr small{opacity:.55;font-size:12px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.air #eng{display:block}.air #f{width:min(680px,88vw)}.air #q{border-radius:30px;height:58px;padding-left:56px;background:var(--field);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(22px);box-shadow:0 16px 46px -20px rgba(20,40,30,.5)}
+.lumen #eng{display:block}.lumen #f{width:min(680px,88vw)}.lumen #q{border-radius:30px;height:58px;padding-left:56px;background:var(--field);border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(22px);box-shadow:0 16px 46px -20px rgba(20,40,30,.5)}
 .wico2{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),rgba(255,255,255,.22));color:#fff;flex:none}
 .wc.drag{position:fixed;z-index:80;animation:none;transition:none;box-shadow:0 34px 70px -24px rgba(0,0,0,.55);cursor:grabbing;opacity:.97}.wph{opacity:.3;border-style:dashed;background:transparent;box-shadow:none;animation:none}
 .wh.grab{cursor:grab;touch-action:none;user-select:none}.wgrip{opacity:.55;font-size:16px}
@@ -213,6 +223,10 @@ if(!D.utInit&&!utiles.length&&D.tiles&&D.tiles.length){utiles=D.tiles.slice(0,8)
 drawTiles();
 sortable(tiles,c=>c.dataset.id,keys=>{utiles.sort((a,b)=>keys.indexOf(a.Id)-keys.indexOf(b.Id));utsave();});
 startBg(D.animBg);
+setTimeout(()=>{if(!D.lumen)return;WI.readlist='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';const lm=el('div',{class:'lm'});tiles.after(lm);const p=D.privacy||{total:0,top:[]};
+ lm.append(el('div',{class:'lc',onclick:()=>{location.href='https://gb.internal/privacy';}},el('div',{class:'lh'},wIcon('blocker'),el('b',{},'Raport prywatności')),el('div',{class:'lbig'},(p.total||0).toLocaleString('pl-PL')),el('div',{class:'sm'},'zablokowanych elementów śledzących i reklam'),...(p.top||[]).map(t=>el('div',{class:'sm'},t.host+' · '+t.n))));
+ const r=D.reading||[];
+ lm.append(el('div',{class:'lc'},el('div',{class:'lh',onclick:()=>{location.href='https://gb.internal/reading';}},wIcon('readlist'),el('b',{},'Lista czytelnicza')),...(r.length?r.map(x=>el('a',{class:'lr',href:x.Url},x.Title||x.Url)):[el('div',{class:'sm'},'Pusta. Dodaj strony ikoną listy na pasku narzędzi.')])));},0);
 const sg=el('div',{id:'sg'});f.append(sg);let sgItems=[],sgI=-1;
 const sgHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
 const sgDraw=()=>{sg.replaceChildren();if(!sgItems.length){sg.style.display='none';return;}sg.style.display='block';
@@ -233,7 +247,7 @@ q.addEventListener('keydown',e=>{if(!sgItems.length)return;
 q.addEventListener('blur',()=>setTimeout(()=>{sgItems=[];sgDraw();},150));
 window.onMsg=m=>{if(m.t==='favs')drawTiles();if(m.t==='rem'){reminders=m.items;if(window.__remDraw)window.__remDraw();}};
 if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleString('pl-PL')+' reklam i trackerów';
-if(D.air)document.body.classList.add('air');
+if(D.lumen)document.body.classList.add('lumen');
 document.body.classList.add('pos-'+D.searchPos,'clock-'+D.clockPos);
 const WT={weather:['Pogoda'],notes:['Notatki'],todo:['Zadania'],calendar:['Kalendarz'],blocker:['Ochrona'],bookmarks:['Zakładki'],breathing:['Oddech'],sounds:['Dźwięki relaksu'],focus:['Skupienie'],calculator:['Kalkulator'],stopwatch:['Stoper'],timer:['Minutnik']};
 const WDESC={weather:'Aktualna pogoda i prognoza na 5 dni',notes:'Szybkie notatki, zapisywane automatycznie',todo:'Lista zadań do odhaczania',calendar:'Kalendarz miesięczny',blocker:'Ile reklam i trackerów zablokowano',bookmarks:'Twoje zakładki pod ręką',breathing:'Spokojne ćwiczenie oddechowe',sounds:'Deszcz, morze i szumy do skupienia',focus:'Licznik pracy i przerw (25/5 minut)',calculator:'Kalkulator z działaniami i nawiasami',stopwatch:'Stoper z okrążeniami (działa też po zamknięciu karty)',timer:'Minutnik na dowolny czas (np. 1 h 30 min)'};
@@ -505,7 +519,7 @@ drawW();
                 ["back"] = Icons.PathOf("back"), ["forward"] = Icons.PathOf("forward"), ["reload"] = Icons.PathOf("reload"), ["home"] = Icons.PathOf("home"),
                 ["download"] = Icons.PathOf("download"), ["menu"] = Icons.PathOf("menu"), ["media"] = Icons.PathOf("music"), ["bookmarks"] = Icons.PathOf("star"),
                 ["history"] = Icons.PathOf("history"), ["settings"] = Icons.PathOf("settings"), ["newwindow"] = Icons.PathOf("globe"),
-                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"),
+                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"), ["reader"] = Icons.PathOf("reader"), ["share"] = Icons.PathOf("share"), ["readlist"] = Icons.PathOf("readlist"),
             },
             walls = Themes.Wallpapers.Select(kv => new { id = kv.Key, grad = Themes.PageGradient(kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3]) })
                 .Concat(Themes.Scenes.Keys.Select(k => new { id = k, grad = Themes.SceneCss(k)! })),
@@ -516,6 +530,7 @@ drawW();
                 id = p.Id, name = p.Name, stroke = Icons.StyleOf(p.Id).Stroke, duo = Icons.StyleOf(p.Id).Duo, accent = Icons.StyleOf(p.Id).Accent,
                 paths = new[] { "back", "home", "star", "download", "shield", "reload" }.Select(k => Icons.PathOf(k)).ToArray(),
             }),
+            storeWalls = s.StoreInstalled.Where(x => x.Type == "wallpapers").Select(x => new { id = x.Id, name = x.Name, files = x.Files.Where(StoreManager.IsImage).ToList() }),
             appIcons = AppIcons.All.Select(x => new { id = x.Id, name = x.Name, img = AppIcons.Preview(x.Id) }),
             summary = b.Summary,
             ver = Updater.Current.ToString(2),
@@ -554,7 +569,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -575,7 +590,7 @@ function pick(containerSel,node){document.querySelectorAll(containerSel).forEach
 function allThemes(){return D.themes.filter(t=>!t.Id.startsWith('custom-')).concat(S.CustomThemes.map(c=>({Id:c.Id,Name:c.Name,Sub:'Własny',Grad:grad(c)})));}
 function rebuildThemes(){const b=document.getElementById('themeBox');if(b)b.replaceChildren(themeCards());}
 function themeCards(){return el('div',{class:'cards'},allThemes().map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
-function styleCards(){const st=[['classic','Klasyczny','Paski u góry, szklane okno','linear-gradient(135deg,#2f4fa0,#5a2f9a)'],['air','Air','Spokojny, pastelowy, karty z boku, pływający pasek','linear-gradient(135deg,#cdbbff,#b9e3ff 55%,#c9f5e1)']];
+function styleCards(){const st=[['classic','Klasyczny','Paski u góry, szklane okno','linear-gradient(135deg,#2f4fa0,#5a2f9a)'],['lumen','Lumen','Jasny i czysty: wyśrodkowane pole adresu, lista czytelnicza, czytnik','linear-gradient(135deg,#f5f5f7,#cfd6e6)']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card us'+((S.UiStyle||'classic')===x[0]?' sel':'')},el('div',{class:'prev',style:'background:'+x[3]},el('i'),el('u')),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('UiStyle',x[0]);pick('.us',c);};return c;}));}
 function tabCards(){const st=[['round','Okrągłe','Zaokrąglone, miękkie','16px'],['pill','Pigułka','W pełni zaokrąglone','999px'],['bubble','Bąbel','Duże i miękkie','20px'],['semi','Półkwadratowe','Lekko zaokrąglone rogi','5px'],['square','Kwadratowe','Ostre rogi','0'],['mini','Mini','Małe i drobne','3px'],['leaf','Liść','Asymetryczne rogi','14px 3px 14px 3px'],['classic','Klasyczne','Jak w przeglądarkach desktop','9px 9px 0 0'],['tall','Wysokie','Wysokie z zaokrągloną górą','14px 14px 0 0']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[3]}))),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;}));}
@@ -621,7 +636,7 @@ function profSection(){const box=el('div');
    el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px'},c,n,btn('Dodaj profil',()=>{if(n.value.trim())post({t:'prof-add',name:n.value.trim(),color:c.value});},'pri')));}
  draw();window.__profDraw=draw;return sec('profile','Profile','Osobne ciasteczka i konta w jednym oknie.',box);}
 const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset','Zachód słońca'],['forest','Las'],['graphite','Grafit'],['candy','Cukierek']];
-const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile'};
+const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza'};
 function tbIco(k){return svgi((D.tbIcons&&D.tbIcons[k])||'M12 12h.01');}
 function svgi(d){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',d);s.append(p);return s;}
 function securitySection(){const box=el('div');
@@ -668,6 +683,8 @@ function toolbarSection(){const box=el('div');let L=S.ToolbarLeft.slice(),R=S.To
   btn('Przywróć układ domyślny',()=>{L=['back','forward','reload','home'];R=['media','download','menu'];commit();}));}
  draw();return sec('pasek','Pasek narzędzi','Ułóż przyciski po swojemu, np. pobieranie po lewej albo odśwież po prawej.',box);}
 const WNAME={hills:'Zielone wzgórza',dusk:'Fioletowy zmierzch',sea:'Spokojne morze',aurora:'Zorza',ocean:'Ocean',sunset:'Zachód słońca',forest:'Las',graphite:'Grafit',candy:'Cukierek'};
+function storeWallBlock(){const w=D.storeWalls||[];if(!w.length)return null;
+ return el('div',{style:'margin-top:16px'},el('div',{class:'t'},'Tapety ze sklepu'),...w.map(p=>el('div',{},el('div',{class:'note'},p.name),el('div',{class:'cards'},p.files.map(f=>{const c=el('div',{class:'card'},el('div',{class:'prev',style:"background:url('https://gb.internal/store-file?id="+p.id+"&f="+encodeURIComponent(f)+"') center/cover"}));c.onclick=()=>post({t:'store-wall',id:p.id,f:f});return c;})))));}
 function wallCards(){const box=el('div',{class:'cards'});
  const mk=(id,name,bg,fn)=>{const c=el('div',{class:'card wl'+(S.Wallpaper===id?' sel':'')},el('div',{class:'prev',style:'background:'+bg}),el('div',{class:'cn'},name));c.onclick=fn||(()=>{set('Wallpaper',id);pick('.wl',c);});return c;};
  box.append(mk('theme','Z motywu','linear-gradient(135deg,var(--accent),var(--field))'));
@@ -723,7 +740,7 @@ main.append(
   row('Położenie zegara','',select('ClockPos',[['center','Środek'],['left','Lewo'],['right','Prawo']])),
   row('Animowane tło','Delikatna animacja za zawartością strony startowej.',select('AnimBg',[['none','Brak'],['aurora','Zorza (płynne kolory)'],['bubbles','Bąbelki'],['stars','Gwiazdy'],['snow','Śnieg'],['rain','Deszcz'],['waves','Fale'],['fireflies','Świetliki']])),row('Kafelki z ulubionymi stronami','',toggle('ShowTiles')),
   row('Kafelki informacyjne (pogoda, notatki, zadania…)','Dodawanie i usuwanie: przycisk „Dostosuj kafelki” na stronie startowej. Pogoda korzysta z open-meteo.com.',toggle('ShowWidgets')),
-  el('div',{class:'t',style:'margin:6px 0'},'Tapeta strony startowej'),el('div',{id:'wallBox'},wallCards()),row('Przyciemnienie tapety','Dotyczy własnego obrazu – dzięki temu napisy są czytelne.',range('WallpaperDim',0,80,'%'))),
+  el('div',{class:'t',style:'margin:6px 0'},'Tapeta strony startowej'),el('div',{id:'wallBox'},wallCards(),storeWallBlock()),row('Przyciemnienie tapety','Dotyczy własnego obrazu – dzięki temu napisy są czytelne.',range('WallpaperDim',0,80,'%'))),
  sec('bloker','Bloker i prywatność','Blokuje reklamy i trackery na poziomie sieci, z listami filtrów.',
   el('p',{class:'note',id:'bsum'},D.summary||'Używane są wbudowane listy. Kliknij „Aktualizuj listy”, aby pobrać pełne listy.'),
   row('Blokuj reklamy','',toggle('BlockAds')),row('Blokuj trackery','',toggle('BlockTrackers')),
@@ -1007,6 +1024,150 @@ adv.onclick=()=>a.classList.toggle('on');
 go.onclick=()=>post({t:'warn-go',k:D.kind,u:D.url});
 """;
         return Render(D_Title(kindTitle: kind), s, css, body, script, data);
+    }
+
+    // ================= LISTA CZYTELNICZA =================
+    public static string Reading(Settings s)
+    {
+        var data = new { items = s.ReadingList.Select(x => new { x.Url, x.Title, x.Added, x.Read }).ToList() };
+        const string css = """
+.st{max-width:860px;margin:0 auto;padding:34px 24px 90px}.st h1{margin:0 0 4px;font-size:30px}.st h3{margin:26px 0 10px;opacity:.75;font-size:14px;text-transform:uppercase;letter-spacing:.8px}.sub{opacity:.7;margin:0 0 22px}
+.rr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:18px;margin-bottom:10px;animation:fade .4s ease backwards;transition:transform .18s,box-shadow .18s}
+.rr:hover{transform:translateY(-2px);box-shadow:0 16px 34px -24px rgba(0,0,0,.6)}.rt{flex:1;color:inherit;text-decoration:none;min-width:0}.rt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rt:hover b{color:var(--accent)}
+.sm{font-size:12px;opacity:.55;margin-top:3px}.b.sm{padding:5px 11px;font-size:12px;margin:0}.msg{padding:18px;border-radius:16px;background:var(--field)}
+""";
+        const string script = """
+let items=D.items.slice();const root=el('div',{class:'st'});document.body.append(root);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
+const ago=s=>{const d=new Date(s);if(isNaN(d))return '';const m=Math.floor((Date.now()-d)/60000);if(m<60)return Math.max(m,1)+' min temu';if(m<1440)return Math.floor(m/60)+' godz. temu';return Math.floor(m/1440)+' dni temu';};
+function row(x){return el('div',{class:'rr'},el('a',{class:'rt',href:x.Url},el('b',{},x.Title||x.Url),el('div',{class:'sm'},host(x.Url)+' · '+ago(x.Added))),
+ el('button',{class:'b sm',onclick:()=>{x.Read=!x.Read;post({t:'rl-read',url:x.Url,read:x.Read});draw();}},x.Read?'Nieprzeczytane':'Przeczytane'),
+ el('button',{class:'b sm',onclick:()=>{items=items.filter(i=>i!==x);post({t:'rl-del',url:x.Url});draw();}},'Usuń'));}
+function draw(){root.replaceChildren(el('h1',{},'Lista czytelnicza'),el('p',{class:'sub'},'Strony zapisane „na później”. Dodasz je ikoną listy na pasku narzędzi albo z menu.'));
+ if(!items.length){root.append(el('div',{class:'msg'},'Lista jest pusta.'));return;}
+ const un=items.filter(x=>!x.Read),rd=items.filter(x=>x.Read);
+ if(un.length)root.append(el('h3',{},'Do przeczytania'),...un.map(row));
+ if(rd.length)root.append(el('h3',{},'Przeczytane'),...rd.map(row),el('button',{class:'b',onclick:()=>{items=items.filter(x=>!x.Read);post({t:'rl-clear'});draw();}},'Usuń przeczytane'));}
+draw();
+""";
+        return Render("Lista czytelnicza", s, css, "", script, data);
+    }
+
+    // ================= RAPORT PRYWATNOŚCI =================
+    public static string Privacy(Settings s)
+    {
+        var data = new
+        {
+            total = s.TotalBlocked,
+            top = s.BlockedTop.OrderByDescending(v => v.Value).Take(15).Select(kv => new { host = kv.Key, n = kv.Value }).ToList(),
+            flags = new { ads = s.BlockAds, trackers = s.BlockTrackers, https = s.HttpsOnly, gpc = s.Gpc, strip = s.StripParams },
+        };
+        const string css = """
+.st{max-width:820px;margin:0 auto;padding:34px 24px 90px}.st h1{margin:0 0 4px;font-size:30px}.sub{opacity:.7;margin:0 0 22px}
+.hero{display:flex;align-items:center;gap:22px;background:var(--panel);border:1px solid var(--edge);border-radius:26px;padding:26px 28px;margin-bottom:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);animation:fade .45s ease backwards}
+.hero svg{width:64px;height:64px;color:var(--accent);flex:none}.big{font-size:54px;font-weight:300;letter-spacing:-1px;line-height:1}
+.card2{background:var(--panel);border:1px solid var(--edge);border-radius:22px;padding:20px 22px;margin-bottom:18px;animation:fade .5s ease backwards}
+.card2 h3{margin:0 0 14px;font-size:15px}.tr{display:flex;align-items:center;gap:12px;margin:9px 0;font-size:14px}.tr .nm{width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .bar{flex:1;height:8px;border-radius:5px;background:var(--field);overflow:hidden}.tr .bar i{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}.tr .n{width:60px;text-align:right;opacity:.7}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.fi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--field);font-size:13.5px}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.dot.ok{background:rgba(60,190,120,.22);color:#3cbe78}.dot.no{background:rgba(240,170,60,.25);color:#e6a23c}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+""";
+        const string script = """
+const root=el('div',{class:'st'});document.body.append(root);
+const shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L20 6V12C20 16.5 16.5 19.8 12 21C7.5 19.8 4 16.5 4 12V6Z"/><path d="M9 12l2 2 4-4"/></svg>';
+function draw(){root.replaceChildren(el('h1',{},'Raport prywatności'),el('p',{class:'sub'},'Co przeglądarka zablokowała, żeby cię chronić.'));
+ const hero=el('div',{class:'hero'});hero.innerHTML=shield;
+ hero.append(el('div',{},el('div',{class:'big'},(D.total||0).toLocaleString('pl-PL')),el('div',{class:'sub',style:'margin:6px 0 0'},'zablokowanych reklam i elementów śledzących od początku używania')));
+ root.append(hero);
+ const mx=Math.max(1,...D.top.map(t=>t.n));
+ root.append(el('div',{class:'card2'},el('h3',{},'Najczęściej blokowane domeny'),...(D.top.length?D.top.map(t=>el('div',{class:'tr'},el('span',{class:'nm'},t.host),el('span',{class:'bar'},el('i',{style:'width:'+Math.round(100*t.n/mx)+'%'})),el('span',{class:'n'},t.n.toLocaleString('pl-PL')))):[el('div',{class:'sub'},'Na razie brak danych – przeglądaj strony, a lista pojawi się tutaj.')])));
+ const f=D.flags,items=[['Blokowanie reklam',f.ads],['Blokowanie trackerów',f.trackers],['Tylko HTTPS',f.https],['Global Privacy Control',f.gpc],['Czyszczenie śledzących parametrów',f.strip]];
+ root.append(el('div',{class:'card2'},el('h3',{},'Ochrona'),el('div',{class:'fl'},items.map(x=>el('div',{class:'fi'},el('span',{class:'dot '+(x[1]?'ok':'no')},x[1]?'✓':'!'),x[0])))));
+ root.append(el('div',{class:'acts'},el('button',{class:'b pri',onclick:()=>{location.href='https://gb.internal/settings#bezp';}},'Ustawienia bezpieczeństwa'),el('button',{class:'b',onclick:()=>{post({t:'privacy-reset'});D.total=0;D.top=[];draw();}},'Wyzeruj statystyki')));}
+draw();
+""";
+        return Render("Raport prywatności", s, css, "", script, data);
+    }
+
+    // ================= SKLEP ROZSZERZEŃ =================
+    public static string Store(Settings s)
+    {
+        var data = new { baseUrl = StoreManager.BaseUrl, installed = StoreManager.State(s) };
+        const string css = """
+.st{max-width:1120px;margin:0 auto;padding:34px 24px 90px}
+.st h1{margin:0 0 4px;font-size:30px}.st .sub{opacity:.7;margin:0 0 22px}
+.stbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.stbar input{flex:1;min-width:220px;background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:11px 16px;color:inherit;outline:none;font:inherit}
+.stbar input:focus{border-color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.chp{padding:8px 16px;border-radius:999px;background:var(--field);border:1px solid var(--edge);cursor:pointer;font-size:13.5px;transition:all .18s}
+.chp:hover{background:var(--hover)}.chp.on{background:var(--accent);color:#fff;border-color:transparent}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.sc{background:var(--panel);border:1px solid var(--edge);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;animation:fade .45s ease backwards;transition:transform .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.sc:hover{transform:translateY(-4px);box-shadow:0 22px 44px -26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.spv{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--field);display:block}
+.sb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+.sh{display:flex;align-items:center;gap:10px}.sh b{font-size:16px;flex:1}
+.tg{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--field);opacity:.85}
+.sd{font-size:13.5px;line-height:1.5;opacity:.85}.sm{font-size:12px;opacity:.55}
+.sa{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+.sx{display:flex;gap:6px;flex-wrap:wrap}.sx .th{width:62px;height:38px;object-fit:cover;border-radius:8px;cursor:pointer;transition:transform .15s}.sx .th:hover{transform:scale(1.08)}
+.b.sm{padding:5px 11px;font-size:12px}
+.ok{color:#3cbe78;font-size:13px}.msg{padding:14px 16px;border-radius:14px;background:var(--field);margin-bottom:16px}.msg.bad{border:1px solid #e6a23c}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--edge);padding:11px 20px;border-radius:14px;box-shadow:0 16px 40px -16px rgba(0,0,0,.6);z-index:99;animation:fade .25s ease}
+""";
+        const string script = """
+const BASE=D.baseUrl;let index=null,inst=D.installed||[],filter='all',query='',busy={},err='';
+const TYPES=[['all','Wszystko'],['wallpapers','Tapety'],['themes','Motywy'],['presets','Układy'],['userscript','Funkcje'],['installed','Zainstalowane']];
+const TNAME={wallpapers:'Tapety',themes:'Motywy',presets:'Układy',userscript:'Funkcja'};
+const root=el('div',{class:'st'});document.body.append(root);
+const instOf=id=>inst.find(x=>x.id===id);
+const kb=e=>Math.round((e.files||[]).reduce((a,f)=>a+f.size,0)/1024);
+function toast(t){const n=el('div',{class:'toast'},t);document.body.append(n);setTimeout(()=>n.remove(),2600);}
+const install=id=>{busy[id]=true;draw();post({t:'store-install',id:id});};
+const remove=id=>post({t:'store-remove',id:id});
+function extras(i){
+ if(i.type==='wallpapers')return el('div',{class:'sx'},(i.files||[]).map(f=>el('img',{class:'th',title:'Ustaw jako tapetę',src:'https://gb.internal/store-file?id='+i.id+'&f='+encodeURIComponent(f),onclick:()=>post({t:'store-wall',id:i.id,f:f})})));
+ if(i.type==='themes')return el('div',{class:'sx'},(i.themes||[]).map(t=>el('button',{class:'b sm',onclick:()=>post({t:'store-theme',id:t.id})},'Użyj: '+t.name)));
+ if(i.type==='presets')return el('div',{class:'sx'},(i.presets||[]).map((n,k)=>el('button',{class:'b sm',onclick:()=>post({t:'store-apply',id:i.id,index:k})},'Zastosuj: '+n)));
+ if(i.type==='userscript'){const c=el('input',{type:'checkbox'});c.checked=!!i.enabled;c.onchange=()=>post({t:'store-toggle',id:i.id,enabled:c.checked});return el('label',{class:'sx',style:'align-items:center;gap:8px;cursor:pointer'},c,el('span',{},'Włączone (działa po otwarciu strony ponownie)'));}
+ return null;}
+function card(e){const i=instOf(e.id),upd=i&&e.version&&i.version!==e.version;
+ const pv=e.preview?el('img',{class:'spv',src:BASE+e.preview,loading:'lazy'}):el('div',{class:'spv'});
+ const act=[];
+ if(busy[e.id])act.push(el('button',{class:'b',disabled:'true'},'Instalowanie…'));
+ else if(!i)act.push(el('button',{class:'b pri',onclick:()=>install(e.id)},'Zainstaluj'));
+ else{if(upd)act.push(el('button',{class:'b pri',onclick:()=>install(e.id)},'Aktualizuj do '+e.version));act.push(el('span',{class:'ok'},'✓ Zainstalowano'));act.push(el('button',{class:'b',onclick:()=>remove(e.id)},'Usuń'));}
+ const perm=e.type==='userscript'&&(e.permissions||[]).length?' · strony: '+e.permissions.map(p=>p==='*'?'wszystkie':p).join(', '):'';
+ return el('div',{class:'sc'},pv,el('div',{class:'sb'},el('div',{class:'sh'},el('b',{},e.name),el('span',{class:'tg'},TNAME[e.type]||e.type)),
+  el('div',{class:'sd'},e.description||''),el('div',{class:'sm'},'v'+(e.version||'?')+(e.author?' · '+e.author:'')+(kb(e)?' · '+kb(e)+' KB':'')+perm),
+  i?extras(i):null,el('div',{class:'sa'},act)));}
+function draw(){root.replaceChildren();
+ root.append(el('h1',{},'Sklep rozszerzeń'),el('p',{class:'sub'},'Tapety, motywy, układy panelu i dodatkowe funkcje. Pliki są sprawdzane sumą kontrolną SHA-256.'));
+ const q=el('input',{type:'text',placeholder:'Szukaj rozszerzeń…'});q.value=query;q.oninput=()=>{query=q.value;drawGrid();};
+ root.append(el('div',{class:'stbar'},q,el('button',{class:'b',onclick:()=>{err='';index=null;draw();post({t:'store-load'});}},'Odśwież')));
+ root.append(el('div',{class:'chips'},TYPES.map(t=>el('span',{class:'chp'+(filter===t[0]?' on':''),onclick:()=>{filter=t[0];draw();}},t[1]))));
+ if(err)root.append(el('div',{class:'msg bad'},err));
+ const g=el('div',{id:'grid'});root.append(g);drawGrid();}
+function drawGrid(){const g=document.getElementById('grid');if(!g)return;g.replaceChildren();
+ let list;
+ if(filter==='installed')list=inst.map(i=>(index&&index.extensions.find(e=>e.id===i.id))||{id:i.id,name:i.name,type:i.type,version:i.version,description:'',author:'',files:[],permissions:[],preview:''});
+ else if(!index){g.append(el('div',{class:'msg'},err?'':'Ładowanie sklepu…'));return;}
+ else list=index.extensions.filter(e=>filter==='all'||e.type===filter);
+ const w=query.trim().toLowerCase();
+ if(w)list=list.filter(e=>((e.name||'')+' '+(e.description||'')+' '+((e.tags||[]).join(' '))).toLowerCase().includes(w));
+ if(!list.length){g.append(el('div',{class:'msg'},filter==='installed'?'Nie masz jeszcze zainstalowanych rozszerzeń.':'Brak wyników.'));return;}
+ g.append(el('div',{class:'sg'},list.map(card)));}
+window.onMsg=m=>{
+ if(m.t==='store-index'){index=m.index;inst=m.installed;err='';draw();}
+ else if(m.t==='store-error'){err=m.msg;draw();}
+ else if(m.t==='store-done'){delete busy[m.id];inst=m.installed;toast(m.msg);draw();}
+ else if(m.t==='store-state'){inst=m.installed;draw();}
+ else if(m.t==='toast')toast(m.text);};
+draw();post({t:'store-load'});
+""";
+        return Render("Sklep rozszerzeń", s, css, "", script, data);
     }
 
     // ================= BRAK POŁĄCZENIA =================

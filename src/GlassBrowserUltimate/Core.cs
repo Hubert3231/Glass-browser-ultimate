@@ -96,6 +96,9 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public List<StoreItem> StoreInstalled { get; set; } = new();
+    public List<ReadItem> ReadingList { get; set; } = new();
+    public Dictionary<string, int> BlockedTop { get; set; } = new();
     public bool WarnRiskyDownloads { get; set; } = true;     // ostrzeżenie przy pobieraniu programów i skryptów
     public bool BlockPopups { get; set; } = true;            // blokuj wyskakujące okna bez kliknięcia
     public string AnimBg { get; set; } = "none";             // none, aurora, bubbles, stars, snow, rain, waves, fireflies
@@ -163,7 +166,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "StoreInstalled", "ReadingList", "BlockedTop", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -191,6 +194,7 @@ internal sealed class Settings
         SideWidth = Math.Clamp(SideWidth, 170, 420);
         if (!AppIcons.All.Any(a => a.Id == AppIcon)) AppIcon = "default";
         UserTiles ??= new();
+        StoreInstalled ??= new();
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
         if (!new[] { "compact", "normal", "comfy" }.Contains(Density)) Density = "normal";
         if (!new[] { "auto", "acrylic", "mica", "blur", "clear", "none" }.Contains(Backdrop)) Backdrop = "auto";
@@ -205,10 +209,15 @@ internal sealed class Settings
         DisabledSites ??= new();
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
-        if (UiStyle != "air") UiStyle = "classic";
+        if (UiStyle == "air") UiStyle = "lumen";
+        if (UiStyle != "lumen") UiStyle = "classic";
+        if (Theme == "air-day") Theme = "lumen-light";
+        if (Theme == "air-night") Theme = "lumen-dark";
+        ReadingList ??= new();
+        BlockedTop ??= new();
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
-        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile" };
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist" };
         ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
         ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
         if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");
@@ -482,4 +491,12 @@ internal sealed class UserTile
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     public string Url { get; set; } = "";
+}
+
+internal sealed class ReadItem
+{
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Added { get; set; } = "";
+    public bool Read { get; set; }
 }
