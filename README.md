@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 3.2
+# Glass Browser Ultimate 3.3
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -191,3 +191,11 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Przycisk panelu bocznego** na pasku narzędzi (przełącza karty u góry i z boku).
 - **Strona startowa Lumen**: sekcje „Ulubione”, „Raport prywatności” i „Lista czytelnicza”.
 - **Sklep**: nowy rodzaj rozszerzeń „Ulubione” (paczki stron dodawane do kafelków startowych); układ „Styl Lumen” do szybkiego przełączania.
+
+## Nowości w 3.3
+- **Lumen**: szerszy pasek adresu (do 960 px, przy kliknięciu rozszerza się jeszcze bardziej), panel boczny równo z krawędziami okna i paska narzędzi.
+- **Kształt paska wyszukiwania** (Ustawienia → Pasek narzędzi): kapsuła, zaokrąglony, łagodny, prosty – dotyczy paska adresu, podpowiedzi i pola na stronie startowej.
+- **Podpowiedzi** wyrównane dokładnie do paska adresu (ta sama szerokość i krawędzie, także po rozszerzeniu paska).
+- **Strona startowa Lumen jest edytowalna**: przycisk „Dostosuj stronę” – widoczność i kolejność sekcji (Ulubione, Raport prywatności, Lista czytelnicza, Kafelki),
+  pole wyszukiwania (włącz/wyłącz, położenie, kształt), zegar, tytuł i animowane tło. W Lumen pole wyszukiwania jest domyślnie włączone.
+- **Sklep**: widać, które rozszerzenia są włączone lub w użyciu (znaczniki „Włączone”, „W użyciu”, „Dodane”, pasek „Aktywne teraz”).

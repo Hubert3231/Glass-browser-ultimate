@@ -61,7 +61,7 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
                     .Select(x => new { t = x.Item1, u = x.Item2 }).ToList();
         var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, lumen = s.UiStyle == "lumen",
             privacy = new { total = s.TotalBlocked, top = s.BlockedTop.OrderByDescending(v => v.Value).Take(3).Select(kv => new { host = kv.Key, n = kv.Value }).ToList() },
-            reading = s.ReadingList.Where(x => !x.Read).Take(4).Select(x => new { x.Title, x.Url }).ToList(), engineId = s.Search, tileOrder = s.TileOrder, animBg = s.AnimBg, utInit = s.UserTilesInit,
+            reading = s.ReadingList.Where(x => !x.Read).Take(4).Select(x => new { x.Title, x.Url }).ToList(), engineId = s.Search, searchShape = s.SearchShape, lumenOrder = s.LumenOrder, lumenHidden = s.LumenHidden, tileOrder = s.TileOrder, animBg = s.AnimBg, utInit = s.UserTilesInit,
             userTiles = s.UserTiles.Select(x => new { x.Id, x.Title, x.Url }),
             sug = st.Bookmarks.Select(b4 => new { t = b4.Title, u = b4.Url }).Concat(st.History.Take(400).Select(h4 => new { t = h4.Title, u = h4.Url })), searchPos = s.SearchPos, clockPos = s.ClockPos,
             reminders = s.Reminders.Where(x => !x.Done).Select(x => new { x.Id, x.Text, x.At, x.Repeat }),
@@ -124,6 +124,10 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 .lth{height:92px;display:grid;place-items:center;font-size:30px;font-weight:300;background:var(--field)}
 .ltt{padding:10px 12px 2px;font-size:13px;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lcard .sm{padding:0 12px 10px}
+.lsecs{display:flex;flex-direction:column;align-items:center;width:100%}.lw{width:min(720px,92vw)}.lw .lsec{width:100%}.lw #tiles,.lw .wg{width:100%}
+.lcust{position:fixed;right:22px;bottom:22px;z-index:40;padding:9px 16px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:inherit;cursor:pointer;font:inherit;font-size:13px;backdrop-filter:blur(14px);transition:transform .18s,box-shadow .18s;box-shadow:0 10px 26px -16px rgba(0,0,0,.6)}
+.lcust:hover{transform:translateY(-2px)}
+.cpan{max-width:480px}.cpan h4{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.7px;opacity:.6}.crow{display:flex;align-items:center;gap:10px;padding:6px 2px}.crow input[type=checkbox]{accent-color:var(--accent)}
 .lm{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;width:min(900px,92vw);margin-top:28px}
 .lc{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:18px 20px;backdrop-filter:blur(14px);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .lc:hover{transform:translateY(-3px);box-shadow:0 20px 40px -26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -165,6 +169,7 @@ function tick(){const d=new Date();let h=d.getHours(),m=String(d.getMinutes()).p
 if(D.ShowClock){tick();setInterval(tick,1000);}else clock.style.display='none';
 if(!D.ShowTitle)title.style.display='none';
 if(!D.ShowSearch)f.style.display='none';
+if(D.searchShape&&D.searchShape!=='auto'){const R={pill:['999px','26px'],round:['16px','18px'],soft:['10px','12px'],square:['3px','6px']}[D.searchShape];if(R){const st=document.createElement('style');st.textContent='#q{border-radius:'+R[0]+'!important}#sg{border-radius:'+R[1]+'!important}';document.head.append(st);}}
 q.placeholder='Szukaj w '+D.engine+' lub wpisz adres';
 const ENGH={duckduckgo:'duckduckgo.com',google:'google.com',bing:'bing.com',brave:'search.brave.com',ecosia:'ecosia.org',startpage:'startpage.com',qwant:'qwant.com',yahoo:'search.yahoo.com'};
 if(ENGH[D.engineId]){const im=new Image();im.onload=()=>eng.append(im);im.src='https://gb.internal/fav/'+ENGH[D.engineId]+'.png?'+Date.now();}
@@ -241,16 +246,46 @@ if(!D.utInit&&!utiles.length&&D.tiles&&D.tiles.length){utiles=D.tiles.slice(0,8)
 drawTiles();
 sortable(tiles,c=>c.dataset.id,keys=>{utiles.sort((a,b)=>keys.indexOf(a.Id)-keys.indexOf(b.Id));utsave();});
 startBg(D.animBg);
+function lumenCustomize(){
+ const ov=el('div',{class:'wov',onclick:e=>{if(e.target===ov)done();}});
+ const NAMES={favorites:'Ulubione',privacy:'Raport prywatności',reading:'Lista czytelnicza',widgets:'Kafelki (widżety)'};
+ let order=(D.lumenOrder||[]).slice(),hid=(D.lumenHidden||[]).slice();
+ const put=(sk,dk,v)=>{D[dk]=v;post({t:'set',k:sk,v:v});};
+ const done=()=>{ov.remove();location.reload();};
+ const chk=(label,k)=>{const c=el('input',{type:'checkbox'});c.checked=!!D[k];c.onchange=()=>put(k,k,c.checked);return el('label',{class:'crow'},c,el('span',{},label));};
+ const sel=(label,sk,dk,opts)=>{const s=el('select',{class:'wi',onchange:()=>put(sk,dk,s.value)},opts.map(o=>el('option',{value:o[0]},o[1])));s.value=D[dk]||opts[0][0];return el('div',{class:'crow'},el('span',{style:'flex:1'},label),el('div',{style:'width:190px'},s));};
+ const list=el('div');
+ const redraw=()=>{list.replaceChildren(...order.map(k=>{const c=el('input',{type:'checkbox'});c.checked=!hid.includes(k);
+  c.onchange=()=>{hid=c.checked?hid.filter(x=>x!==k):hid.concat([k]);D.lumenHidden=hid;post({t:'set',k:'LumenHidden',v:hid});};
+  const mv=d=>{const a=order.indexOf(k),b=a+d;if(b<0||b>=order.length)return;const t=order[a];order[a]=order[b];order[b]=t;D.lumenOrder=order;post({t:'set',k:'LumenOrder',v:order});redraw();};
+  return el('div',{class:'crow'},c,el('span',{style:'flex:1'},NAMES[k]),el('button',{class:'b sm',onclick:()=>mv(-1)},'▲'),el('button',{class:'b sm',onclick:()=>mv(1)},'▼'));}));};
+ redraw();
+ ov.append(el('div',{class:'wmodal cpan'},el('h3',{},'Dostosuj stronę startową'),
+  el('h4',{},'Sekcje – widoczność i kolejność'),list,
+  el('h4',{},'Wyszukiwanie'),chk('Pokaż pole wyszukiwania','ShowSearch'),
+  sel('Położenie pola','SearchPos','searchPos',[['center','Środek'],['top','Góra'],['bottom','Dół'],['left','Lewo'],['right','Prawo']]),
+  sel('Kształt pola','SearchShape','searchShape',[['auto','Automatyczny'],['pill','Kapsuła'],['round','Zaokrąglony'],['soft','Łagodny'],['square','Prosty']]),
+  el('h4',{},'Wygląd'),chk('Pokaż zegar','ShowClock'),chk('Pokaż tytuł','ShowTitle'),chk('Pokaż kafelki (widżety)','ShowWidgets'),
+  sel('Animowane tło','AnimBg','animBg',[['none','Brak'],['aurora','Zorza'],['bubbles','Bąbelki'],['stars','Gwiazdy'],['snow','Śnieg'],['rain','Deszcz'],['waves','Fale'],['fireflies','Świetliki']]),
+  el('div',{style:'display:flex;gap:8px;justify-content:flex-end;margin-top:14px'},el('button',{class:'b pri',onclick:done},'Gotowe'))));
+ document.body.append(ov);}
 setTimeout(()=>{if(!D.lumen)return;WI.readlist='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';
  const sec=t=>el('div',{class:'lsec'},t);
  const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
- tiles.before(sec('Ulubione'));
- const lm=el('div',{class:'lm'});tiles.after(lm);
- const p=D.privacy||{total:0,top:[]};
+ const p=D.privacy||{total:0,top:[]},r=D.reading||[];
  const note=p.total?('Zablokowano '+p.total.toLocaleString('pl-PL')+' elementów śledzących i reklam.'):'Blokowanie śledzenia jest włączone.';
- lm.append(sec('Raport prywatności'),el('div',{class:'lc lp',onclick:()=>{location.href='https://gb.internal/privacy';}},wIcon('blocker'),el('div',{class:'lpt'},el('b',{},note),el('div',{class:'sm'},(p.top&&p.top.length)?'Najczęściej: '+p.top.map(t=>t.host).join(', '):'Przeglądaj strony, a tutaj zobaczysz, co zablokowano.'))));
- const r=D.reading||[];
- lm.append(sec('Lista czytelnicza'),el('div',{class:'lrow'},...(r.length?r.map(x=>el('a',{class:'lcard',href:x.Url},el('div',{class:'lth'},(host(x.Url)||'?').charAt(0).toUpperCase()),el('div',{class:'ltt'},x.Title||x.Url),el('div',{class:'sm'},host(x.Url)))):[el('div',{class:'sm'},'Pusta. Dodasz strony ikoną listy na pasku narzędzi.')])));
+ const build={
+  favorites:()=>el('div',{class:'lw'},sec('Ulubione'),tiles),
+  privacy:()=>el('div',{class:'lw'},sec('Raport prywatności'),el('div',{class:'lc lp',onclick:()=>{location.href='https://gb.internal/privacy';}},wIcon('blocker'),el('div',{class:'lpt'},el('b',{},note),el('div',{class:'sm'},(p.top&&p.top.length)?'Najczęściej: '+p.top.map(t=>t.host).join(', '):'Przeglądaj strony, a tutaj zobaczysz, co zablokowano.')))),
+  reading:()=>el('div',{class:'lw'},sec('Lista czytelnicza'),el('div',{class:'lrow'},...(r.length?r.map(x=>el('a',{class:'lcard',href:x.Url},el('div',{class:'lth'},(host(x.Url)||'?').charAt(0).toUpperCase()),el('div',{class:'ltt'},x.Title||x.Url),el('div',{class:'sm'},host(x.Url)))):[el('div',{class:'sm'},'Pusta. Dodasz strony ikoną listy na pasku narzędzi.')]))),
+  widgets:()=>D.ShowWidgets?el('div',{class:'lw'},sec('Kafelki'),wg):null};
+ const hidden=D.lumenHidden||[];
+ const secs=el('div',{class:'lsecs'});
+ (D.lumenOrder||['favorites','privacy','reading','widgets']).forEach(k=>{if(hidden.includes(k)||!build[k])return;const n=build[k]();if(n)secs.append(n);});
+ document.getElementById('stat').before(secs);
+ if(hidden.includes('favorites'))tiles.style.display='none';
+ if(hidden.includes('widgets')||!D.ShowWidgets)wg.style.display='none';
+ document.body.append(el('button',{class:'lcust',onclick:lumenCustomize},'⚙ Dostosuj stronę'));
 },0);
 const sg=el('div',{id:'sg'});f.append(sg);let sgItems=[],sgI=-1;
 const sgHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
@@ -704,7 +739,8 @@ function toolbarSection(){const box=el('div');let L=S.ToolbarLeft.slice(),R=S.To
   el('p',{class:'note'},'Przeciągaj przyciski myszą albo używaj strzałek ◀ ▶ (pojawiają się po najechaniu). ✕ ukrywa przycisk – Menu zostaje zawsze. Pasek adresu jest pośrodku, a panele (menu, pobieranie, odtwarzacz) otwierają się przy swoim przycisku.'),
   el('div',{class:'tbbar'},zone('Po lewej od paska adresu',()=>L,'L'),el('div',{class:'tbmock'},'Pasek adresu'),zone('Po prawej od paska adresu',()=>R,'R')),
   zone('Dostępne przyciski (ukryte)',hidden,'H'),
-  row('Szerokość paska adresu','Domyślnie pełna; w stylu Air wąska i wyśrodkowana.',select('AddressWidth',[['auto','Domyślna'],['full','Pełna'],['medium','Średnia'],['narrow','Wąska']])),
+  row('Szerokość paska adresu','Domyślnie: pełna w stylu klasycznym, szeroka i wyśrodkowana w stylu Lumen.',select('AddressWidth',[['auto','Domyślna'],['full','Pełna'],['medium','Średnia'],['narrow','Wąska']])),
+  row('Kształt paska wyszukiwania','Dotyczy paska adresu, listy podpowiedzi i pola wyszukiwania na stronie startowej.',select('SearchShape',[['auto','Automatyczny (zależny od stylu)'],['pill','Kapsuła'],['round','Zaokrąglony'],['soft','Łagodny'],['square','Prosty']])),
   btn('Przywróć układ domyślny',()=>{L=['back','forward','reload','home'];R=['media','download','menu'];commit();}));}
  draw();return sec('pasek','Pasek narzędzi','Ułóż przyciski po swojemu, np. pobieranie po lewej albo odśwież po prawej.',box);}
 const WNAME={hills:'Zielone wzgórza',dusk:'Fioletowy zmierzch',sea:'Spokojne morze',aurora:'Zorza',ocean:'Ocean',sunset:'Zachód słońca',forest:'Las',graphite:'Grafit',candy:'Cukierek'};
@@ -1139,7 +1175,8 @@ draw();
 .sa{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
 .sx{display:flex;gap:6px;flex-wrap:wrap}.sx .th{width:62px;height:38px;object-fit:cover;border-radius:8px;cursor:pointer;transition:transform .15s}.sx .th:hover{transform:scale(1.08)}
 .b.sm{padding:5px 11px;font-size:12px}
-.ok{color:#3cbe78;font-size:13px}.msg{padding:14px 16px;border-radius:14px;background:var(--field);margin-bottom:16px}.msg.bad{border:1px solid #e6a23c}
+.ok{color:#3cbe78;font-size:13px}.on{color:#3cbe78;font-size:12px;font-weight:600}.off{opacity:.55;font-size:12px}.sx .th.on{outline:2px solid var(--accent);outline-offset:2px}
+.actbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.actbar .lbl{opacity:.65;font-size:13px}.chipa{padding:5px 12px;border-radius:999px;background:rgba(60,190,120,.16);color:#3cbe78;font-size:12.5px;font-weight:600}.msg{padding:14px 16px;border-radius:14px;background:var(--field);margin-bottom:16px}.msg.bad{border:1px solid #e6a23c}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--edge);padding:11px 20px;border-radius:14px;box-shadow:0 16px 40px -16px rgba(0,0,0,.6);z-index:99;animation:fade .25s ease}
 """;
         const string script = """
@@ -1153,12 +1190,19 @@ function toast(t){const n=el('div',{class:'toast'},t);document.body.append(n);se
 const install=id=>{busy[id]=true;draw();post({t:'store-install',id:id});};
 const remove=id=>post({t:'store-remove',id:id});
 function extras(i){
- if(i.type==='wallpapers')return el('div',{class:'sx'},(i.files||[]).map(f=>el('img',{class:'th',title:'Ustaw jako tapetę',src:'https://gb.internal/store-file?id='+i.id+'&f='+encodeURIComponent(f),onclick:()=>post({t:'store-wall',id:i.id,f:f})})));
- if(i.type==='themes')return el('div',{class:'sx'},(i.themes||[]).map(t=>el('button',{class:'b sm',onclick:()=>post({t:'store-theme',id:t.id})},'Użyj: '+t.name)));
+ if(i.type==='wallpapers')return el('div',{class:'sx'},(i.files||[]).map(f=>el('img',{class:'th'+(f===i.activeFile?' on':''),title:'Ustaw jako tapetę',src:'https://gb.internal/store-file?id='+i.id+'&f='+encodeURIComponent(f),onclick:()=>post({t:'store-wall',id:i.id,f:f})})));
+ if(i.type==='themes')return el('div',{class:'sx'},(i.themes||[]).map(t=>el('button',{class:'b sm'+(t.id===i.activeTheme?' pri':''),onclick:()=>post({t:'store-theme',id:t.id})},(t.id===i.activeTheme?'✓ W użyciu: ':'Użyj: ')+t.name)));
  if(i.type==='presets')return el('div',{class:'sx'},(i.presets||[]).map((n,k)=>el('button',{class:'b sm',onclick:()=>post({t:'store-apply',id:i.id,index:k})},'Zastosuj: '+n)));
  if(i.type==='quicklinks')return el('div',{class:'sx'},el('button',{class:'b sm',onclick:()=>post({t:'store-links',id:i.id})},'Dodaj '+(i.links||0)+' stron do ulubionych'));
- if(i.type==='userscript'){const c=el('input',{type:'checkbox'});c.checked=!!i.enabled;c.onchange=()=>post({t:'store-toggle',id:i.id,enabled:c.checked});return el('label',{class:'sx',style:'align-items:center;gap:8px;cursor:pointer'},c,el('span',{},'Włączone (działa po otwarciu strony ponownie)'));}
+ if(i.type==='userscript'){const c=el('input',{type:'checkbox'});c.checked=!!i.enabled;c.onchange=()=>post({t:'store-toggle',id:i.id,enabled:c.checked});return el('label',{class:'sx',style:'align-items:center;gap:8px;cursor:pointer'},c,el('span',{},i.enabled?'Włączone – działa na nowo otwieranych stronach':'Wyłączone'));}
  return null;}
+function status(i,e){if(!i)return null;
+ if(e.type==='userscript')return el('span',{class:i.enabled?'on':'off'},i.enabled?'● Włączone':'○ Wyłączone');
+ if(e.type==='quicklinks')return el('span',{class:i.linksAdded?'on':'off'},i.linksAdded?'● Dodane ('+i.linksAdded+')':'○ Nie dodano');
+ if(e.type==='presets')return el('span',{class:'off'},'Zainstalowane');
+ return el('span',{class:i.active?'on':'off'},i.active?'● W użyciu':'○ Nieużywane');}
+function actbar(){const act=inst.filter(x=>x.active);
+ return el('div',{class:'actbar'},el('span',{class:'lbl'},'Aktywne teraz:'),...(act.length?act.map(x=>el('span',{class:'chipa'},'● '+x.name)):[el('span',{class:'lbl'},'brak')]));}
 function card(e){const i=instOf(e.id),upd=i&&e.version&&i.version!==e.version;
  const pv=e.preview?el('img',{class:'spv',src:BASE+e.preview,loading:'lazy'}):el('div',{class:'spv'});
  const act=[];
@@ -1166,13 +1210,14 @@ function card(e){const i=instOf(e.id),upd=i&&e.version&&i.version!==e.version;
  else if(!i)act.push(el('button',{class:'b pri',onclick:()=>install(e.id)},'Zainstaluj'));
  else{if(upd)act.push(el('button',{class:'b pri',onclick:()=>install(e.id)},'Aktualizuj do '+e.version));act.push(el('span',{class:'ok'},'✓ Zainstalowano'));act.push(el('button',{class:'b',onclick:()=>remove(e.id)},'Usuń'));}
  const perm=e.type==='userscript'&&(e.permissions||[]).length?' · strony: '+e.permissions.map(p=>p==='*'?'wszystkie':p).join(', '):'';
- return el('div',{class:'sc'},pv,el('div',{class:'sb'},el('div',{class:'sh'},el('b',{},e.name),el('span',{class:'tg'},TNAME[e.type]||e.type)),
+ return el('div',{class:'sc'},pv,el('div',{class:'sb'},el('div',{class:'sh'},el('b',{},e.name),status(i,e),el('span',{class:'tg'},TNAME[e.type]||e.type)),
   el('div',{class:'sd'},e.description||''),el('div',{class:'sm'},'v'+(e.version||'?')+(e.author?' · '+e.author:'')+(kb(e)?' · '+kb(e)+' KB':'')+perm),
   i?extras(i):null,el('div',{class:'sa'},act)));}
 function draw(){root.replaceChildren();
  root.append(el('h1',{},'Sklep rozszerzeń'),el('p',{class:'sub'},'Tapety, motywy, układy panelu i dodatkowe funkcje. Pliki są sprawdzane sumą kontrolną SHA-256.'));
  const q=el('input',{type:'text',placeholder:'Szukaj rozszerzeń…'});q.value=query;q.oninput=()=>{query=q.value;drawGrid();};
  root.append(el('div',{class:'stbar'},q,el('button',{class:'b',onclick:()=>{err='';index=null;draw();post({t:'store-load'});}},'Odśwież')));
+ root.append(actbar());
  root.append(el('div',{class:'chips'},TYPES.map(t=>el('span',{class:'chp'+(filter===t[0]?' on':''),onclick:()=>{filter=t[0];draw();}},t[1]))));
  if(err)root.append(el('div',{class:'msg bad'},err));
  const g=el('div',{id:'grid'});root.append(g);drawGrid();}

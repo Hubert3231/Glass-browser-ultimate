@@ -66,11 +66,15 @@ public partial class MainWindow
             card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
             _sugPopup = new Popup
             {
-                PlacementTarget = AddressBox, Placement = PlacementMode.Bottom, HorizontalOffset = -44, VerticalOffset = 6, StaysOpen = true,
+                PlacementTarget = SugTarget(), Placement = PlacementMode.Bottom, HorizontalOffset = -8, VerticalOffset = -4, StaysOpen = true,
                 AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade, Child = card,
             };
         }
-        ((Border)_sugPopup.Child).Width = Math.Max(360, AddressBox.ActualWidth + 88);
+        {
+            var cb = (Border)_sugPopup.Child;
+            cb.Width = Math.Max(300, SugTarget().ActualWidth);
+            cb.CornerRadius = new CornerRadius(Math.Clamp((SugTarget() as Border)?.CornerRadius.TopLeft ?? 12, 8, 18));
+        }
 
         _sugPanel!.Children.Clear();
         for (var i = 0; i < _sugItems.Count; i++)

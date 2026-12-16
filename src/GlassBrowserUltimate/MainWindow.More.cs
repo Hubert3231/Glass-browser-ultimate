@@ -179,6 +179,9 @@ public partial class MainWindow
     private Border? _fill;
     private ScaleTransform? _fillScale;
 
+    /// <summary>Element, względem którego wyrównujemy listę podpowiedzi (cały pasek adresu).</summary>
+    private FrameworkElement SugTarget() => (AddressBox.Parent as FrameworkElement)?.Parent as FrameworkElement ?? AddressBox;
+
     private void InitLumenUi()
     {
         System.Windows.Input.MouseButtonEventHandler drag = (sender, e) =>
@@ -186,6 +189,10 @@ public partial class MainWindow
             if (S.UiStyle != "lumen" || e.ChangedButton != System.Windows.Input.MouseButton.Left || !ReferenceEquals(e.OriginalSource, sender)) return;
             if (e.ClickCount == 2) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; return; }
             try { DragMove(); } catch { }
+        };
+        SugTarget().SizeChanged += (_, _) =>
+        {
+            if (_sugPopup is { IsOpen: true, Child: Border c }) c.Width = Math.Max(300, SugTarget().ActualWidth);
         };
         ToolBarGrid.MouseLeftButtonDown += drag;
         TitleBar.MouseLeftButtonDown += drag;

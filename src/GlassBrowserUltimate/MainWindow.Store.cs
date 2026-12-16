@@ -66,6 +66,7 @@ public partial class MainWindow
                 var n = StoreManager.ApplyLinks(S, Str(r, "id"));
                 if (n > 0) SaveSettings();
                 Post(cw, new { t = "toast", text = n > 0 ? "Dodano " + n + " stron do ulubionych." : "Te strony już są w ulubionych." });
+                Post(cw, new { t = "store-state", installed = StoreManager.State(S) });
                 return true;
             }
             case "store-apply":
@@ -82,6 +83,7 @@ public partial class MainWindow
                 var ok = StoreManager.UseTheme(S, Str(r, "id"));
                 if (ok) { SaveSettings(); ApplyEverywhere(); }
                 Post(cw, new { t = "toast", text = ok ? "Motyw zastosowany." : "Nie znaleziono motywu." });
+                Post(cw, new { t = "store-state", installed = StoreManager.State(S) });
                 return true;
             }
             case "store-wall":
@@ -90,6 +92,7 @@ public partial class MainWindow
                 try { ok = StoreManager.UseWallpaper(S, Str(r, "id"), Str(r, "f")); } catch { ok = false; }
                 if (ok) { SaveSettings(); ApplyEverywhere(); Post(cw, new { t = "wall", file = S.WallpaperFile, ver = S.WallpaperVer, wallpaper = S.Wallpaper }); }
                 Post(cw, new { t = "toast", text = ok ? "Tapeta ustawiona." : "Nie udało się ustawić tapety." });
+                Post(cw, new { t = "store-state", installed = StoreManager.State(S) });
                 return true;
             }
         }

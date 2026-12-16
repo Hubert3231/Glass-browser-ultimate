@@ -761,6 +761,7 @@ public partial class MainWindow
             var name = "wallpaper" + ext;
             File.Copy(dlg.FileName, Path.Combine(AppData.Dir, name), true);
             S.WallpaperFile = name;
+            S.StoreWallpaper = "";
             S.WallpaperVer++;
             S.Wallpaper = "custom";
             SaveSettings();
@@ -880,21 +881,30 @@ public partial class MainWindow
         if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
         {
             _abRadius ??= ab.CornerRadius;
-            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 620.0 : double.PositiveInfinity };
+            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 960.0 : double.PositiveInfinity };
             ab.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
             ab.MaxWidth = wmax;
             _abMax = wmax;
             ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
             ab.MinHeight = lumen ? 30 : 32;
-            ab.CornerRadius = lumen ? new CornerRadius(8) : _abRadius.Value;
+            ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(8) : _abRadius.Value);
             if (_fill != null) _fill.CornerRadius = ab.CornerRadius;
         }
         if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(_addrFull);
         AddressBox.TextAlignment = lumen && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;
-        if (!_fs) WebHost.Margin = new Thickness(6, 0, 6, 6);
-        SidePanel.Margin = new Thickness(6, 0, 0, 6);
-        SidePanel.CornerRadius = new CornerRadius(16);
+        if (!_fs) WebHost.Margin = lumen ? new Thickness(2, 0, 2, 2) : new Thickness(6, 0, 6, 6);
+        SidePanel.Margin = lumen ? new Thickness(0, 0, 0, 2) : new Thickness(6, 0, 0, 6);
+        SidePanel.CornerRadius = lumen ? new CornerRadius(0) : new CornerRadius(16);
     }
+
+    private CornerRadius ShapeRadius(CornerRadius fallback) => S.SearchShape switch
+    {
+        "pill" => new CornerRadius(20),
+        "round" => new CornerRadius(13),
+        "soft" => new CornerRadius(8),
+        "square" => new CornerRadius(2),
+        _ => fallback,
+    };
 
     private void ApplyStylePreset()
     {
@@ -902,7 +912,7 @@ public partial class MainWindow
         {
             if (!S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "lumen-light"; S.Accent = "#0A84FF"; }
             S.TabLayout = "top"; S.Density = "normal"; S.TabStyle = "lumen"; S.IconPack = "line";
-            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = false;
+            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = true;
             S.BookmarksBar = "newtab"; S.Transparency = true; S.AddressWidth = "auto"; S.SearchPos = "center";
             S.ToolbarLeft = new List<string> { "sidebar", "back", "forward", "reload" };
             S.ToolbarRight = new List<string> { "download", "reader", "share", "newtab", "overview", "menu" };

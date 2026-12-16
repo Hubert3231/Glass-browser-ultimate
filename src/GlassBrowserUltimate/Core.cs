@@ -96,6 +96,10 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public string SearchShape { get; set; } = "auto";         // auto, pill, round, soft, square
+    public List<string> LumenOrder { get; set; } = new() { "favorites", "privacy", "reading", "widgets" };
+    public List<string> LumenHidden { get; set; } = new();
+    public string StoreWallpaper { get; set; } = "";          // "id/plik" tapety ze sklepu, która jest w użyciu
     public bool AlwaysTabBar { get; set; }                    // Lumen: zawsze pokazuj pasek kart
     public List<StoreItem> StoreInstalled { get; set; } = new();
     public List<ReadItem> ReadingList { get; set; } = new();
@@ -216,6 +220,12 @@ internal sealed class Settings
         if (Theme == "air-night") Theme = "lumen-dark";
         ReadingList ??= new();
         BlockedTop ??= new();
+        if (!new[] { "auto", "pill", "round", "soft", "square" }.Contains(SearchShape)) SearchShape = "auto";
+        var lumenSecs = new[] { "favorites", "privacy", "reading", "widgets" };
+        LumenOrder = (LumenOrder ?? new()).Where(lumenSecs.Contains).Distinct().ToList();
+        foreach (var k in lumenSecs) if (!LumenOrder.Contains(k)) LumenOrder.Add(k);
+        LumenHidden = (LumenHidden ?? new()).Where(lumenSecs.Contains).Distinct().ToList();
+        StoreWallpaper ??= "";
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
         var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist", "sidebar", "overview" };

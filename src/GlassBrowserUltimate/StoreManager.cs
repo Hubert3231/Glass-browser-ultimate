@@ -75,6 +75,10 @@ internal static class StoreManager
         files = x.Type == "wallpapers" ? x.Files.Where(IsImage).ToList() : new List<string>(),
         presets = x.Type == "presets" ? PresetNames(x.Id) : new List<string>(),
         links = x.Type == "quicklinks" ? LinkCount(x.Id) : 0,
+        linksAdded = x.Type == "quicklinks" ? LinksPresent(s, x.Id) : 0,
+        active = IsActive(s, x),
+        activeFile = x.Type == "wallpapers" && s.Wallpaper == "custom" && s.StoreWallpaper.StartsWith(x.Id + "/", StringComparison.Ordinal) ? s.StoreWallpaper[(x.Id.Length + 1)..] : "",
+        activeTheme = x.Type == "themes" && x.Added.Contains(s.Theme) ? s.Theme : "",
         themes = x.Type == "themes" ? s.CustomThemes.Where(c => x.Added.Contains(c.Id)).Select(c => new ThemeRef(c.Id, c.Name)).ToList() : new List<ThemeRef>(),
     }).ToList();
 
@@ -219,6 +223,29 @@ internal static class StoreManager
         }
     }
 
+    private static bool IsActive(Settings s, StoreItem x) => x.Type switch
+    {
+        "userscript" => x.Enabled,
+        "themes" => x.Added.Contains(s.Theme),
+        "wallpapers" => s.Wallpaper == "custom" && s.StoreWallpaper.StartsWith(x.Id + "/", StringComparison.Ordinal),
+        "quicklinks" => LinksPresent(s, x.Id) > 0,
+        _ => false,
+    };
+
+    public static int LinksPresent(Settings s, string id)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir, id, "links.json")));
+            return doc.RootElement.EnumerateArray().Count(l =>
+            {
+                var url = (l.GetProperty("url").GetString() ?? "").TrimEnd('/');
+                return s.UserTiles.Any(t => string.Equals(t.Url.TrimEnd('/'), url, StringComparison.OrdinalIgnoreCase));
+            });
+        }
+        catch { return 0; }
+    }
+
     public static int LinkCount(string id)
     {
         try
@@ -258,6 +285,7 @@ internal static class StoreManager
         var it = s.StoreInstalled.FirstOrDefault(x => x.Id == id);
         if (it == null || !IdRe.IsMatch(id)) return;
         try { var d = Path.Combine(Dir, id); if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
+        if (it.Type == "wallpapers" && s.StoreWallpaper.StartsWith(id + "/", StringComparison.Ordinal)) s.StoreWallpaper = "";
         if (it.Type == "themes")
         {
             s.CustomThemes.RemoveAll(c => it.Added.Contains(c.Id));
@@ -308,6 +336,7 @@ internal static class StoreManager
         var name = "wallpaper" + Path.GetExtension(file).ToLowerInvariant();
         File.Copy(p, Path.Combine(AppData.Dir, name), true);
         s.WallpaperFile = name;
+        s.StoreWallpaper = id + "/" + file;
         s.WallpaperVer++;
         s.Wallpaper = "custom";
         return true;
