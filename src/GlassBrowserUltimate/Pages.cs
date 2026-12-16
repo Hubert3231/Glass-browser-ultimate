@@ -106,6 +106,24 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 .tile{position:relative}.tedit{position:absolute;top:6px;right:8px;font-size:12px;opacity:0;transition:opacity .15s;padding:2px 6px;border-radius:8px;background:var(--hover);z-index:2}.tile:hover .tedit{opacity:.9}
 .tadd .ic.plus{background:transparent;border:2px dashed var(--edge);font-size:24px;display:grid;place-items:center}.tadd{cursor:pointer;opacity:.75}.tadd:hover{opacity:1}.tlink{grid-column:1/-1;text-align:center;font-size:12px;opacity:.7;cursor:pointer;margin-top:4px}
 #abg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.lumen .nt{justify-content:flex-start;padding-top:10vh}
+.lumen #tiles{width:min(720px,92vw);grid-template-columns:repeat(auto-fill,96px);justify-content:start;gap:20px 12px}
+.lumen .tile{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0;width:96px}
+.lumen .tile:hover{transform:none;box-shadow:none;background:transparent}
+.lumen .tile .ic{width:64px;height:64px;border-radius:15px;font-size:26px;box-shadow:0 2px 8px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.12);transition:transform .18s}
+.lumen .tile:hover .ic{transform:scale(1.07)}
+.lumen .tile span{font-size:11.5px;margin-top:6px;opacity:.9;max-width:92px}
+.lumen .tadd .ic.plus{border-radius:15px}
+.lsec{width:min(720px,92vw);font-size:13px;font-weight:600;opacity:.65;margin:34px 0 12px;text-align:left}
+.lumen .lm{display:flex;flex-direction:column;width:min(720px,92vw);margin-top:0;gap:0}
+.lumen .lc.lp{flex-direction:row;align-items:center;gap:16px;cursor:pointer;padding:16px 20px;border-radius:16px}
+.lpt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lrow{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;width:100%}
+.lcard{flex:0 0 200px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;animation:fade .45s ease backwards}
+.lcard:hover{transform:translateY(-3px);box-shadow:0 14px 28px -18px rgba(0,0,0,.5)}
+.lth{height:92px;display:grid;place-items:center;font-size:30px;font-weight:300;background:var(--field)}
+.ltt{padding:10px 12px 2px;font-size:13px;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lcard .sm{padding:0 12px 10px}
 .lm{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;width:min(900px,92vw);margin-top:28px}
 .lc{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:18px 20px;backdrop-filter:blur(14px);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .lc:hover{transform:translateY(-3px);box-shadow:0 20px 40px -26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -223,10 +241,17 @@ if(!D.utInit&&!utiles.length&&D.tiles&&D.tiles.length){utiles=D.tiles.slice(0,8)
 drawTiles();
 sortable(tiles,c=>c.dataset.id,keys=>{utiles.sort((a,b)=>keys.indexOf(a.Id)-keys.indexOf(b.Id));utsave();});
 startBg(D.animBg);
-setTimeout(()=>{if(!D.lumen)return;WI.readlist='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';const lm=el('div',{class:'lm'});tiles.after(lm);const p=D.privacy||{total:0,top:[]};
- lm.append(el('div',{class:'lc',onclick:()=>{location.href='https://gb.internal/privacy';}},el('div',{class:'lh'},wIcon('blocker'),el('b',{},'Raport prywatności')),el('div',{class:'lbig'},(p.total||0).toLocaleString('pl-PL')),el('div',{class:'sm'},'zablokowanych elementów śledzących i reklam'),...(p.top||[]).map(t=>el('div',{class:'sm'},t.host+' · '+t.n))));
+setTimeout(()=>{if(!D.lumen)return;WI.readlist='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';
+ const sec=t=>el('div',{class:'lsec'},t);
+ const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
+ tiles.before(sec('Ulubione'));
+ const lm=el('div',{class:'lm'});tiles.after(lm);
+ const p=D.privacy||{total:0,top:[]};
+ const note=p.total?('Zablokowano '+p.total.toLocaleString('pl-PL')+' elementów śledzących i reklam.'):'Blokowanie śledzenia jest włączone.';
+ lm.append(sec('Raport prywatności'),el('div',{class:'lc lp',onclick:()=>{location.href='https://gb.internal/privacy';}},wIcon('blocker'),el('div',{class:'lpt'},el('b',{},note),el('div',{class:'sm'},(p.top&&p.top.length)?'Najczęściej: '+p.top.map(t=>t.host).join(', '):'Przeglądaj strony, a tutaj zobaczysz, co zablokowano.'))));
  const r=D.reading||[];
- lm.append(el('div',{class:'lc'},el('div',{class:'lh',onclick:()=>{location.href='https://gb.internal/reading';}},wIcon('readlist'),el('b',{},'Lista czytelnicza')),...(r.length?r.map(x=>el('a',{class:'lr',href:x.Url},x.Title||x.Url)):[el('div',{class:'sm'},'Pusta. Dodaj strony ikoną listy na pasku narzędzi.')])));},0);
+ lm.append(sec('Lista czytelnicza'),el('div',{class:'lrow'},...(r.length?r.map(x=>el('a',{class:'lcard',href:x.Url},el('div',{class:'lth'},(host(x.Url)||'?').charAt(0).toUpperCase()),el('div',{class:'ltt'},x.Title||x.Url),el('div',{class:'sm'},host(x.Url)))):[el('div',{class:'sm'},'Pusta. Dodasz strony ikoną listy na pasku narzędzi.')])));
+},0);
 const sg=el('div',{id:'sg'});f.append(sg);let sgItems=[],sgI=-1;
 const sgHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
 const sgDraw=()=>{sg.replaceChildren();if(!sgItems.length){sg.style.display='none';return;}sg.style.display='block';
@@ -519,7 +544,7 @@ drawW();
                 ["back"] = Icons.PathOf("back"), ["forward"] = Icons.PathOf("forward"), ["reload"] = Icons.PathOf("reload"), ["home"] = Icons.PathOf("home"),
                 ["download"] = Icons.PathOf("download"), ["menu"] = Icons.PathOf("menu"), ["media"] = Icons.PathOf("music"), ["bookmarks"] = Icons.PathOf("star"),
                 ["history"] = Icons.PathOf("history"), ["settings"] = Icons.PathOf("settings"), ["newwindow"] = Icons.PathOf("globe"),
-                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"), ["reader"] = Icons.PathOf("reader"), ["share"] = Icons.PathOf("share"), ["readlist"] = Icons.PathOf("readlist"),
+                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"), ["reader"] = Icons.PathOf("reader"), ["share"] = Icons.PathOf("share"), ["readlist"] = Icons.PathOf("readlist"), ["sidebar"] = Icons.PathOf("sidebar"), ["overview"] = Icons.PathOf("overview"),
             },
             walls = Themes.Wallpapers.Select(kv => new { id = kv.Key, grad = Themes.PageGradient(kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3]) })
                 .Concat(Themes.Scenes.Keys.Select(k => new { id = k, grad = Themes.SceneCss(k)! })),
@@ -636,7 +661,7 @@ function profSection(){const box=el('div');
    el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px'},c,n,btn('Dodaj profil',()=>{if(n.value.trim())post({t:'prof-add',name:n.value.trim(),color:c.value});},'pri')));}
  draw();window.__profDraw=draw;return sec('profile','Profile','Osobne ciasteczka i konta w jednym oknie.',box);}
 const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset','Zachód słońca'],['forest','Las'],['graphite','Grafit'],['candy','Cukierek']];
-const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza'};
+const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza',sidebar:'Panel boczny',overview:'Przegląd kart'};
 function tbIco(k){return svgi((D.tbIcons&&D.tbIcons[k])||'M12 12h.01');}
 function svgi(d){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',d);s.append(p);return s;}
 function securitySection(){const box=el('div');
@@ -1119,8 +1144,8 @@ draw();
 """;
         const string script = """
 const BASE=D.baseUrl;let index=null,inst=D.installed||[],filter='all',query='',busy={},err='';
-const TYPES=[['all','Wszystko'],['wallpapers','Tapety'],['themes','Motywy'],['presets','Układy'],['userscript','Funkcje'],['installed','Zainstalowane']];
-const TNAME={wallpapers:'Tapety',themes:'Motywy',presets:'Układy',userscript:'Funkcja'};
+const TYPES=[['all','Wszystko'],['wallpapers','Tapety'],['themes','Motywy'],['presets','Układy'],['quicklinks','Ulubione'],['userscript','Funkcje'],['installed','Zainstalowane']];
+const TNAME={wallpapers:'Tapety',themes:'Motywy',presets:'Układy',quicklinks:'Ulubione',userscript:'Funkcja'};
 const root=el('div',{class:'st'});document.body.append(root);
 const instOf=id=>inst.find(x=>x.id===id);
 const kb=e=>Math.round((e.files||[]).reduce((a,f)=>a+f.size,0)/1024);
@@ -1131,6 +1156,7 @@ function extras(i){
  if(i.type==='wallpapers')return el('div',{class:'sx'},(i.files||[]).map(f=>el('img',{class:'th',title:'Ustaw jako tapetę',src:'https://gb.internal/store-file?id='+i.id+'&f='+encodeURIComponent(f),onclick:()=>post({t:'store-wall',id:i.id,f:f})})));
  if(i.type==='themes')return el('div',{class:'sx'},(i.themes||[]).map(t=>el('button',{class:'b sm',onclick:()=>post({t:'store-theme',id:t.id})},'Użyj: '+t.name)));
  if(i.type==='presets')return el('div',{class:'sx'},(i.presets||[]).map((n,k)=>el('button',{class:'b sm',onclick:()=>post({t:'store-apply',id:i.id,index:k})},'Zastosuj: '+n)));
+ if(i.type==='quicklinks')return el('div',{class:'sx'},el('button',{class:'b sm',onclick:()=>post({t:'store-links',id:i.id})},'Dodaj '+(i.links||0)+' stron do ulubionych'));
  if(i.type==='userscript'){const c=el('input',{type:'checkbox'});c.checked=!!i.enabled;c.onchange=()=>post({t:'store-toggle',id:i.id,enabled:c.checked});return el('label',{class:'sx',style:'align-items:center;gap:8px;cursor:pointer'},c,el('span',{},'Włączone (działa po otwarciu strony ponownie)'));}
  return null;}
 function card(e){const i=instOf(e.id),upd=i&&e.version&&i.version!==e.version;

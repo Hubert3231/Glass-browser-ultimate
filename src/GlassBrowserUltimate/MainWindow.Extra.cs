@@ -297,7 +297,7 @@ public partial class MainWindow
             case "rl-clear": S.ReadingList.RemoveAll(x => x.Read); SaveSettings(); return true;
             case "privacy-reset": S.TotalBlocked = 0; S.BlockedTop.Clear(); SaveSettings(); return true;
             case "store-load": case "store-install": case "store-remove": case "store-toggle":
-            case "store-apply": case "store-theme": case "store-wall":
+            case "store-apply": case "store-theme": case "store-wall": case "store-links":
                 return HandleStoreMessage(cw, type, r);
             case "glass-reapply":
                 ApplyEverywhere();
@@ -795,22 +795,101 @@ public partial class MainWindow
     // ---------- styl interfejsu: klasyczny / Air ----------
 
     private CornerRadius? _abRadius;
+    private double _abMax = double.PositiveInfinity;
+    private bool _tabBarShown = true;
+
+    private void ArrangeLumenRows(bool lumen)
+    {
+        if (_fs) return;
+        var toolH = S.Density == "compact" ? 40 : S.Density == "comfy" ? 52 : 46;
+        var winPanel = MinBtn.Parent as Panel;
+        if (lumen)
+        {
+            Grid.SetRow(ToolBarGrid, 0);
+            Grid.SetRow(TitleBar, 1);
+            RootGrid.RowDefinitions[0].Height = new GridLength(toolH);
+            var show = S.TabLayout == "top" && (_tabs.Count > 1 || S.AlwaysTabBar);
+            _tabBarShown = show;
+            ToolRow.Height = new GridLength(show ? 34 : 0);
+            if (winPanel != null && !ReferenceEquals(winPanel.Parent, ToolBarGrid))
+            {
+                (winPanel.Parent as Panel)?.Children.Remove(winPanel);
+                if (ToolBarGrid.ColumnDefinitions.Count < 4) ToolBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(winPanel, 3);
+                ToolBarGrid.Children.Add(winPanel);
+            }
+        }
+        else
+        {
+            Grid.SetRow(ToolBarGrid, 1);
+            Grid.SetRow(TitleBar, 0);
+            RootGrid.RowDefinitions[0].Height = new GridLength(44);
+            _tabBarShown = true;
+            if (winPanel != null && ReferenceEquals(winPanel.Parent, ToolBarGrid))
+            {
+                ToolBarGrid.Children.Remove(winPanel);
+                Grid.SetColumn(winPanel, 3);
+                TitleBar.Children.Add(winPanel);
+                if (ToolBarGrid.ColumnDefinitions.Count > 3) ToolBarGrid.ColumnDefinitions.RemoveAt(3);
+            }
+        }
+    }
+
+    private readonly Dictionary<object, int> _rowAnim = new();
+
+    /// <summary>Płynna zmiana wysokości wiersza (np. pojawianie się paska kart).</summary>
+    private void AnimateRow(RowDefinition row, double to, int ms)
+    {
+        var from = row.Height.Value;
+        if (!S.Animations || Math.Abs(from - to) < 0.5) { row.Height = new GridLength(to); return; }
+        var token = _rowAnim.TryGetValue(row, out var n) ? n + 1 : 1;
+        _rowAnim[row] = token;
+        var start = DateTime.UtcNow;
+        EventHandler? h = null;
+        h = (_, _) =>
+        {
+            if (_rowAnim.TryGetValue(row, out var cur) && cur != token) { CompositionTarget.Rendering -= h!; return; }
+            var t = Math.Min(1, (DateTime.UtcNow - start).TotalMilliseconds / ms);
+            var e = 1 - Math.Pow(1 - t, 3);
+            row.Height = new GridLength(from + (to - from) * e);
+            if (t >= 1) CompositionTarget.Rendering -= h!;
+        };
+        CompositionTarget.Rendering += h;
+    }
+
+    private void UpdateTabBarVisibility()
+    {
+        if (S.UiStyle != "lumen" || _fs) { _tabBarShown = true; return; }
+        var want = S.TabLayout == "top" && (_tabs.Count > 1 || S.AlwaysTabBar);
+        if (want == _tabBarShown) return;
+        _tabBarShown = want;
+        AnimateRow(ToolRow, want ? 34 : 0, 220);
+    }
 
     private void ApplyUiStyle()
     {
         var lumen = S.UiStyle == "lumen";
+        var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(this);
+        if (chrome != null && !_fs) chrome.CaptionHeight = lumen ? 0 : 44;
+        LoadBar.Visibility = lumen ? Visibility.Collapsed : Visibility.Visible;
+        LogoImg.Visibility = lumen ? Visibility.Collapsed : Visibility.Visible;
         TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
         ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
         ToolBarGrid.Margin = new Thickness(0);
+        ArrangeLumenRows(lumen);
         if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
         {
             _abRadius ??= ab.CornerRadius;
-            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 640.0 : double.PositiveInfinity };
+            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 620.0 : double.PositiveInfinity };
+            ab.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
             ab.MaxWidth = wmax;
+            _abMax = wmax;
             ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-            ab.MinHeight = lumen ? 34 : 32;
-            ab.CornerRadius = lumen ? new CornerRadius(10) : _abRadius.Value;
+            ab.MinHeight = lumen ? 30 : 32;
+            ab.CornerRadius = lumen ? new CornerRadius(8) : _abRadius.Value;
+            if (_fill != null) _fill.CornerRadius = ab.CornerRadius;
         }
+        if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(_addrFull);
         AddressBox.TextAlignment = lumen && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;
         if (!_fs) WebHost.Margin = new Thickness(6, 0, 6, 6);
         SidePanel.Margin = new Thickness(6, 0, 0, 6);
@@ -822,11 +901,11 @@ public partial class MainWindow
         if (S.UiStyle == "lumen")
         {
             if (!S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "lumen-light"; S.Accent = "#0A84FF"; }
-            S.TabLayout = "top"; S.Density = "normal"; S.TabStyle = "semi"; S.IconPack = "line";
-            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = true;
+            S.TabLayout = "top"; S.Density = "normal"; S.TabStyle = "lumen"; S.IconPack = "line";
+            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = false;
             S.BookmarksBar = "newtab"; S.Transparency = true; S.AddressWidth = "auto"; S.SearchPos = "center";
-            S.ToolbarLeft = new List<string> { "back", "forward", "reload" };
-            S.ToolbarRight = new List<string> { "reader", "share", "readlist", "download", "menu" };
+            S.ToolbarLeft = new List<string> { "sidebar", "back", "forward", "reload" };
+            S.ToolbarRight = new List<string> { "download", "reader", "share", "newtab", "overview", "menu" };
         }
         else
         {

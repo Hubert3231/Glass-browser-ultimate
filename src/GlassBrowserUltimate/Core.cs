@@ -96,6 +96,7 @@ internal sealed class Settings
     public List<string> ToolbarLeft { get; set; } = new() { "back", "forward", "reload", "home" };
     public List<string> ToolbarRight { get; set; } = new() { "media", "download", "menu" };
     public bool SideBookmarks { get; set; } = true;
+    public bool AlwaysTabBar { get; set; }                    // Lumen: zawsze pokazuj pasek kart
     public List<StoreItem> StoreInstalled { get; set; } = new();
     public List<ReadItem> ReadingList { get; set; } = new();
     public Dictionary<string, int> BlockedTop { get; set; } = new();
@@ -188,7 +189,7 @@ internal sealed class Settings
     public void Validate()
     {
         if (!Themes.Exists(Theme)) Theme = "crystal";
-        if (!new[] { "round", "semi", "classic", "pill", "square", "leaf", "tall", "mini", "bubble" }.Contains(TabStyle)) TabStyle = "round";
+        if (!new[] { "round", "semi", "classic", "pill", "square", "leaf", "tall", "mini", "bubble", "lumen" }.Contains(TabStyle)) TabStyle = "round";
         if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "line";
         if (!new[] { "none", "aurora", "bubbles", "stars", "snow", "rain", "waves", "fireflies" }.Contains(AnimBg)) AnimBg = "none";
         SideWidth = Math.Clamp(SideWidth, 170, 420);
@@ -217,7 +218,7 @@ internal sealed class Settings
         BlockedTop ??= new();
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
-        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist" };
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist", "sidebar", "overview" };
         ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
         ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
         if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");

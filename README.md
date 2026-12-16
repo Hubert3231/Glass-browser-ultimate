@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 3.1
+# Glass Browser Ultimate 3.2
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -182,3 +182,12 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Lista czytelnicza**, **widok czytnika**, **raport prywatności** i **menu udostępniania** (przyciski do dodania na pasku narzędzi).
 - Subtelna krawędź szkła wokół okna, dopracowane kafelki i karty na stronie startowej.
 - Dokumentacja podpisywania aplikacji: `docs/PODPISYWANIE.md`; dodane pliki `LICENSE` i `SECURITY.md`.
+
+## Nowości w 3.2
+- **Styl Lumen dopracowany**: pasek narzędzi na górze, a pod nim pasek kart (pojawia się, gdy masz więcej niż jedną kartę), przyciski okna w pasku narzędzi,
+  wyśrodkowane pole adresu pokazujące samą domenę (po kliknięciu rozszerza się i pokazuje pełny adres), postęp ładowania jako wypełnienie pola adresu,
+  płaskie karty o równej szerokości z przyciskiem zamknięcia po najechaniu, jasny i ciemny motyw w neutralnych szarościach.
+- **Przegląd kart** (Ctrl+Shift+A albo przycisk na pasku): siatka miniatur wszystkich kart z płynną animacją.
+- **Przycisk panelu bocznego** na pasku narzędzi (przełącza karty u góry i z boku).
+- **Strona startowa Lumen**: sekcje „Ulubione”, „Raport prywatności” i „Lista czytelnicza”.
+- **Sklep**: nowy rodzaj rozszerzeń „Ulubione” (paczki stron dodawane do kafelków startowych); układ „Styl Lumen” do szybkiego przełączania.

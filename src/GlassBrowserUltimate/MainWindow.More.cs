@@ -173,4 +173,52 @@ public partial class MainWindow
     };
 
     private static bool IsRiskyFile(string name) => RiskyExt.Contains(System.IO.Path.GetExtension(name));
+
+    // ---------- Lumen: przeciąganie okna, postęp ładowania w polu adresu ----------
+
+    private Border? _fill;
+    private ScaleTransform? _fillScale;
+
+    private void InitLumenUi()
+    {
+        System.Windows.Input.MouseButtonEventHandler drag = (sender, e) =>
+        {
+            if (S.UiStyle != "lumen" || e.ChangedButton != System.Windows.Input.MouseButton.Left || !ReferenceEquals(e.OriginalSource, sender)) return;
+            if (e.ClickCount == 2) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; return; }
+            try { DragMove(); } catch { }
+        };
+        ToolBarGrid.MouseLeftButtonDown += drag;
+        TitleBar.MouseLeftButtonDown += drag;
+        AddressBox.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateAddress), DispatcherPriority.Background);
+
+        if (AddressBox.Parent is Grid g)
+        {
+            _fillScale = new ScaleTransform(0, 1);
+            _fill = new Border { IsHitTestVisible = false, RenderTransformOrigin = new Point(0, 0.5), RenderTransform = _fillScale, Opacity = 0 };
+            _fill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            Grid.SetColumnSpan(_fill, Math.Max(1, g.ColumnDefinitions.Count));
+            g.Children.Insert(0, _fill);
+        }
+    }
+
+    private void ProgressStart()
+    {
+        if (_fill == null || _fillScale == null || S.UiStyle != "lumen") return;
+        _fillScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        _fill.BeginAnimation(UIElement.OpacityProperty, null);
+        _fillScale.ScaleX = 0;
+        _fill.Opacity = 0.22;
+        _fillScale.BeginAnimation(ScaleTransform.ScaleXProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 0.8, TimeSpan.FromSeconds(5))
+        { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+    }
+
+    private void ProgressDone()
+    {
+        if (_fill == null || _fillScale == null) return;
+        var cur = _fillScale.ScaleX;
+        _fillScale.BeginAnimation(ScaleTransform.ScaleXProperty, new System.Windows.Media.Animation.DoubleAnimation(cur, 1, TimeSpan.FromMilliseconds(180)));
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(_fill.Opacity, 0, TimeSpan.FromMilliseconds(320)) { BeginTime = TimeSpan.FromMilliseconds(180) };
+        fade.Completed += (_, _) => { _fillScale.BeginAnimation(ScaleTransform.ScaleXProperty, null); _fillScale.ScaleX = 0; };
+        _fill.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
 }

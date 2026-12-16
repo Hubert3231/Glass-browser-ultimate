@@ -30,12 +30,12 @@ internal static class StoreManager
     private static readonly Regex FileRe = new("^[A-Za-z0-9._\\-]{1,80}$");
     private static readonly Regex ColorRe = new("^#[0-9a-fA-F]{6}$");
     private static readonly Regex MatchRe = new("^(\\*|[a-z0-9.\\-]+)$");
-    private static readonly HashSet<string> Types = new() { "wallpapers", "themes", "presets", "userscript" };
+    private static readonly HashSet<string> Types = new() { "wallpapers", "themes", "presets", "userscript", "quicklinks" };
     private static readonly HashSet<string> Kinds = new() { "dark-glass", "light-glass", "dark-solid", "light-solid" };
     private static readonly HashSet<string> ImgExt = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
     private static readonly HashSet<string> PresetKeys = new()
     {
-        "Accent", "Density", "TabStyle", "TabLayout", "IconPack", "AnimBg", "UiStyle", "SearchPos", "ClockPos", "Transparency", "Backdrop",
+        "Theme", "Accent", "Density", "TabStyle", "TabLayout", "IconPack", "AnimBg", "UiStyle", "SearchPos", "ClockPos", "Transparency", "Backdrop",
         "GlassDim", "Glass", "SideCompact", "SideBookmarks", "Animations", "AddressWidth", "BookmarksBar", "ShowTiles", "ShowWidgets",
         "ShowClock", "ShowTitle", "ShowSearch", "ToolbarLeft", "ToolbarRight",
     };
@@ -74,6 +74,7 @@ internal static class StoreManager
         id = x.Id, name = x.Name, type = x.Type, version = x.Version, enabled = x.Enabled,
         files = x.Type == "wallpapers" ? x.Files.Where(IsImage).ToList() : new List<string>(),
         presets = x.Type == "presets" ? PresetNames(x.Id) : new List<string>(),
+        links = x.Type == "quicklinks" ? LinkCount(x.Id) : 0,
         themes = x.Type == "themes" ? s.CustomThemes.Where(c => x.Added.Contains(c.Id)).Select(c => new ThemeRef(c.Id, c.Name)).ToList() : new List<ThemeRef>(),
     }).ToList();
 
@@ -124,6 +125,7 @@ internal static class StoreManager
                 case "themes": ApplyThemes(s, item, tmp); break;
                 case "presets": ValidatePresets(Path.Combine(tmp, "presets.json")); break;
                 case "userscript": ValidateScript(Path.Combine(tmp, "script.json"), Permissions(ext)); break;
+                case "quicklinks": ValidateLinks(Path.Combine(tmp, "links.json")); break;
             }
 
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
@@ -203,6 +205,50 @@ internal static class StoreManager
         if (!matches.OrderBy(x => x).SequenceEqual(permissions.OrderBy(x => x))) throw new InvalidDataException("Uprawnienia skryptu nie zgadzają się z opisem.");
         foreach (var key in new[] { "css", "js" })
             if (doc.RootElement.TryGetProperty(key, out var v) && (v.GetString() ?? "").Length > 100_000) throw new InvalidDataException("Skrypt jest za duży.");
+    }
+
+    private static void ValidateLinks(string path)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() is < 1 or > 24) throw new InvalidDataException("Zły plik ze stronami.");
+        foreach (var l in doc.RootElement.EnumerateArray())
+        {
+            var url = l.GetProperty("url").GetString() ?? "";
+            if (string.IsNullOrWhiteSpace(l.GetProperty("title").GetString()) || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                || !Uri.TryCreate(url, UriKind.Absolute, out _)) throw new InvalidDataException("Zły adres w paczce stron.");
+        }
+    }
+
+    public static int LinkCount(string id)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir, id, "links.json")));
+            return doc.RootElement.GetArrayLength();
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>Dodaje strony z paczki do kafelków ulubionych (bez duplikatów). Zwraca liczbę dodanych.</summary>
+    public static int ApplyLinks(Settings s, string id)
+    {
+        if (!IdRe.IsMatch(id) || s.StoreInstalled.All(x => x.Id != id)) return 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir, id, "links.json")));
+            var added = 0;
+            foreach (var l in doc.RootElement.EnumerateArray())
+            {
+                if (s.UserTiles.Count >= 40) break;
+                var url = l.GetProperty("url").GetString() ?? "";
+                if (s.UserTiles.Any(t => string.Equals(t.Url.TrimEnd('/'), url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))) continue;
+                s.UserTiles.Add(new UserTile { Id = Guid.NewGuid().ToString("N")[..8], Title = (l.GetProperty("title").GetString() ?? "").Trim(), Url = url });
+                added++;
+            }
+            s.UserTilesInit = true;
+            return added;
+        }
+        catch { return 0; }
     }
 
     // ---------- usuwanie i używanie ----------

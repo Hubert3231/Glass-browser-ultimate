@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         BmBar.DragLeave += (_, _) => ClearBarMarker();
         BmBar.Drop += BmBar_Drop;
         InitMoreUi();
+        InitLumenUi();
         AddressBox.GotKeyboardFocus += (_, _) => AnimateAddress(true);
         AddressBox.LostKeyboardFocus += (_, _) => AnimateAddress(false);
         AddressBox.TextChanged += (_, _) => UpdateSuggestions();
@@ -213,6 +214,7 @@ public partial class MainWindow : Window
 
     private void Select(BrowserTab tab)
     {
+        if (_ovLayer?.Visibility == Visibility.Visible) HideOverview();
         if (_current != null && _current != tab) _current.LastActive = DateTime.UtcNow;
         _current = tab;
         UpdateProfileButton();
@@ -294,6 +296,7 @@ public partial class MainWindow : Window
             if (t.Group?.Collapsed == true && t != _current) continue;
             panel.Children.Add(t.Header);
         }
+        UpdateTabBarVisibility();
     }
 
     private void UpdateTabWidths(bool animate)
@@ -308,8 +311,8 @@ public partial class MainWindow : Window
         var chips = TabStrip.Children.OfType<Border>().Where(b => b.Tag is TabGroup).Sum(b => (b.ActualWidth > 0 ? b.ActualWidth : 70) + 6);
         var pinned = visible.Count(t => t.Pinned);
         var normal = visible.Count - pinned;
-        var available = RootGrid.ActualWidth - 56 - 46 - 150 - chips - pinned * 44;
-        var max = S.TabWidth switch { "narrow" => 150.0, "wide" => 280.0, _ => 210.0 };
+        var available = RootGrid.ActualWidth - (S.UiStyle == "lumen" ? 70 : 252) - chips - pinned * 44;
+        var max = S.UiStyle == "lumen" ? 420.0 : S.TabWidth switch { "narrow" => 150.0, "wide" => 280.0, _ => 210.0 };
         var w = normal > 0 ? Math.Clamp(available / normal, 52, max) : max;
 
         foreach (var t in visible)
@@ -368,17 +371,32 @@ public partial class MainWindow : Window
         return S.SearchUrl(input);
     }
 
+    private string _addrFull = "";
+
+    private static string PrettyAddress(string url)
+    {
+        if ((url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && Uri.TryCreate(url, UriKind.Absolute, out var u))
+            return u.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? u.Host[4..] : u.Host;
+        return url;
+    }
+
+    private void SetAddressText(string full)
+    {
+        _addrFull = full;
+        AddressBox.Text = S.UiStyle == "lumen" ? PrettyAddress(full) : full;
+    }
+
     private void UpdateAddress()
     {
         if (AddressBox.IsKeyboardFocusWithin) return;
-        if (_current?.View.CoreWebView2 is not { } cw) { AddressBox.Text = ""; return; }
+        if (_current?.View.CoreWebView2 is not { } cw) { SetAddressText(""); return; }
         var src = cw.Source ?? "";
         if (src.StartsWith("https://gb.internal/", StringComparison.OrdinalIgnoreCase))
         {
             var p = src["https://gb.internal/".Length..].Trim('/');
-            AddressBox.Text = p == "newtab" || p == "" ? "" : "gb://" + p;
+            SetAddressText(p == "newtab" || p == "" ? "" : "gb://" + p);
         }
-        else AddressBox.Text = src == "about:blank" ? "" : src;
+        else SetAddressText(src == "about:blank" ? "" : src);
     }
 
     private void UpdateNav()
@@ -428,8 +446,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddressBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+    private void AddressBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (S.UiStyle == "lumen" && _addrFull.Length > 0 && AddressBox.Text != _addrFull) AddressBox.Text = _addrFull;
         Dispatcher.BeginInvoke(new Action(() => AddressBox.SelectAll()));
+    }
 
     private void BackBtn_Click(object sender, RoutedEventArgs e) { var cw = _current?.View.CoreWebView2; if (cw != null && cw.CanGoBack) cw.GoBack(); }
     private void FwdBtn_Click(object sender, RoutedEventArgs e) { var cw = _current?.View.CoreWebView2; if (cw != null && cw.CanGoForward) cw.GoForward(); }
@@ -470,6 +491,7 @@ public partial class MainWindow : Window
     {
         var combo = ComboOf(e);
         if (combo == null) return;
+        if (combo == "escape" && _ovLayer?.Visibility == Visibility.Visible) { HideOverview(); e.Handled = true; return; }
         if (combo == "escape" && _fs && _fsManual) { _fsManual = false; SetFullscreen(false); e.Handled = true; return; }
         if (combo == "escape" && FindBar.Visibility == Visibility.Visible) { CloseFind(); e.Handled = true; return; }
         // pola tekstowe (adres, wyszukiwanie) zachowują zwykłe skróty edycji
@@ -483,6 +505,7 @@ public partial class MainWindow : Window
         switch (combo)
         {
             case "ctrl+t": _ = NewTabAndFocusAsync(false); return true;
+            case "ctrl+shift+a": ToggleOverview(); return true;
             case "f11": if (_fs) { _fsManual = false; SetFullscreen(false); } else { _fsManual = true; SetFullscreen(true); } return true;
             case "ctrl+n": OpenNewWindow(); return true;
             case "ctrl+shift+n": OpenNewWindow(null, true); return true;

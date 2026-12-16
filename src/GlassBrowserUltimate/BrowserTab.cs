@@ -50,6 +50,8 @@ internal sealed class BrowserTab
     public bool Loading, Suspended, Playing, Muted, NeedsTranslate, MediaSeen;
     public DateTime LastAudible = DateTime.MinValue;
     public string LastNavUrl = "";
+    public ImageSource? Thumb;
+    private bool _lumen;
     public DateTime MediaAt = DateTime.MinValue;
     public DateTime LastActive = DateTime.UtcNow;
     public List<string> ScriptIds = new();
@@ -126,8 +128,12 @@ internal sealed class BrowserTab
             Favicon.Margin = Pinned ? new Thickness(0) : new Thickness(11, 0, 0, 0);
             TitleText.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
             CloseBtn.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
+            _lumen = s.TabStyle == "lumen";
+            TitleText.HorizontalAlignment = _lumen ? HorizontalAlignment.Center : HorizontalAlignment.Left;
             switch (s.TabStyle)
             {
+                case "lumen":
+                    Header.CornerRadius = new CornerRadius(8); Header.Height = 28; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "semi":
                     Header.CornerRadius = new CornerRadius(6); Header.Height = 34; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "classic":
@@ -149,6 +155,7 @@ internal sealed class BrowserTab
             }
         }
         GroupTint.CornerRadius = Header.CornerRadius;
+        if (_side) { _lumen = false; TitleText.HorizontalAlignment = HorizontalAlignment.Left; }
         HookCloseHover();
         UpdateGroupBar();
         ApplyIcons(s.IconPack);
@@ -169,7 +176,7 @@ internal sealed class BrowserTab
     }
 
     // w panelu bbocznym przycisk zamknięcia pojawia się dopiero po najechaniu (jak w Zen)
-    private void UpdateCloseVis() => CloseBtn.Opacity = _side && !_selected && !Header.IsMouseOver ? 0 : 1;
+    private void UpdateCloseVis() => CloseBtn.Opacity = (_side || _lumen) && !_selected && !Header.IsMouseOver ? 0 : 1;
 
     private void UpdateGroupBar()
     {

@@ -163,6 +163,7 @@ public partial class MainWindow
 
     private void SetLoadBar(bool loading)
     {
+        if (S.UiStyle == "lumen") { if (loading) ProgressStart(); else ProgressDone(); return; }
         LoadBar.BeginAnimation(WidthProperty, null);
         LoadBar.BeginAnimation(OpacityProperty, null);
         var full = Math.Max(ToolBarGrid.ActualWidth, 200);
@@ -997,7 +998,7 @@ public partial class MainWindow
         else
         {
             Topmost = false;
-            if (chrome != null) { chrome.CaptionHeight = 44; chrome.ResizeBorderThickness = new Thickness(6); }
+            if (chrome != null) { chrome.CaptionHeight = S.UiStyle == "lumen" ? 0 : 44; chrome.ResizeBorderThickness = new Thickness(6); }
             RootGrid.RowDefinitions[0].Height = new GridLength(44);
             TitleBar.Visibility = Visibility.Visible;
             ToolBarGrid.Visibility = Visibility.Visible;

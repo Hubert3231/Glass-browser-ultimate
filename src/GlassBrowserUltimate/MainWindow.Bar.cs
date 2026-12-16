@@ -242,6 +242,14 @@ public partial class MainWindow
             case "download": b = DownloadBtn; break;
             case "menu": b = MenuBtn; break;
             case "media": b = MediaBtn; break;
+            case "sidebar":
+                b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Panel boczny", Content = Icons.Vector("sidebar", 18) };
+                b.Click += (_, _) => { S.TabLayout = S.TabLayout == "side" ? "top" : "side"; SaveSettings(); ApplyEverywhere(); };
+                break;
+            case "overview":
+                b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Przegląd kart (Ctrl+Shift+A)", Content = Icons.Vector("overview", 18) };
+                b.Click += (_, _) => ToggleOverview();
+                break;
             case "share":
                 b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Udostępnij", Content = Icons.Vector("share", 18) };
                 { var anchor = b; b.Click += (_, _) => ShowShareMenu(anchor); }
@@ -294,6 +302,8 @@ public partial class MainWindow
     private void AnimateAddress(bool focused)
     {
         AddressBox.TextAlignment = S.UiStyle == "lumen" && !focused ? TextAlignment.Center : TextAlignment.Left;
+        if (S.UiStyle == "lumen" && S.Animations && !double.IsInfinity(_abMax) && (AddressBox.Parent as FrameworkElement)?.Parent is Border wide)
+            wide.BeginAnimation(FrameworkElement.MaxWidthProperty, new DoubleAnimation(focused ? Math.Max(_abMax, 860) : _abMax, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         if (!S.Animations) return;
         if ((AddressBox.Parent as FrameworkElement)?.Parent is not Border ab) return;
         var accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;

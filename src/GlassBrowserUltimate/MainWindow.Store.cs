@@ -61,9 +61,18 @@ public partial class MainWindow
                 Post(cw, new { t = "store-state", installed = StoreManager.State(S) });
                 return true;
             }
+            case "store-links":
+            {
+                var n = StoreManager.ApplyLinks(S, Str(r, "id"));
+                if (n > 0) SaveSettings();
+                Post(cw, new { t = "toast", text = n > 0 ? "Dodano " + n + " stron do ulubionych." : "Te strony już są w ulubionych." });
+                return true;
+            }
             case "store-apply":
             {
+                var before = S.UiStyle;
                 var ok = StoreManager.ApplyPreset(S, Str(r, "id"), r.GetProperty("index").GetInt32());
+                if (ok && S.UiStyle != before) ApplyStylePreset();
                 if (ok) { SaveSettings(); ApplyEverywhere(); }
                 Post(cw, new { t = "toast", text = ok ? "Układ zastosowany." : "Nie udało się zastosować układu." });
                 return true;
