@@ -242,6 +242,11 @@ public partial class MainWindow
             case "download": b = DownloadBtn; break;
             case "menu": b = MenuBtn; break;
             case "media": b = MediaBtn; break;
+            case "focus":
+                b = _focusBtn = new Button { Style = (Style)FindResource("IconButton") };
+                { var anchor = b; b.Click += (_, _) => ShowFocusMenu(anchor); }
+                UpdateFocusButton();
+                break;
             case "sidebar":
                 b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = "Panel boczny", Content = Icons.Vector("sidebar", 18) };
                 b.Click += (_, _) => { S.TabLayout = S.TabLayout == "side" ? "top" : "side"; SaveSettings(); ApplyEverywhere(); };
@@ -275,6 +280,9 @@ public partial class MainWindow
                     "settings" => ("settings", "Ustawienia", (Action)(() => _ = AddTabAsync("gb://settings"))),
                     "fullscreen" => ("max", "Pełny ekran (F11)", (Action)(() => { if (_fs) { _fsManual = false; SetFullscreen(false); } else { _fsManual = true; SetFullscreen(true); } })),
                     "newtab" => ("newtab", "Nowa karta", (Action)(() => _ = AddTabAsync(NewTabUrl))),
+                    "palette" => ("find", "Paleta poleceń (Ctrl+Shift+P)", (Action)(() => ShowPalette())),
+                    "screenshot" => ("camera", "Zrzut ekranu strony", (Action)(() => _ = ScreenshotAsync())),
+                    "pip" => ("pip", "Obraz w obrazie", (Action)(() => TogglePip())),
                     _ => ("globe", "Nowe okno", (Action)(() => OpenNewWindow())),
                 };
                 b = new Button { Style = (Style)FindResource("IconButton"), ToolTip = tip, Content = Icons.Vector(icon, 18) };
@@ -333,6 +341,7 @@ public partial class MainWindow
 
     private void CheckReminders()
     {
+        CheckFocus();
         var due = new List<ReminderInfo>();
         var now = DateTime.Now;
         foreach (var r in S.Reminders)

@@ -35,6 +35,7 @@ public partial class MainWindow
         ApplyToolbarLayout();
         UpdateProfileButton();
         ApplyAppIcon();
+        ApplyPageThemeAll();
         RefreshSideBookmarks();
         foreach (var g in _groups) StyleChip(g);
         UpdateTabWidths(false);
@@ -795,6 +796,12 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Raport prywatności", "", () => _ = AddTabAsync("gb://privacy"), popup));
         stack.Children.Add(MenuRow("Widok czytnika", "", () => ToggleReader(), popup));
         stack.Children.Add(MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup));
+        stack.Children.Add(MenuRow("Paleta poleceń", "Ctrl+Shift+P", () => ShowPalette(), popup));
+        stack.Children.Add(MenuRow("Zrzut ekranu strony", "", () => _ = ScreenshotAsync(), popup));
+        stack.Children.Add(MenuRow("Obraz w obrazie", "", () => TogglePip(), popup));
+        stack.Children.Add(MenuRow("Tryb skupienia", "", () => ShowFocusMenu(MenuBtn), popup));
+        stack.Children.Add(MenuRow("Kolekcje kart", "", () => _ = AddTabAsync("gb://collections"), popup));
+        stack.Children.Add(MenuRow("Zapisz karty jako kolekcję", "", () => SaveCollection(), popup));
 
         stack.Children.Add(MenuSep());
         stack.Children.Add(MenuSection("Strona", false, new UIElement[]

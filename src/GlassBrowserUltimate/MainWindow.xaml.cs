@@ -506,6 +506,7 @@ public partial class MainWindow : Window
         {
             case "ctrl+t": _ = NewTabAndFocusAsync(false); return true;
             case "ctrl+shift+a": ToggleOverview(); return true;
+            case "ctrl+shift+p": case "ctrl+k": ShowPalette(); return true;
             case "f11": if (_fs) { _fsManual = false; SetFullscreen(false); } else { _fsManual = true; SetFullscreen(true); } return true;
             case "ctrl+n": OpenNewWindow(); return true;
             case "ctrl+shift+n": OpenNewWindow(null, true); return true;

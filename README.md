@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 3.3
+# Glass Browser Ultimate 3.4
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -199,3 +199,13 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Strona startowa Lumen jest edytowalna**: przycisk „Dostosuj stronę” – widoczność i kolejność sekcji (Ulubione, Raport prywatności, Lista czytelnicza, Kafelki),
   pole wyszukiwania (włącz/wyłącz, położenie, kształt), zegar, tytuł i animowane tło. W Lumen pole wyszukiwania jest domyślnie włączone.
 - **Sklep**: widać, które rozszerzenia są włączone lub w użyciu (znaczniki „Włączone”, „W użyciu”, „Dodane”, pasek „Aktywne teraz”).
+
+## Nowości w 3.4
+- **Paleta poleceń** (Ctrl+Shift+P lub Ctrl+K, także przycisk na pasku): jedno pole do szukania kart, zakładek, historii, listy czytelniczej i poleceń (ustawienia, sklep, kolekcje, zrzut, tryb skupienia…).
+- **Tryb skupienia**: na zadany czas przeglądarka blokuje wybrane strony (lista w Ustawieniach), z odliczaniem i powiadomieniem na koniec.
+- **Kolekcje kart**: zapisuj zestawy otwartych kart i otwieraj je jednym kliknięciem (`gb://collections`).
+- **Zrzut ekranu strony** (zapis do Obrazów i do schowka) oraz **obraz w obrazie** dla wideo.
+- **Zoom zapamiętywany osobno dla każdej strony.**
+- **Motyw stron internetowych**: wymuś jasny lub ciemny wygląd stron, które to obsługują.
+- **Kopia ustawień**: eksport i import wszystkich ustawień do pliku.
+- Nowe przyciski na pasku narzędzi: paleta poleceń, zrzut ekranu, obraz w obrazie, tryb skupienia.

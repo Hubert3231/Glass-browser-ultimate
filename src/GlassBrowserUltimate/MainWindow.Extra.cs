@@ -286,6 +286,8 @@ public partial class MainWindow
                 SaveSettings();
                 return true;
             }
+            case "col-open": case "col-del": case "col-rename": case "settings-export": case "settings-import": case "focus-end": case "focus-start":
+                return HandleToolsMessage(type, r);
             case "rl-read":
             {
                 var u = Str(r, "url");

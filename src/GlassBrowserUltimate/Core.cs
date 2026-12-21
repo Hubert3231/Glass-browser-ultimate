@@ -100,6 +100,11 @@ internal sealed class Settings
     public List<string> LumenOrder { get; set; } = new() { "favorites", "privacy", "reading", "widgets" };
     public List<string> LumenHidden { get; set; } = new();
     public string StoreWallpaper { get; set; } = "";          // "id/plik" tapety ze sklepu, która jest w użyciu
+    public Dictionary<string, double> SiteZoom { get; set; } = new();
+    public string PageTheme { get; set; } = "auto";            // auto, light, dark
+    public long FocusUntil { get; set; }                        // koniec trybu skupienia (ticks UTC)
+    public List<string> FocusSites { get; set; } = new() { "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com", "reddit.com", "netflix.com", "twitch.tv" };
+    public List<TabCollection> Collections { get; set; } = new();
     public bool AlwaysTabBar { get; set; }                    // Lumen: zawsze pokazuj pasek kart
     public List<StoreItem> StoreInstalled { get; set; } = new();
     public List<ReadItem> ReadingList { get; set; } = new();
@@ -171,7 +176,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "StoreInstalled", "ReadingList", "BlockedTop", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "StoreInstalled", "ReadingList", "BlockedTop", "SiteZoom", "FocusUntil", "Collections", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -226,9 +231,14 @@ internal sealed class Settings
         foreach (var k in lumenSecs) if (!LumenOrder.Contains(k)) LumenOrder.Add(k);
         LumenHidden = (LumenHidden ?? new()).Where(lumenSecs.Contains).Distinct().ToList();
         StoreWallpaper ??= "";
+        SiteZoom ??= new();
+        if (!new[] { "auto", "light", "dark" }.Contains(PageTheme)) PageTheme = "auto";
+        FocusSites = (FocusSites ?? new()).Select(x => x.Trim().ToLowerInvariant().Replace("https://", "").Replace("http://", "").Replace("www.", "").TrimEnd('/'))
+            .Where(x => x.Length > 2 && !x.Contains(' ')).Distinct().Take(100).ToList();
+        Collections ??= new();
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
-        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist", "sidebar", "overview" };
+        var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist", "sidebar", "overview", "palette", "screenshot", "pip", "focus" };
         ToolbarLeft = (ToolbarLeft ?? new()).Where(knownTools.Contains).Distinct().ToList();
         ToolbarRight = (ToolbarRight ?? new()).Where(k => knownTools.Contains(k) && !ToolbarLeft.Contains(k)).Distinct().ToList();
         if (!ToolbarLeft.Contains("menu") && !ToolbarRight.Contains("menu")) ToolbarRight.Add("menu");

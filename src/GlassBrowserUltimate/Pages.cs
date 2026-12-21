@@ -579,7 +579,7 @@ drawW();
                 ["back"] = Icons.PathOf("back"), ["forward"] = Icons.PathOf("forward"), ["reload"] = Icons.PathOf("reload"), ["home"] = Icons.PathOf("home"),
                 ["download"] = Icons.PathOf("download"), ["menu"] = Icons.PathOf("menu"), ["media"] = Icons.PathOf("music"), ["bookmarks"] = Icons.PathOf("star"),
                 ["history"] = Icons.PathOf("history"), ["settings"] = Icons.PathOf("settings"), ["newwindow"] = Icons.PathOf("globe"),
-                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"), ["reader"] = Icons.PathOf("reader"), ["share"] = Icons.PathOf("share"), ["readlist"] = Icons.PathOf("readlist"), ["sidebar"] = Icons.PathOf("sidebar"), ["overview"] = Icons.PathOf("overview"),
+                ["fullscreen"] = Icons.PathOf("max"), ["newtab"] = Icons.PathOf("newtab"), ["profile"] = Icons.PathOf("profile"), ["reader"] = Icons.PathOf("reader"), ["share"] = Icons.PathOf("share"), ["readlist"] = Icons.PathOf("readlist"), ["sidebar"] = Icons.PathOf("sidebar"), ["overview"] = Icons.PathOf("overview"), ["palette"] = Icons.PathOf("find"), ["screenshot"] = Icons.PathOf("camera"), ["pip"] = Icons.PathOf("pip"), ["focus"] = Icons.PathOf("focus"),
             },
             walls = Themes.Wallpapers.Select(kv => new { id = kv.Key, grad = Themes.PageGradient(kv.Value[0], kv.Value[1], kv.Value[2], kv.Value[3]) })
                 .Concat(Themes.Scenes.Keys.Select(k => new { id = k, grad = Themes.SceneCss(k)! })),
@@ -629,7 +629,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#skupienie">Tryb skupienia</a><a href="#kopia">Kopia ustawień</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -696,9 +696,16 @@ function profSection(){const box=el('div');
    el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px'},c,n,btn('Dodaj profil',()=>{if(n.value.trim())post({t:'prof-add',name:n.value.trim(),color:c.value});},'pri')));}
  draw();window.__profDraw=draw;return sec('profile','Profile','Osobne ciasteczka i konta w jednym oknie.',box);}
 const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset','Zachód słońca'],['forest','Las'],['graphite','Grafit'],['candy','Cukierek']];
-const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza',sidebar:'Panel boczny',overview:'Przegląd kart'};
+const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza',sidebar:'Panel boczny',overview:'Przegląd kart',palette:'Paleta poleceń',screenshot:'Zrzut ekranu',pip:'Obraz w obrazie',focus:'Tryb skupienia'};
 function tbIco(k){return svgi((D.tbIcons&&D.tbIcons[k])||'M12 12h.01');}
 function svgi(d){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',d);s.append(p);return s;}
+function focusSection(){const ta=el('textarea',{class:'wi',rows:'6',style:'resize:vertical;font-family:Consolas,monospace;width:100%;box-sizing:border-box'});ta.value=(S.FocusSites||[]).join('\n');
+ ta.onchange=()=>{const v=ta.value.split(/[\n,; ]+/).map(x=>x.trim()).filter(Boolean);S.FocusSites=v;set('FocusSites',v);};
+ const mins=[15,25,45,60].map(m=>btn(m+' min',()=>post({t:'focus-start',min:m})));
+ return sec('skupienie','Tryb skupienia','Na czas skupienia przeglądarka blokuje wybrane strony. Włączysz go przyciskiem na pasku narzędzi, z menu, z palety poleceń albo tutaj.',
+  el('div',{},el('p',{class:'note'},'Blokowane strony (po jednej w linii):'),ta,el('div',{style:'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap'},...mins,btn('Zakończ',()=>post({t:'focus-end'})))));}
+function backupSection(){return sec('kopia','Kopia ustawień','Zapisz wszystkie ustawienia do pliku albo przywróć je na tym lub innym komputerze.',
+ el('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},btn('Eksportuj ustawienia…',()=>post({t:'settings-export'})),btn('Importuj ustawienia…',()=>post({t:'settings-import'}))));}
 function securitySection(){const box=el('div');
  const defs=[
   ['Tylko HTTPS','Strony ładują się szyfrowanym połączeniem; przy braku HTTPS dostajesz ostrzeżenie.','HttpsOnly',true],
@@ -761,6 +768,7 @@ main.append(
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
   row('Krycie pasków','Mniej = bardziej przezroczyste paski i karty (działa w każdym motywie).',range('Glass',0,100,'%')),
   row('Przezroczyste okno','Włącza efekt szkła w każdym motywie (także jednolitych). Wyłącz, jeśli wolisz zwykłe, nieprzezroczyste okno.',toggle('Transparency')),
+  row('Motyw stron internetowych','Strony, które to obsługują, pokażą się w jasnym lub ciemnym wyglądzie niezależnie od systemu.',select('PageTheme',[['auto','Zgodny z systemem'],['light','Jasny'],['dark','Ciemny']])),
   row('Rodzaj szkła','Jeśli na twoim komputerze szkło nie działa, wybierz „Szkło rozmyte” – ta metoda działa w Windows 10 i 11. Akryl i Mika to efekty systemowe tylko dla Windows 11 (w Windows 10 zamieniają się w rozmycie).',select('Backdrop',[['auto','Automatycznie (Mika w Windows 11, rozmycie w Windows 10)'],['blur','Szkło rozmyte (Windows 10 i 11)'],['acrylic','Akryl (Windows 11, mocniejsze rozmycie)'],['mica','Mika (Windows 11, subtelna)'],['clear','Szkło przezroczyste (bez rozmycia)'],['none','Jednolite (bez przezroczystości)']])),
   row('Przyciemnienie szkła','Im więcej, tym mniej widać tło za oknem (łatwiej czytać).',range('GlassDim',0,100,'%')),
   el('p',{class:'note',id:'glassinfo'},'Stan szkła: '+D.glass),
@@ -818,6 +826,8 @@ main.append(
   el('div',{class:'t',style:'margin-top:10px'},'Wyjątki (strony z wyłączonym blokowaniem)'),siteChips(),
   el('div',{class:'t',style:'margin-top:14px'},'Własne reguły'),el('div',{class:'note'},'Jedna domena w linii, np. reklamy.example.com'),area('CustomRules','reklamy.example.com'),
   row('Dane przeglądania','Czyści ciasteczka, dane stron i pamięć podręczną.',btn('Wyczyść dane',()=>{if(confirm('Wyczyścić ciasteczka i dane stron? Zostaniesz wylogowany z serwisów.')){post({t:'act',a:'clearData'});}},'dng'))),
+ focusSection(),
+ backupSection(),
  securitySection(),
  toolbarSection(),
  profSection(),
@@ -1085,6 +1095,57 @@ adv.onclick=()=>a.classList.toggle('on');
 go.onclick=()=>post({t:'warn-go',k:D.kind,u:D.url});
 """;
         return Render(D_Title(kindTitle: kind), s, css, body, script, data);
+    }
+
+    // ================= TRYB SKUPIENIA =================
+    public static string Focus(Settings s, string url)
+    {
+        long until = s.FocusUntil > 0 ? new DateTimeOffset(new DateTime(s.FocusUntil, DateTimeKind.Utc)).ToUnixTimeMilliseconds() : 0;
+        var data = new { url, until };
+        const string css = """
+.wz{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{max-width:560px;width:100%;background:var(--panel);border:1px solid var(--edge);border-radius:28px;padding:40px;text-align:center;animation:fade .5s ease both;backdrop-filter:blur(16px)}
+.ico{width:76px;height:76px;margin:0 auto 12px;color:var(--accent);display:block;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+h1{margin:0 0 10px;font-size:28px}p{line-height:1.6;opacity:.82;margin:0 0 8px}.tm{font-size:54px;font-weight:300;letter-spacing:-1px;margin:14px 0;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px}a.l{display:block;margin-top:16px;font-size:13px;opacity:.65;color:inherit}
+""";
+        const string body = """<div class="wz"><div class="card"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><h1>Tryb skupienia</h1><p id="d"></p><div class="tm" id="tm">00:00</div><div class="row"><button class="b pri" id="back">Wróć</button><button class="b" id="end">Zakończ i otwórz stronę</button></div><a class="l" href="https://gb.internal/settings#skupienie">Edytuj listę blokowanych stron</a></div></div>""";
+        const string script = """
+let host=D.url;try{host=new URL(D.url).hostname.replace(/^www\./,'');}catch(e){}
+d.textContent='Strona '+host+' jest zablokowana, bo trwa tryb skupienia.';
+const tick=()=>{const left=Math.max(0,Math.round((D.until-Date.now())/1000));tm.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(!D.until||left<=0){location.href=D.url;}};
+tick();setInterval(tick,500);
+back.onclick=()=>{if(history.length>1)history.back();else location.href='https://gb.internal/newtab';};
+end.onclick=()=>{post({t:'focus-end'});setTimeout(()=>{location.href=D.url;},250);};
+""";
+        return Render("Tryb skupienia", s, css, body, script, data);
+    }
+
+    // ================= KOLEKCJE KART =================
+    public static string Collections(Settings s)
+    {
+        var data = new { items = s.Collections.Select(c => new { c.Name, c.Created, c.Urls }).ToList() };
+        const string css = """
+.st{max-width:860px;margin:0 auto;padding:34px 24px 90px}.st h1{margin:0 0 4px;font-size:30px}.sub{opacity:.7;margin:0 0 22px}
+.rr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:18px;margin-bottom:10px;animation:fade .4s ease backwards;transition:transform .18s,box-shadow .18s}
+.rr:hover{transform:translateY(-2px);box-shadow:0 16px 34px -24px rgba(0,0,0,.6)}.rt{flex:1;min-width:0}.rt input{width:100%;box-sizing:border-box;margin-bottom:4px}
+.sm{font-size:12px;opacity:.55}.b.sm{padding:5px 11px;font-size:12px;margin:0}.msg{padding:18px;border-radius:16px;background:var(--field)}
+.wi{background:var(--field);border:1px solid var(--edge);border-radius:10px;padding:7px 10px;color:inherit;outline:none;font:inherit}.wi:focus{border-color:var(--accent)}
+""";
+        const string script = """
+let items=D.items.slice();const root=el('div',{class:'st'});document.body.append(root);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}};
+function draw(){root.replaceChildren(el('h1',{},'Kolekcje kart'),el('p',{class:'sub'},'Zapisane zestawy kart. Zapiszesz je z menu albo z palety poleceń (Ctrl+Shift+P → „Zapisz karty jako kolekcję”).'));
+ if(!items.length){root.append(el('div',{class:'msg'},'Nie masz jeszcze kolekcji.'));return;}
+ items.forEach((c,i)=>{const nm=el('input',{type:'text',class:'wi',value:c.Name});nm.onchange=()=>{c.Name=nm.value;post({t:'col-rename',i:i,name:nm.value});};
+  const hs=[...new Set(c.Urls.map(host))].slice(0,5).join(', ');
+  root.append(el('div',{class:'rr'},el('div',{class:'rt'},nm,el('div',{class:'sm'},c.Urls.length+' kart · '+hs)),
+   el('button',{class:'b pri sm',onclick:()=>post({t:'col-open',i:i})},'Otwórz wszystkie'),
+   el('button',{class:'b sm',onclick:()=>{items.splice(i,1);post({t:'col-del',i:i});draw();}},'Usuń')));});}
+draw();
+""";
+        return Render("Kolekcje kart", s, css, "", script, data);
     }
 
     // ================= LISTA CZYTELNICZA =================
