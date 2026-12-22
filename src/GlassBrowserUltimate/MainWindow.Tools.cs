@@ -17,33 +17,7 @@ internal sealed class TabCollection
 
 public partial class MainWindow
 {
-    // ---------- zrzut ekranu i obraz w obrazie ----------
-
-    private async Task ScreenshotAsync()
-    {
-        var cw = _current?.View.CoreWebView2;
-        if (cw == null) return;
-        try
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Glass Browser");
-            Directory.CreateDirectory(dir);
-            var file = Path.Combine(dir, "zrzut-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
-            await using (var fs = File.Create(file))
-                await cw.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, fs);
-            try
-            {
-                var bi = new BitmapImage();
-                bi.BeginInit();
-                bi.CacheOption = BitmapCacheOption.OnLoad;
-                bi.UriSource = new Uri(file);
-                bi.EndInit();
-                Clipboard.SetImage(bi);
-            }
-            catch { }
-            ShowHint(MenuBtn, "Zrzut zapisany w Obrazach i skopiowany do schowka");
-        }
-        catch { ShowHint(MenuBtn, "Nie udało się zrobić zrzutu."); }
-    }
+    // ---------- obraz w obrazie ----------
 
     private void TogglePip()
     {

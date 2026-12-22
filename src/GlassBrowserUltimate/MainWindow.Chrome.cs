@@ -797,7 +797,6 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Widok czytnika", "", () => ToggleReader(), popup));
         stack.Children.Add(MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup));
         stack.Children.Add(MenuRow("Paleta poleceń", "Ctrl+Shift+P", () => ShowPalette(), popup));
-        stack.Children.Add(MenuRow("Zrzut ekranu strony", "", () => _ = ScreenshotAsync(), popup));
         stack.Children.Add(MenuRow("Obraz w obrazie", "", () => TogglePip(), popup));
         stack.Children.Add(MenuRow("Tryb skupienia", "", () => ShowFocusMenu(MenuBtn), popup));
         stack.Children.Add(MenuRow("Kolekcje kart", "", () => _ = AddTabAsync("gb://collections"), popup));
@@ -856,6 +855,16 @@ public partial class MainWindow
             var dir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
             var path = Path.Combine(dir, "GlassBrowser-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
             using (var fs = File.Create(path)) await cw.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, fs);
+            try
+            {
+                var bi = new System.Windows.Media.Imaging.BitmapImage();
+                bi.BeginInit();
+                bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bi.UriSource = new Uri(path);
+                bi.EndInit();
+                Clipboard.SetImage(bi);
+            }
+            catch { }
             Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true });
         }
         catch { }
