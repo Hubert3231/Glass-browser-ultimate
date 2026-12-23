@@ -500,6 +500,7 @@ public partial class MainWindow : Window
 
     private bool HandleCombo(string combo)
     {
+        if (TryCustomShortcut(combo, out var customHandled)) return customHandled;
         var tab = _current;
         var cw = tab?.View.CoreWebView2;
         switch (combo)

@@ -105,6 +105,7 @@ internal sealed class Settings
     public long FocusUntil { get; set; }                        // koniec trybu skupienia (ticks UTC)
     public List<string> FocusSites { get; set; } = new() { "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com", "reddit.com", "netflix.com", "twitch.tv" };
     public List<TabCollection> Collections { get; set; } = new();
+    public Dictionary<string, string> Shortcuts { get; set; } = new();   // id polecenia -> skrót ("" = wyłączony)
     public bool AlwaysTabBar { get; set; }                    // Lumen: zawsze pokazuj pasek kart
     public List<StoreItem> StoreInstalled { get; set; } = new();
     public List<ReadItem> ReadingList { get; set; } = new();
@@ -113,7 +114,6 @@ internal sealed class Settings
     public bool BlockPopups { get; set; } = true;            // blokuj wyskakujące okna bez kliknięcia
     public string AnimBg { get; set; } = "none";             // none, aurora, bubbles, stars, snow, rain, waves, fireflies
     public int SideWidth { get; set; } = 250;
-    public string AppIcon { get; set; } = "default";
     public List<UserTile> UserTiles { get; set; } = new();
     public bool UserTilesInit { get; set; }
     public bool BackgroundAudio { get; set; } = true;        // dźwięk w tle bez spowalniania (wymaga restartu)
@@ -176,7 +176,7 @@ internal sealed class Settings
     public double WinHeight { get; set; } = 800;
     public bool WinMaximized { get; set; }
 
-    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "StoreInstalled", "ReadingList", "BlockedTop", "SiteZoom", "FocusUntil", "Collections", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
+    private static readonly HashSet<string> Locked = new() { "Reminders", "UserTiles", "StoreInstalled", "ReadingList", "BlockedTop", "SiteZoom", "FocusUntil", "Collections", "Shortcuts", "WallpaperFile", "WallpaperVer", "Widgets", "Profiles", "CustomThemes", "SkippedVersion", "Permissions", "WelcomeDone", "SettingsVersion", "TotalBlocked", "ListsUpdated", "WinLeft", "WinTop", "WinWidth", "WinHeight", "WinMaximized" };
 
     public bool Apply(string key, JsonElement v)
     {
@@ -202,7 +202,6 @@ internal sealed class Settings
         if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "line";
         if (!new[] { "none", "aurora", "bubbles", "stars", "snow", "rain", "waves", "fireflies" }.Contains(AnimBg)) AnimBg = "none";
         SideWidth = Math.Clamp(SideWidth, 170, 420);
-        if (!AppIcons.All.Any(a => a.Id == AppIcon)) AppIcon = "default";
         UserTiles ??= new();
         StoreInstalled ??= new();
         if (!new[] { "narrow", "normal", "wide" }.Contains(TabWidth)) TabWidth = "normal";
@@ -220,7 +219,7 @@ internal sealed class Settings
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
         if (UiStyle == "air") UiStyle = "lumen";
-        if (UiStyle != "lumen") UiStyle = "classic";
+        if (UiStyle != "lumen" && UiStyle != "prisma") UiStyle = "classic";
         if (Theme == "air-day") Theme = "lumen-light";
         if (Theme == "air-night") Theme = "lumen-dark";
         ReadingList ??= new();
@@ -236,6 +235,9 @@ internal sealed class Settings
         FocusSites = (FocusSites ?? new()).Select(x => x.Trim().ToLowerInvariant().Replace("https://", "").Replace("http://", "").Replace("www.", "").TrimEnd('/'))
             .Where(x => x.Length > 2 && !x.Contains(' ')).Distinct().Take(100).ToList();
         Collections ??= new();
+        Shortcuts ??= new();
+        Shortcuts = Shortcuts.Where(kv => System.Text.RegularExpressions.Regex.IsMatch(kv.Key, "^[a-z0-9]{2,20}$") && System.Text.RegularExpressions.Regex.IsMatch(kv.Value, "^[a-z0-9+]{0,40}$"))
+            .Take(80).ToDictionary(kv => kv.Key, kv => kv.Value);
         if (!new[] { "center", "top", "bottom", "left", "right" }.Contains(SearchPos)) SearchPos = "center";
         if (!new[] { "center", "left", "right" }.Contains(ClockPos)) ClockPos = "center";
         var knownTools = new[] { "back", "forward", "reload", "home", "download", "menu", "media", "bookmarks", "history", "settings", "newwindow", "fullscreen", "newtab", "profile", "reader", "share", "readlist", "sidebar", "overview", "palette", "screenshot", "pip", "focus" };

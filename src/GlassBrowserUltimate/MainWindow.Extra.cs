@@ -286,6 +286,8 @@ public partial class MainWindow
                 SaveSettings();
                 return true;
             }
+            case "shortcut-set": case "shortcut-reset": case "shortcut-resetall":
+                return HandleShortcutMessage(cw, type, r);
             case "col-open": case "col-del": case "col-rename": case "settings-export": case "settings-import": case "focus-end": case "focus-start":
                 return HandleToolsMessage(type, r);
             case "rl-read":
@@ -872,31 +874,36 @@ public partial class MainWindow
     private void ApplyUiStyle()
     {
         var lumen = S.UiStyle == "lumen";
+        var prisma = S.UiStyle == "prisma";
         var chrome = System.Windows.Shell.WindowChrome.GetWindowChrome(this);
         if (chrome != null && !_fs) chrome.CaptionHeight = lumen ? 0 : 44;
         LoadBar.Visibility = lumen ? Visibility.Collapsed : Visibility.Visible;
         LogoImg.Visibility = lumen ? Visibility.Collapsed : Visibility.Visible;
-        TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
-        ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
-        ToolBarGrid.Margin = new Thickness(0);
+        if (prisma) { TitleBar.Background = Brushes.Transparent; ToolBarGrid.Background = Brushes.Transparent; }
+        else
+        {
+            TitleBar.SetResourceReference(Panel.BackgroundProperty, "BarBrush");
+            ToolBarGrid.SetResourceReference(Panel.BackgroundProperty, "ToolBrush");
+        }
+        ToolBarGrid.Margin = prisma ? new Thickness(10, 2, 10, 6) : new Thickness(0);
         ArrangeLumenRows(lumen);
         if ((AddressBox.Parent as FrameworkElement)?.Parent is Border ab)
         {
             _abRadius ??= ab.CornerRadius;
-            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 960.0 : double.PositiveInfinity };
+            var wmax = S.AddressWidth switch { "full" => double.PositiveInfinity, "medium" => 760.0, "narrow" => 520.0, _ => lumen ? 960.0 : prisma ? 820.0 : double.PositiveInfinity };
             ab.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
             ab.MaxWidth = wmax;
             _abMax = wmax;
             ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-            ab.MinHeight = lumen ? 30 : 32;
-            ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(8) : _abRadius.Value);
+            ab.MinHeight = lumen ? 30 : prisma ? 36 : 32;
+            ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(8) : prisma ? new CornerRadius(20) : _abRadius.Value);
             if (_fill != null) _fill.CornerRadius = ab.CornerRadius;
         }
         if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(_addrFull);
         AddressBox.TextAlignment = lumen && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;
-        if (!_fs) WebHost.Margin = lumen ? new Thickness(2, 0, 2, 2) : new Thickness(6, 0, 6, 6);
-        SidePanel.Margin = lumen ? new Thickness(0, 0, 0, 2) : new Thickness(6, 0, 0, 6);
-        SidePanel.CornerRadius = lumen ? new CornerRadius(0) : new CornerRadius(16);
+        if (!_fs) WebHost.Margin = lumen ? new Thickness(2, 0, 2, 2) : prisma ? new Thickness(10, 0, 10, 10) : new Thickness(6, 0, 6, 6);
+        SidePanel.Margin = lumen ? new Thickness(0, 0, 0, 2) : prisma ? new Thickness(10, 0, 0, 10) : new Thickness(6, 0, 0, 6);
+        SidePanel.CornerRadius = lumen ? new CornerRadius(0) : prisma ? new CornerRadius(22) : new CornerRadius(16);
     }
 
     private CornerRadius ShapeRadius(CornerRadius fallback) => S.SearchShape switch
@@ -910,18 +917,29 @@ public partial class MainWindow
 
     private void ApplyStylePreset()
     {
+        var th = S.Theme;
         if (S.UiStyle == "lumen")
         {
-            if (!S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "lumen-light"; S.Accent = "#0A84FF"; }
+            S.AlwaysTabBar = false;
+            if (!th.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "lumen-light"; S.Accent = "#0A84FF"; }
             S.TabLayout = "top"; S.Density = "normal"; S.TabStyle = "lumen"; S.IconPack = "line";
             S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = false; S.ShowTiles = true; S.ShowWidgets = false; S.ShowSearch = true;
             S.BookmarksBar = "newtab"; S.Transparency = true; S.AddressWidth = "auto"; S.SearchPos = "center";
             S.ToolbarLeft = new List<string> { "sidebar", "back", "forward", "reload" };
             S.ToolbarRight = new List<string> { "download", "reader", "share", "newtab", "overview", "menu" };
         }
+        else if (S.UiStyle == "prisma")
+        {
+            if (!th.StartsWith("prisma-", StringComparison.Ordinal)) { S.Theme = "prisma-night"; S.Accent = "#8B7BFF"; }
+            S.TabLayout = "top"; S.Density = "comfy"; S.TabStyle = "pill"; S.IconPack = "line";
+            S.Wallpaper = "theme"; S.ShowTitle = false; S.ShowClock = true; S.ShowTiles = true; S.ShowWidgets = true; S.ShowSearch = true;
+            S.BookmarksBar = "newtab"; S.Transparency = true; S.AddressWidth = "auto"; S.SearchPos = "center"; S.AnimBg = "aurora";
+            S.ToolbarLeft = new List<string> { "back", "forward", "reload", "home" };
+            S.ToolbarRight = new List<string> { "palette", "download", "menu" };
+        }
         else
         {
-            if (S.Theme.StartsWith("lumen-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
+            if (th.StartsWith("lumen-", StringComparison.Ordinal) || th.StartsWith("prisma-", StringComparison.Ordinal)) { S.Theme = "crystal"; S.Accent = "#4F8CFF"; }
             S.TabLayout = "top"; S.Density = "normal"; S.Wallpaper = "theme";
             S.ShowTitle = true; S.ShowClock = true; S.ShowTiles = true; S.ShowWidgets = true;
             S.ToolbarLeft = new List<string> { "back", "forward", "reload", "home" };

@@ -50,6 +50,7 @@ internal sealed class BrowserTab
     public bool Loading, Suspended, Playing, Muted, NeedsTranslate, MediaSeen;
     public DateTime LastAudible = DateTime.MinValue;
     public string LastNavUrl = "";
+    public string KeyScriptId = "";
     public ImageSource? Thumb;
     private bool _lumen;
     public DateTime MediaAt = DateTime.MinValue;

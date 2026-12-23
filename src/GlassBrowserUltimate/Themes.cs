@@ -30,6 +30,18 @@ internal static class Themes
             t.Bar = "#E61F1F21"; t.Tool = "#E62F2F31"; t.Field = "#1FFFFFFF"; t.FieldBorder = "#00000000"; t.Hover = "#1FFFFFFF"; t.Press = "#2EFFFFFF";
             t.TabSel = "#4DFFFFFF"; t.TabIdle = "#00000000"; t.Panel = "#F5262628";
         }),
+        With(LG("prisma-dawn", "Prisma – świt", "Kolorowe szkło, jasne", "#FFF1EAFF", "#ffd1f3", "#c9d6ff", "#ffe7c2", "#fbf7ff"), t =>
+        {
+            t.Glass = true; t.Opaque = false; t.Win = "#FFF1EAFF"; t.Win2 = "#FFE6F0FF"; t.Fg = "#FF2A2540";
+            t.Bar = "#80FFFFFF"; t.Tool = "#66FFFFFF"; t.Field = "#B3FFFFFF"; t.FieldBorder = "#59FFFFFF"; t.Hover = "#1F000000"; t.Press = "#33000000";
+            t.TabSel = "#E6FFFFFF"; t.TabIdle = "#33FFFFFF"; t.Panel = "#FAFCF8FF";
+        }),
+        With(DG("prisma-night", "Prisma – noc", "Kolorowe szkło, ciemne", "#FF15122B", "#6a3df0", "#00c6ff", "#ff4fd8", "#0e0b1f"), t =>
+        {
+            t.Glass = true; t.Opaque = false; t.Win = "#FF15122B"; t.Win2 = "#FF0F1A33"; t.Fg = "#FFF4F2FF";
+            t.Bar = "#2EFFFFFF"; t.Tool = "#1FFFFFFF"; t.Field = "#29FFFFFF"; t.FieldBorder = "#40FFFFFF"; t.Hover = "#33FFFFFF"; t.Press = "#47FFFFFF";
+            t.TabSel = "#70FFFFFF"; t.TabIdle = "#14FFFFFF"; t.Panel = "#F01C1838";
+        }),
         With(DG("glass-clear", "Szyba", "Prawie całkiem przezroczysty", "#FF1A2030", "#2f4fa0", "#5a2f9a", "#1f7a8a", "#10162a"), t =>
         {
             t.Bar = "#0AFFFFFF"; t.Tool = "#06FFFFFF"; t.Field = "#18FFFFFF"; t.FieldBorder = "#26FFFFFF"; t.Hover = "#26FFFFFF"; t.Press = "#40FFFFFF";

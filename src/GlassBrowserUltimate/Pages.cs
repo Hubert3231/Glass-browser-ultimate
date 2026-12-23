@@ -5,6 +5,8 @@ namespace GlassBrowserUltimate;
 /// <summary>Strony wewnętrzne (https://gb.internal/...): nowa karta, ustawienia, zakładki, historia.</summary>
 internal static class Pages
 {
+    internal static Func<object>? ShortcutData;
+
     private const string Shell = """
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><title>%%TITLE%%</title>
@@ -59,7 +61,7 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
             tiles = new[] { ("Spotify", "https://open.spotify.com"), ("YouTube", "https://www.youtube.com"), ("Messenger", "https://www.messenger.com"),
                             ("WhatsApp", "https://web.whatsapp.com"), ("Discord", "https://discord.com/app"), ("GitHub", "https://github.com") }
                     .Select(x => new { t = x.Item1, u = x.Item2 }).ToList();
-        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, lumen = s.UiStyle == "lumen",
+        var data = new { s.ShowClock, s.Hour12, s.ClockSeconds, s.ShowTitle, s.ShowTiles, s.ShowSearch, engine = s.SearchName, tpl = s.SearchTemplate, tiles, blocked = s.TotalBlocked, lumen = s.UiStyle == "lumen", prisma = s.UiStyle == "prisma",
             privacy = new { total = s.TotalBlocked, top = s.BlockedTop.OrderByDescending(v => v.Value).Take(3).Select(kv => new { host = kv.Key, n = kv.Value }).ToList() },
             reading = s.ReadingList.Where(x => !x.Read).Take(4).Select(x => new { x.Title, x.Url }).ToList(), engineId = s.Search, searchShape = s.SearchShape, lumenOrder = s.LumenOrder, lumenHidden = s.LumenHidden, tileOrder = s.TileOrder, animBg = s.AnimBg, utInit = s.UserTilesInit,
             userTiles = s.UserTiles.Select(x => new { x.Id, x.Title, x.Url }),
@@ -125,6 +127,14 @@ document.addEventListener('click',()=>document.querySelectorAll('.dd.open').forE
 .ltt{padding:10px 12px 2px;font-size:13px;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lcard .sm{padding:0 12px 10px}
 .lsecs{display:flex;flex-direction:column;align-items:center;width:100%}.lw{width:min(720px,92vw)}.lw .lsec{width:100%}.lw #tiles,.lw .wg{width:100%}
+.prisma #clock{background:linear-gradient(120deg,var(--accent),#ff7ad9 60%,#ffc86b);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:200;font-size:96px;filter:drop-shadow(0 8px 30px color-mix(in srgb,var(--accent) 45%,transparent))}
+.prisma #f{width:min(720px,90vw)}
+.prisma #q{height:58px;border-radius:999px;background:var(--field);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(24px);box-shadow:0 18px 50px -22px var(--accent)}
+.prisma #q:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent),0 24px 60px -24px var(--accent)}
+.prisma .tile{border-radius:22px;backdrop-filter:blur(18px);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2)}
+.prisma .tile:hover{box-shadow:0 22px 44px -22px var(--accent),inset 0 1px 0 rgba(255,255,255,.25)}
+.prisma .wc{border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(20px)}
+.prisma .wc:hover{box-shadow:0 26px 56px -28px var(--accent),inset 0 1px 0 rgba(255,255,255,.22)}
 .lcust{position:fixed;right:22px;bottom:22px;z-index:40;padding:9px 16px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:inherit;cursor:pointer;font:inherit;font-size:13px;backdrop-filter:blur(14px);transition:transform .18s,box-shadow .18s;box-shadow:0 10px 26px -16px rgba(0,0,0,.6)}
 .lcust:hover{transform:translateY(-2px)}
 .cpan{max-width:480px}.cpan h4{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.7px;opacity:.6}.crow{display:flex;align-items:center;gap:10px;padding:6px 2px}.crow input[type=checkbox]{accent-color:var(--accent)}
@@ -308,6 +318,7 @@ q.addEventListener('blur',()=>setTimeout(()=>{sgItems=[];sgDraw();},150));
 window.onMsg=m=>{if(m.t==='favs')drawTiles();if(m.t==='rem'){reminders=m.items;if(window.__remDraw)window.__remDraw();}};
 if(D.blocked>0)stat.textContent='Zablokowano łącznie '+D.blocked.toLocaleString('pl-PL')+' reklam i trackerów';
 if(D.lumen)document.body.classList.add('lumen');
+if(D.prisma)document.body.classList.add('prisma');
 document.body.classList.add('pos-'+D.searchPos,'clock-'+D.clockPos);
 const WT={weather:['Pogoda'],notes:['Notatki'],todo:['Zadania'],calendar:['Kalendarz'],blocker:['Ochrona'],bookmarks:['Zakładki'],breathing:['Oddech'],sounds:['Dźwięki relaksu'],focus:['Skupienie'],calculator:['Kalkulator'],stopwatch:['Stoper'],timer:['Minutnik']};
 const WDESC={weather:'Aktualna pogoda i prognoza na 5 dni',notes:'Szybkie notatki, zapisywane automatycznie',todo:'Lista zadań do odhaczania',calendar:'Kalendarz miesięczny',blocker:'Ile reklam i trackerów zablokowano',bookmarks:'Twoje zakładki pod ręką',breathing:'Spokojne ćwiczenie oddechowe',sounds:'Deszcz, morze i szumy do skupienia',focus:'Licznik pracy i przerw (25/5 minut)',calculator:'Kalkulator z działaniami i nawiasami',stopwatch:'Stoper z okrążeniami (działa też po zamknięciu karty)',timer:'Minutnik na dowolny czas (np. 1 h 30 min)'};
@@ -574,6 +585,7 @@ drawW();
             s,
             langs = Settings.Langs.Select(l => new[] { l.Key, l.Value }),
             glass = Dwm.LastInfo,
+            shortcuts = ShortcutData?.Invoke() ?? Array.Empty<object>(),
             tbIcons = new Dictionary<string, string>
             {
                 ["back"] = Icons.PathOf("back"), ["forward"] = Icons.PathOf("forward"), ["reload"] = Icons.PathOf("reload"), ["home"] = Icons.PathOf("home"),
@@ -591,14 +603,13 @@ drawW();
                 paths = new[] { "back", "home", "star", "download", "shield", "reload" }.Select(k => Icons.PathOf(k)).ToArray(),
             }),
             storeWalls = s.StoreInstalled.Where(x => x.Type == "wallpapers").Select(x => new { id = x.Id, name = x.Name, files = x.Files.Where(StoreManager.IsImage).ToList() }),
-            appIcons = AppIcons.All.Select(x => new { id = x.Id, name = x.Name, img = AppIcons.Preview(x.Id) }),
             summary = b.Summary,
             ver = Updater.Current.ToString(2),
             engine = engineVersion,
         };
         const string css = """
 .wrap{display:grid;grid-template-columns:210px 1fr;gap:26px;max-width:1040px;margin:0 auto;padding:34px 22px 80px}
-nav{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:4px}nav h1{font-size:20px;margin:0 0 12px}
+nav{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:3px;max-height:calc(100vh - 48px);overflow:auto;scrollbar-width:thin;padding-right:4px}nav h1{font-size:20px;margin:0 0 12px}
 nav a{padding:9px 14px;border-radius:12px;font-size:14px;transition:background .15s,transform .15s}nav a:hover{background:var(--panel);transform:translateX(3px)}
 section{padding:22px 24px;margin-bottom:18px;animation:fade .45s ease both}section h2{margin:0 0 4px;font-size:18px}section .sub{opacity:.65;font-size:13px;margin:0 0 14px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid var(--edge)}.row .t{font-size:14px}.row .d{font-size:12px;opacity:.62;margin-top:2px;max-width:480px}
@@ -608,8 +619,6 @@ section{padding:22px 24px;margin-bottom:18px;animation:fade .45s ease both}secti
 .prev u{position:absolute;left:8px;right:8px;bottom:8px;top:28px;border-radius:8px;background:rgba(255,255,255,.18)}
 .cn{font-size:13px;font-weight:600}.cs{font-size:11px;opacity:.65}
 .eng{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.card.en{display:flex;align-items:center;gap:10px;padding:10px 12px}.eic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--field);font-weight:700;flex:none;overflow:hidden}.eic img{width:20px;height:20px}
-.aipimg{width:56px;height:56px;display:block;margin:4px auto 8px;object-fit:contain}
-.aip{width:56px;height:56px;border-radius:15px;display:grid;place-items:center;margin:4px auto 8px}.aip i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--ink);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ink) 55%,transparent),transparent 70%)}
 .sec-sum{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:18px;background:var(--field);margin-bottom:12px}.sec-score{font-size:26px;font-weight:700;color:var(--accent);min-width:64px;text-align:center}.sec-sum>div:nth-child(2){flex:1}
 .sec-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--edge)}.sec-t{flex:1}.sec-dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}.sec-dot.ok{background:rgba(60,190,120,.22);color:#3cbe78}.sec-dot.bad{background:rgba(240,170,60,.25);color:#e6a23c}
 .tbz{border:1px dashed var(--edge);border-radius:16px;padding:10px;margin-bottom:10px}.tbz.over{border-color:var(--accent);background:var(--field)}.tbt{font-size:12px;opacity:.65;margin-bottom:8px}.tbr{display:flex;flex-wrap:wrap;gap:8px;min-height:38px}.tbc{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);cursor:grab;font-size:13px}.tbc:hover{background:var(--hover)}
@@ -617,6 +626,20 @@ section{padding:22px 24px;margin-bottom:18px;animation:fade .45s ease both}secti
 .tbc{display:inline-flex;align-items:center;gap:8px}.tbc svg{width:16px;height:16px;flex:none}.tba{display:none;gap:5px;margin-left:4px}.tbc:hover .tba{display:inline-flex}.tba a{opacity:.7;cursor:pointer;font-size:11px;padding:0 2px}.tba a:hover{opacity:1}
 .tbc.ov{outline:2px solid var(--accent)}.tbc.dr{opacity:.4}.tbe{font-size:12px;opacity:.5;padding:8px 4px}.tbz.hid{margin-top:10px}
 @media(max-width:760px){.tbbar{grid-template-columns:1fr}}
+.ssearch{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:var(--field);color:inherit;font:inherit;font-size:13.5px;outline:none;margin-bottom:10px;transition:border-color .18s,box-shadow .18s}
+.ssearch:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.ng{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;opacity:.5;margin:14px 0 4px 14px}
+nav a{position:relative}nav a.on{background:var(--panel);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.sempty{padding:26px;text-align:center;opacity:.7}
+.kbd{display:inline-block;min-width:104px;text-align:center;padding:6px 12px;border-radius:10px;background:var(--field);border:1px solid var(--edge);font:12.5px Consolas,monospace;transition:border-color .18s,background .18s}
+.kbd.mod{border-color:var(--accent)}.kbd.cap{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--field))}
+.krow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tbz{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:14px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .18s,background .18s}
+.tbz.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.tbt{font-size:11.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;opacity:.55;margin-bottom:10px}
+.tbc{background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);cursor:grab;transition:transform .15s,background .15s,box-shadow .15s}
+.tbc:hover{background:var(--hover);transform:translateY(-1px);box-shadow:0 8px 18px -12px rgba(0,0,0,.5)}
+.tbmock{border-radius:18px;background:var(--panel);border:1px dashed var(--edge);font-size:12.5px;opacity:.9}
 .tabprev{display:flex;gap:4px;align-items:flex-end;height:56px;padding:0 6px 0 6px;margin-bottom:6px}.tabprev i{flex:1;height:26px;background:var(--hover);opacity:.8}.tabprev i:first-child{background:var(--accent);opacity:.9}
 .gl{display:flex;gap:10px;justify-content:center;font-size:20px;height:56px;align-items:center}
 .sw{position:relative;display:inline-block;width:46px;height:26px}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;background:var(--field);border:1px solid var(--edge);border-radius:999px;transition:.2s;cursor:pointer}
@@ -629,7 +652,12 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><a href="#wyglad">Wygląd</a><a href="#karty">Karty</a><a href="#motyw">Własne motywy</a><a href="#szukaj">Wyszukiwanie</a><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#start">Strona startowa</a><a href="#bloker">Bloker i prywatność</a><a href="#skupienie">Tryb skupienia</a><a href="#kopia">Kopia ustawień</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a><a href="#bezp">Bezpieczeństwo</a><a href="#pasek">Pasek narzędzi</a><a href="#profile">Profile</a><a href="#pobieranie">Pobieranie</a><a href="#rozszerzenia">Rozszerzenia</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><input id="ssearch" class="ssearch" type="search" placeholder="Szukaj w ustawieniach… (/)" autocomplete="off">
+<div class="ng">Wygląd</div><a href="#wyglad">Wygląd i motyw</a><a href="#motyw">Własne motywy</a><a href="#karty">Karty i panel boczny</a><a href="#pasek">Pasek narzędzi</a><a href="#skroty">Skróty klawiszowe</a>
+<div class="ng">Strona startowa</div><a href="#start">Strona startowa</a><a href="#szukaj">Wyszukiwanie</a>
+<div class="ng">Prywatność</div><a href="#bezp">Bezpieczeństwo</a><a href="#bloker">Bloker i prywatność</a><a href="#skupienie">Tryb skupienia</a>
+<div class="ng">Przeglądanie</div><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#pobieranie">Pobieranie</a><a href="#profile">Profile</a><a href="#rozszerzenia">Rozszerzenia</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a>
+<div class="ng">System</div><a href="#kopia">Kopia ustawień</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
@@ -650,7 +678,7 @@ function pick(containerSel,node){document.querySelectorAll(containerSel).forEach
 function allThemes(){return D.themes.filter(t=>!t.Id.startsWith('custom-')).concat(S.CustomThemes.map(c=>({Id:c.Id,Name:c.Name,Sub:'Własny',Grad:grad(c)})));}
 function rebuildThemes(){const b=document.getElementById('themeBox');if(b)b.replaceChildren(themeCards());}
 function themeCards(){return el('div',{class:'cards'},allThemes().map(t=>{const c=el('div',{class:'card tc'+(S.Theme===t.Id?' sel':'')},el('div',{class:'prev',style:'background:'+t.Grad},el('i'),el('u')),el('div',{class:'cn'},t.Name),el('div',{class:'cs'},t.Sub));c.onclick=()=>{set('Theme',t.Id);pick('.tc',c);};return c;}));}
-function styleCards(){const st=[['classic','Klasyczny','Paski u góry, szklane okno','linear-gradient(135deg,#2f4fa0,#5a2f9a)'],['lumen','Lumen','Jasny i czysty: wyśrodkowane pole adresu, lista czytelnicza, czytnik','linear-gradient(135deg,#f5f5f7,#cfd6e6)']];
+function styleCards(){const st=[['classic','Klasyczny','Paski u góry, szklane okno','linear-gradient(135deg,#2f4fa0,#5a2f9a)'],['lumen','Lumen','Jasny i czysty: wyśrodkowane pole adresu, lista czytelnicza, czytnik','linear-gradient(135deg,#f5f5f7,#cfd6e6)'],['prisma','Prisma','Kolorowe szkło, pływające paski i animowane tło','linear-gradient(135deg,#6a3df0,#00c6ff 55%,#ff4fd8)']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card us'+((S.UiStyle||'classic')===x[0]?' sel':'')},el('div',{class:'prev',style:'background:'+x[3]},el('i'),el('u')),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('UiStyle',x[0]);pick('.us',c);};return c;}));}
 function tabCards(){const st=[['round','Okrągłe','Zaokrąglone, miękkie','16px'],['pill','Pigułka','W pełni zaokrąglone','999px'],['bubble','Bąbel','Duże i miękkie','20px'],['semi','Półkwadratowe','Lekko zaokrąglone rogi','5px'],['square','Kwadratowe','Ostre rogi','0'],['mini','Mini','Małe i drobne','3px'],['leaf','Liść','Asymetryczne rogi','14px 3px 14px 3px'],['classic','Klasyczne','Jak w przeglądarkach desktop','9px 9px 0 0'],['tall','Wysokie','Wysokie z zaokrągloną górą','14px 14px 0 0']];
  return el('div',{class:'cards'},st.map(x=>{const c=el('div',{class:'card ts'+(S.TabStyle===x[0]?' sel':'')},el('div',{class:'tabprev'},[1,2,3].map(()=>el('i',{style:'border-radius:'+x[3]}))),el('div',{class:'cn'},x[1]),el('div',{class:'cs'},x[2]));c.onclick=()=>{set('TabStyle',x[0]);pick('.ts',c);};return c;}));}
@@ -659,7 +687,6 @@ function svgIco(d,p){const ns='http://www.w3.org/2000/svg',s=document.createElem
  if(p.duo&&/[Zz]/.test(d)){const f=document.createElementNS(ns,'path');f.setAttribute('d',d);f.setAttribute('fill','var(--accent)');f.setAttribute('fill-opacity','.22');f.setAttribute('stroke','none');s.append(f);}
  const q=document.createElementNS(ns,'path');q.setAttribute('d',d);q.setAttribute('stroke',p.accent?'var(--accent)':'currentColor');q.setAttribute('stroke-width',p.stroke||1.8);q.setAttribute('stroke-linecap','round');q.setAttribute('stroke-linejoin','round');s.append(q);return s;}
 function iconCards(){return el('div',{class:'cards'},D.packs.map(p=>{const c=el('div',{class:'card ip'+(S.IconPack===p.id?' sel':'')},el('div',{class:'gl'},p.paths.map(d=>svgIco(d,p))),el('div',{class:'cn'},p.name));c.onclick=()=>{set('IconPack',p.id);pick('.ip',c);};return c;}));}
-function appIconCards(){return el('div',{class:'cards'},D.appIcons.map(a=>{const c=el('div',{class:'card ai'+((S.AppIcon||'default')===a.id?' sel':'')},a.img?el('img',{src:a.img,class:'aipimg'}):el('div',{class:'aipimg'}),el('div',{class:'cn'},a.name));c.onclick=()=>{set('AppIcon',a.id);pick('.ai',c);};return c;}));}
 function accents(){const cs=['#4F8CFF','#8A5CFF','#E0479E','#1FA971','#F08A24','#E5484D','#14A3C7','#C0A060'];const w=el('div',{class:'swatches'});
  cs.forEach(c=>{const a=el('div',{class:'sa'+(S.Accent.toLowerCase()===c.toLowerCase()?' sel':''),style:'background:'+c});a.onclick=()=>{set('Accent',c);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');custom.value=c;};w.append(a);});
  const custom=el('input',{type:'color'});custom.value=S.Accent;custom.onchange=()=>{set('Accent',custom.value);w.querySelectorAll('.sa').forEach(x=>x.classList.remove('sel'));};w.append(custom);return w;}
@@ -699,6 +726,26 @@ const wall=[['theme','Z motywu'],['aurora','Zorza'],['ocean','Ocean'],['sunset',
 const TB={back:'Wstecz',forward:'Dalej',reload:'Odśwież',home:'Strona startowa',download:'Pobieranie',menu:'Menu',media:'Odtwarzacz',bookmarks:'Zakładki',history:'Historia',settings:'Ustawienia',newwindow:'Nowe okno',fullscreen:'Pełny ekran',newtab:'Nowa karta',profile:'Profile',reader:'Widok czytnika',share:'Udostępnij',readlist:'Lista czytelnicza',sidebar:'Panel boczny',overview:'Przegląd kart',palette:'Paleta poleceń',screenshot:'Zrzut ekranu',pip:'Obraz w obrazie',focus:'Tryb skupienia'};
 function tbIco(k){return svgi((D.tbIcons&&D.tbIcons[k])||'M12 12h.01');}
 function svgi(d){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=document.createElementNS(ns,'path');p.setAttribute('d',d);s.append(p);return s;}
+function prettyCombo(c){if(!c)return 'Brak';const N={comma:',',plus:'+',minus:'−',oemperiod:'.',oemtilde:'`',left:'←',right:'→',up:'↑',down:'↓',prior:'PgUp',next:'PgDn',return:'Enter',back:'Backspace',space:'Spacja',tab:'Tab',delete:'Del',insert:'Ins',home:'Home',end:'End'};
+ return c.split('+').map(p=>N[p]||(/^f\d+$/.test(p)?p.toUpperCase():p.length===1?p.toUpperCase():p.charAt(0).toUpperCase()+p.slice(1))).join(' + ');}
+function codeToKey(e){const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3].toLowerCase();if(/^Digit\d$/.test(c))return c[5];if(/^F([1-9]|1[0-2])$/.test(c))return c.toLowerCase();
+ const M={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Comma:'comma',Period:'oemperiod',Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Tab:'tab',Space:'space',Enter:'return',Backspace:'back',Delete:'delete',Insert:'insert',Home:'home',End:'end',PageUp:'prior',PageDown:'next',Backquote:'oemtilde'};return M[c]||null;}
+function shortcutsSection(){const box=el('div');let items=D.shortcuts||[],capturing=null;
+ function onKey(e){e.preventDefault();e.stopPropagation();if(e.key==='Escape'){capturing=null;window.removeEventListener('keydown',onKey,true);draw();return;}
+  if(['Control','Shift','Alt','Meta'].includes(e.key))return;
+  const k=codeToKey(e);if(!k){toast('Ten klawisz nie może być skrótem.');return;}
+  if(!(e.ctrlKey||e.altKey)&&!/^f\d+$/.test(k)){toast('Skrót musi zawierać Ctrl lub Alt (albo być klawiszem F).');return;}
+  const combo=(e.ctrlKey?'ctrl+':'')+(e.altKey?'alt+':'')+(e.shiftKey?'shift+':'')+k;
+  const id=capturing;capturing=null;window.removeEventListener('keydown',onKey,true);post({t:'shortcut-set',id:id,combo:combo});}
+ function draw(){box.replaceChildren(el('p',{class:'note'},'Kliknij „Zmień”, a potem naciśnij nowy skrót (Esc anuluje). Skróty działają także wtedy, gdy kursor jest na stronie. Skrót musi zawierać Ctrl lub Alt.'),
+  ...items.map(it=>{const chip=el('span',{class:'kbd'+(capturing===it.id?' cap':'')+(it.cur!==it.def?' mod':'')},capturing===it.id?'Naciśnij skrót…':prettyCombo(it.cur));
+   const ch=el('button',{class:'b sm',onclick:()=>{window.removeEventListener('keydown',onKey,true);capturing=it.id;window.addEventListener('keydown',onKey,true);draw();}},'Zmień');
+   const off=it.cur?el('button',{class:'b sm',onclick:()=>post({t:'shortcut-set',id:it.id,combo:''})},'Wyłącz'):null;
+   const rs=it.cur!==it.def?el('button',{class:'b sm',onclick:()=>post({t:'shortcut-reset',id:it.id})},'Domyślny'):null;
+   return el('div',{class:'row'},el('div',{},el('div',{class:'t'},it.name),it.def?el('div',{class:'d'},'Domyślnie: '+prettyCombo(it.def)):null),el('div',{class:'krow'},chip,ch,off,rs));}),
+  el('div',{style:'margin-top:14px'},btn('Przywróć wszystkie domyślne',()=>post({t:'shortcut-resetall'}))));}
+ window.__scSet=a=>{items=a;capturing=null;draw();};
+ draw();return sec('skroty','Skróty klawiszowe','Ustaw własne skróty do poleceń przeglądarki. Zmiany działają od razu.',box);}
 function focusSection(){const ta=el('textarea',{class:'wi',rows:'6',style:'resize:vertical;font-family:Consolas,monospace;width:100%;box-sizing:border-box'});ta.value=(S.FocusSites||[]).join('\n');
  ta.onchange=()=>{const v=ta.value.split(/[\n,; ]+/).map(x=>x.trim()).filter(Boolean);S.FocusSites=v;set('FocusSites',v);};
  const mins=[15,25,45,60].map(m=>btn(m+' min',()=>post({t:'focus-start',min:m})));
@@ -761,10 +808,10 @@ function wallCards(){const box=el('div',{class:'cards'});
  return box;}
 const main=document.getElementById('main');
 main.append(
- sec('wyglad','Wygląd','Motyw, kolory, ikony i przezroczystość.',
+ sec('wyglad','Wygląd','Styl interfejsu, motyw, kolory, szkło i animacje.',
   el('div',{class:'t'},'Styl interfejsu'),styleCards(),el('div',{class:'t'},'Motyw'),el('div',{id:'themeBox'},themeCards()),
   el('div',{class:'t'},'Kształt kart'),tabCards(),
-  el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),el('div',{class:'t',style:'margin-top:16px'},'Kolor ikony aplikacji (okno i pasek zadań) – ta sama ikona, inny kolor'),appIconCards(),
+  el('div',{class:'t'},'Ikony w aplikacji'),iconCards(),
   row('Kolor akcentu','Wybierz gotowy kolor albo własny.',accents()),
   row('Krycie pasków','Mniej = bardziej przezroczyste paski i karty (działa w każdym motywie).',range('Glass',0,100,'%')),
   row('Przezroczyste okno','Włącza efekt szkła w każdym motywie (także jednolitych). Wyłącz, jeśli wolisz zwykłe, nieprzezroczyste okno.',toggle('Transparency')),
@@ -775,28 +822,18 @@ main.append(
   btn('Zastosuj szkło ponownie',()=>post({t:'glass-reapply'})),
   row('Gęstość paska','Wysokość paska z adresem.',select('Density',[['compact','Kompaktowy'],['normal','Normalny'],['comfy','Przestronny']])),
   row('Animacje','Płynne animacje kart i pasków.',toggle('Animations'))),
- sec('karty','Karty','Wygląd i zachowanie kart.',
+ customSection(),
+ sec('karty','Karty i panel boczny','Wygląd kart, panel boczny i oszczędzanie zasobów.',
   row('Szerokość kart','',select('TabWidth',[['narrow','Wąskie'],['normal','Normalne'],['wide','Szerokie']])),
   row('Układ kart','Góra – klasyczny pasek. Bok – pionowy panel kart jak w przeglądarkach Zen i Arc.',select('TabLayout',[['top','Na górze'],['side','Po lewej (panel boczny)']])),
   row('Zwinięty panel boczny','Tylko ikony stron (dla układu bocznego).',toggle('SideCompact')),
   row('Zakładki na panelu bocznym','Ulubione zakładki i foldery nad listą kart (jak w Zen). Dodasz je gwiazdką lub przyciskiem „+”.',toggle('SideBookmarks')),
   row('Szerokość panelu bocznego','Możesz też przeciągnąć krawędź panelu myszą; dwuklik zwija i rozwija.',range('SideWidth',170,420,' px')),
   row('Usypianie kart w tle','Po ilu minutach uśpić nieużywaną kartę (oszczędza RAM, nie dotyczy kart z dźwiękiem).',range('SleepMinutes',1,60,' min')),
-  row('Autouzupełnianie formularzy','',toggle('Autofill')),
-  row('Proponuj zapisywanie haseł','',toggle('SavePasswords'))),
- customSection(),
- sec('szukaj','Wyszukiwanie','Wyszukiwarka używana w pasku adresu i na stronie startowej.',
-  el('div',{class:'t',style:'margin:4px 0 8px'},'Domyślna wyszukiwarka'),engineCards(),
-  row('Adres własnej wyszukiwarki','Użyj %s w miejscu zapytania.',text('CustomSearch','https://example.com/?q=%s','280px'))),
- sec('tlumacz','Tłumacz i komunikatory','Tłumaczenie stron, czytnik PDF i rozmowy przez komunikatory.',
-  row('Język tłumaczenia','Na ten język tłumaczone są strony (przycisk w pasku adresu, Ctrl+Shift+L).',select('TranslateTo',D.langs)),
-  row('Tłumacz automatycznie','Gdy język strony jest inny niż docelowy.',toggle('AutoTranslate')),
-  row('Komunikatory: zezwalaj na kamerę, mikrofon i powiadomienia','Messenger, WhatsApp, Discord, Teams, Meet, Zoom i inne – bez pytania.',toggle('AutoAllowCalls')),
   row('Nie usypiaj kart komunikatorów','Żeby nie tracić wiadomości i połączeń w tle.',toggle('NoSleepMessengers')),
-  row('Linki z komunikatorów w nowej karcie','Linki klikane w Messengerze, WhatsAppie, Discordzie itp. otwierają się w nowej karcie, a rozmowa zostaje na miejscu.',toggle('MessengerLinksNewTab')),
-  row('Dźwięk w tle bez ograniczeń','Muzyka i dźwięk z innych kart nie są spowalniane ani wyciszane po przełączeniu karty (zmiana wymaga restartu przeglądarki).',toggle('BackgroundAudio')),
-  row('Zapamiętane uprawnienia stron','Zapisane odpowiedzi „Zezwól” i „Zablokuj”.',btn('Wyczyść',()=>post({t:'act',a:'resetPerms'}))),
-  el('p',{class:'note'},'Pliki PDF otwierają się we wbudowanym czytniku (drukowanie, zapis, powiększanie). Plik z dysku otworzysz skrótem Ctrl+O.')),
+  row('Dźwięk w tle bez ograniczeń','Muzyka i dźwięk z innych kart nie są spowalniane ani wyciszane po przełączeniu karty (zmiana wymaga restartu przeglądarki).',toggle('BackgroundAudio')),),
+ toolbarSection(),
+ shortcutsSection(),
  sec('start','Strona startowa','Co widać po otwarciu nowej karty.',
   row('Przy uruchomieniu','',select('Startup',[['newtab','Nowa karta'],['restore','Przywróć poprzednie karty'],['home','Strona domowa']])),
   row('Strona domowa','',text('HomePage','https://','280px')),
@@ -810,6 +847,10 @@ main.append(
   row('Animowane tło','Delikatna animacja za zawartością strony startowej.',select('AnimBg',[['none','Brak'],['aurora','Zorza (płynne kolory)'],['bubbles','Bąbelki'],['stars','Gwiazdy'],['snow','Śnieg'],['rain','Deszcz'],['waves','Fale'],['fireflies','Świetliki']])),row('Kafelki z ulubionymi stronami','',toggle('ShowTiles')),
   row('Kafelki informacyjne (pogoda, notatki, zadania…)','Dodawanie i usuwanie: przycisk „Dostosuj kafelki” na stronie startowej. Pogoda korzysta z open-meteo.com.',toggle('ShowWidgets')),
   el('div',{class:'t',style:'margin:6px 0'},'Tapeta strony startowej'),el('div',{id:'wallBox'},wallCards(),storeWallBlock()),row('Przyciemnienie tapety','Dotyczy własnego obrazu – dzięki temu napisy są czytelne.',range('WallpaperDim',0,80,'%'))),
+ sec('szukaj','Wyszukiwanie','Wyszukiwarka używana w pasku adresu i na stronie startowej.',
+  el('div',{class:'t',style:'margin:4px 0 8px'},'Domyślna wyszukiwarka'),engineCards(),
+  row('Adres własnej wyszukiwarki','Użyj %s w miejscu zapytania.',text('CustomSearch','https://example.com/?q=%s','280px'))),
+ securitySection(),
  sec('bloker','Bloker i prywatność','Blokuje reklamy i trackery na poziomie sieci, z listami filtrów.',
   el('p',{class:'note',id:'bsum'},D.summary||'Używane są wbudowane listy. Kliknij „Aktualizuj listy”, aby pobrać pełne listy.'),
   row('Blokuj reklamy','',toggle('BlockAds')),row('Blokuj trackery','',toggle('BlockTrackers')),
@@ -820,6 +861,9 @@ main.append(
   row('Tryb tylko HTTPS','Strony http są otwierane przez https. Gdy to się nie uda lub certyfikat jest zły, pokażemy ostrzeżenie i zapytamy, czy wejść.',toggle('HttpsOnly')),
   row('Ochrona przed śledzeniem','Wbudowana ochrona silnika (poza naszym blokerem).',select('TrackingLevel',[['none','Wyłączona'],['basic','Podstawowa'],['balanced','Zrównoważona'],['strict','Ścisła']])),
   el('div',{class:'t',style:'margin-top:10px'},'Strony dozwolone bez HTTPS'),httpChips(),
+  row('Autouzupełnianie formularzy','',toggle('Autofill')),
+  row('Proponuj zapisywanie haseł','',toggle('SavePasswords')),
+  row('Zapamiętane uprawnienia stron','Zapisane odpowiedzi „Zezwól” i „Zablokuj”.',btn('Wyczyść',()=>post({t:'act',a:'resetPerms'}))),
   row('Menedżer ciasteczek','Przeglądaj i usuwaj ciasteczka według stron.',btn('Otwórz',()=>location.href='https://gb.internal/cookies','pri')),
   row('Menedżer uprawnień stron','Kamera, mikrofon, lokalizacja, powiadomienia.',btn('Otwórz',()=>location.href='https://gb.internal/permissions','pri')),
   row('Listy filtrów','EasyList, EasyPrivacy, uBlock, Peter Lowe, polskie reklamy.',btn('Aktualizuj listy',()=>{post({t:'act',a:'updateLists'});toast('Pobieranie list…');},'pri')),
@@ -827,28 +871,58 @@ main.append(
   el('div',{class:'t',style:'margin-top:14px'},'Własne reguły'),el('div',{class:'note'},'Jedna domena w linii, np. reklamy.example.com'),area('CustomRules','reklamy.example.com'),
   row('Dane przeglądania','Czyści ciasteczka, dane stron i pamięć podręczną.',btn('Wyczyść dane',()=>{if(confirm('Wyczyścić ciasteczka i dane stron? Zostaniesz wylogowany z serwisów.')){post({t:'act',a:'clearData'});}},'dng'))),
  focusSection(),
- backupSection(),
- securitySection(),
- toolbarSection(),
- profSection(),
+ sec('tlumacz','Tłumacz i komunikatory','Tłumaczenie stron, czytnik PDF i rozmowy przez komunikatory.',
+  row('Język tłumaczenia','Na ten język tłumaczone są strony (przycisk w pasku adresu, Ctrl+Shift+L).',select('TranslateTo',D.langs)),
+  row('Tłumacz automatycznie','Gdy język strony jest inny niż docelowy.',toggle('AutoTranslate')),
+  row('Komunikatory: zezwalaj na kamerę, mikrofon i powiadomienia','Messenger, WhatsApp, Discord, Teams, Meet, Zoom i inne – bez pytania.',toggle('AutoAllowCalls')),
+  row('Linki z komunikatorów w nowej karcie','Linki klikane w Messengerze, WhatsAppie, Discordzie itp. otwierają się w nowej karcie, a rozmowa zostaje na miejscu.',toggle('MessengerLinksNewTab')),
+  el('p',{class:'note'},'Pliki PDF otwierają się we wbudowanym czytniku (drukowanie, zapis, powiększanie). Plik z dysku otworzysz skrótem Ctrl+O.')),
  sec('pobieranie','Pobieranie','',
   row('Folder pobierania','Puste = systemowy folder Pobrane.',text('DownloadDir','C:\\Users\\...\\Downloads','300px')),
   row('Pytaj, gdzie zapisać każdy plik','',toggle('AskDownload')),
   row('Menedżer pobierania','Ctrl+J',btn('Otwórz folder pobierania',()=>post({t:'act',a:'openDlFolder'})))),
+ profSection(),
  sec('rozszerzenia','Rozszerzenia','Obsługa rozpakowanych rozszerzeń Chromium (Manifest V3 i część V2).',
   el('p',{class:'note'},'Sklep Chrome nie jest podłączony. Pobierz rozszerzenie jako plik CRX/ZIP, rozpakuj do folderu i wskaż ten folder. Nie wszystkie rozszerzenia będą działać.'),
   el('div',{id:'extlist'}),btn('Dodaj rozszerzenie (folder)…',()=>post({t:'act',a:'addExt'}),'pri')),
+ backupSection(),
  sec('zaawansowane','Zaawansowane','',
   row('Strony wewnętrzne','',el('div',{style:'display:flex;gap:8px'},btn('Zakładki',()=>location.href='https://gb.internal/bookmarks'),btn('Historia',()=>location.href='https://gb.internal/history'))),
   row('Zgodność z logowaniem Google','Przeglądarka przedstawia się jak zwykły Edge (bez oznaczenia WebView2). Włącz, jeśli logowanie przez Google zgłasza błąd.',toggle('GoogleCompat')),
   row('Automatyczne aktualizacje','Powiadomimy Cię o nowej wersji i zapytamy, czy ją pobrać.',toggle('AutoUpdateCheck')),
   row('Sprawdź aktualizacje teraz','Repozytorium: '+S.UpdateRepo,btn('Sprawdź',()=>{post({t:'upd-check'});toast('Sprawdzanie…');})),
   row('Przywróć ustawienia domyślne','',btn('Resetuj',()=>{if(confirm('Przywrócić wszystkie ustawienia domyślne?'))post({t:'act',a:'reset'});},'dng')),
-  row('O programie','Glass Browser Ultimate '+D.ver+' · autor Hubert3231 · stworzone z pomocą Claude AI · silnik WebView2 '+D.engine,el('span',{}))));
+  row('O programie','Glass Browser Ultimate '+D.ver+' · autor Hubert3231 · stworzone z pomocą Claude AI · silnik WebView2 '+D.engine,el('span',{})))
+);
 function drawExt(items){const box=document.getElementById('extlist');box.replaceChildren();if(!items.length){box.append(el('p',{class:'note'},'Brak zainstalowanych rozszerzeń.'));return;}
  items.forEach(x=>{const t=el('input',{type:'checkbox'});t.checked=x.enabled;t.onchange=()=>post({t:'ext-toggle',id:x.id,on:t.checked});
   box.append(el('div',{class:'ext'},el('div',{},el('div',{class:'t'},x.name),el('div',{class:'note'},x.id)),el('div',{style:'display:flex;gap:12px;align-items:center'},el('label',{class:'sw'},t,el('span')),btn('Usuń',()=>post({t:'ext-remove',id:x.id}),'dng'))));});}
-window.onMsg=m=>{if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
+(function(){
+ const links=[...document.querySelectorAll('nav a[href^="#"]')];
+ const setOn=id=>links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
+ const secs=[...document.querySelectorAll('main section.panel')];
+ const spy=()=>{let cur=null;const y=window.scrollY+140;for(const sc of secs){if(sc.style.display==='none')continue;if(sc.offsetTop<=y)cur=sc.id;}if(!cur){const f=secs.find(x=>x.style.display!=='none');cur=f&&f.id;}if(cur)setOn(cur);};
+ window.addEventListener('scroll',spy,{passive:true});window.addEventListener('resize',spy);
+ links.forEach(a=>a.addEventListener('click',()=>setOn(a.getAttribute('href').slice(1))));
+ const inp=document.getElementById('ssearch');
+ const empty=el('div',{class:'panel sempty',style:'display:none'},'Nic nie znaleziono. Spróbuj innego słowa.');
+ document.getElementById('main').append(empty);
+ const norm=t=>(t||'').toLowerCase();
+ const filter=()=>{const v=norm(inp.value.trim());let any=false;
+  secs.forEach(sc=>{const kids=[...sc.children];
+   if(!v){sc.style.display='';kids.forEach(k=>k.style.display='');return;}
+   const head=kids.filter(k=>k.tagName==='H2'||k.classList.contains('sub'));
+   const titleHit=norm(head.map(h=>h.textContent).join(' ')).includes(v);
+   let vis=0,prev=false;
+   kids.forEach(k=>{if(head.includes(k))return;const own=norm(k.textContent).includes(v);const hit=titleHit||own||prev;k.style.display=hit?'':'none';prev=k.classList.contains('t')&&own;if(hit)vis++;});
+   const show=titleHit||vis>0;sc.style.display=show?'':'none';if(show)any=true;});
+  empty.style.display=(!v||any)?'none':'';spy();};
+ inp.addEventListener('input',filter);
+ inp.addEventListener('keydown',e=>{if(e.key==='Escape'){inp.value='';filter();inp.blur();}});
+ window.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();inp.focus();}});
+ spy();
+})();
+window.onMsg=m=>{if(m.t==='shortcuts'){D.shortcuts=m.items;if(window.__scSet)window.__scSet(m.items);}if(m.t==='toast')toast(m.text);if(m.t==='bsum')document.getElementById('bsum').textContent=m.text;if(m.t==='ext')drawExt(m.items);
  if(m.t==='profiles'){S.Profiles=m.items;window.__profDraw();}
  if(m.t==='customs'){S.CustomThemes=m.items;S.Theme=m.theme;window.__ctDraw();rebuildThemes();}
  if(m.t==='reload')location.reload();

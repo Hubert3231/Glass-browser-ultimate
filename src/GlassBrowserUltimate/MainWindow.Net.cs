@@ -23,10 +23,11 @@ public partial class MainWindow
           var ok={'f11':1,'ctrl+shift+a':1,'ctrl+shift+p':1,'ctrl+t':1,'ctrl+n':1,'ctrl+shift+b':1,'ctrl+shift+n':1,'ctrl+w':1,'ctrl+shift+t':1,'ctrl+l':1,'f6':1,'ctrl+tab':1,'ctrl+shift+tab':1,'ctrl+d':1,'ctrl+shift+o':1,'ctrl+h':1,'ctrl+j':1,'ctrl+f':1,'ctrl+comma':1,'alt+home':1};
           for(var i=1;i<10;i++)ok['ctrl+'+i]=1;
           window.addEventListener('keydown',function(e){
-            var k=e.key; if(!k) return; k=k.toLowerCase();
-            if(k===',')k='comma';
+            var k=e.key; if(!k) return;
+            var NM={'ArrowLeft':'left','ArrowRight':'right','ArrowUp':'up','ArrowDown':'down','PageUp':'prior','PageDown':'next','Enter':'return','Backspace':'back','+':'plus','=':'plus','-':'minus',',':'comma','.':'oemperiod',' ':'space'};
+            k=NM[k]||k.toLowerCase();
             var c=(e.ctrlKey?'ctrl+':'')+(e.altKey?'alt+':'')+(e.shiftKey?'shift+':'')+k;
-            if(ok[c]){e.preventDefault();window.chrome.webview.postMessage('k:'+c);}
+            if(ok[c]||(window.__gbKeys&&window.__gbKeys[c])){e.preventDefault();window.chrome.webview.postMessage('k:'+c);}
           },true);
         })();
         """;
@@ -130,6 +131,7 @@ public partial class MainWindow
 
         cw.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => CloseTab(tab)));
         ApplyPageTheme(cw);
+        _ = RefreshKeyScriptAsync(tab);
             tab.View.ZoomFactorChanged += (_, _) => RememberZoom(tab);
             cw.ContainsFullScreenElementChanged += (_, _) => { if (!_fsManual) SetFullscreen(cw.ContainsFullScreenElement); };
         cw.WebMessageReceived += (_, e) => OnWebMessage(tab, cw, e);
@@ -451,7 +453,7 @@ public partial class MainWindow
         if (str != null)
         {
             if (str.StartsWith("m:", StringComparison.Ordinal)) { OnMediaMessage(tab, str[2..]); return; }
-            if (str.StartsWith("k:", StringComparison.Ordinal) && ShortcutKeys.Contains(str[2..])) HandleCombo(str[2..]);
+            if (str.StartsWith("k:", StringComparison.Ordinal) && (ShortcutKeys.Contains(str[2..]) || IsCustomCombo(str[2..]))) HandleCombo(str[2..]);
             return;
         }
         if ((e.Source ?? "").StartsWith("https://gb.internal/", StringComparison.OrdinalIgnoreCase))

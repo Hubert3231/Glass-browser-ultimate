@@ -34,7 +34,6 @@ public partial class MainWindow
         ApplyUiStyle();
         ApplyToolbarLayout();
         UpdateProfileButton();
-        ApplyAppIcon();
         ApplyPageThemeAll();
         RefreshSideBookmarks();
         foreach (var g in _groups) StyleChip(g);
@@ -797,6 +796,7 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Widok czytnika", "", () => ToggleReader(), popup));
         stack.Children.Add(MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup));
         stack.Children.Add(MenuRow("Paleta poleceń", "Ctrl+Shift+P", () => ShowPalette(), popup));
+        stack.Children.Add(MenuRow("Zapisz stronę jako PDF", "", () => _ = SavePdfAsync(), popup));
         stack.Children.Add(MenuRow("Obraz w obrazie", "", () => TogglePip(), popup));
         stack.Children.Add(MenuRow("Tryb skupienia", "", () => ShowFocusMenu(MenuBtn), popup));
         stack.Children.Add(MenuRow("Kolekcje kart", "", () => _ = AddTabAsync("gb://collections"), popup));

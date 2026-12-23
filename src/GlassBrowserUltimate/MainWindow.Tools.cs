@@ -19,6 +19,24 @@ public partial class MainWindow
 {
     // ---------- obraz w obrazie ----------
 
+    private async Task SavePdfAsync()
+    {
+        var cw = _current?.View.CoreWebView2;
+        if (cw == null) return;
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Glass Browser");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, "strona-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".pdf");
+            if (await cw.PrintToPdfAsync(file))
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "/select,\"" + file + "\"") { UseShellExecute = true }); } catch { }
+            }
+            else ShowHint(MenuBtn, "Nie udało się zapisać PDF.");
+        }
+        catch { ShowHint(MenuBtn, "Nie udało się zapisać PDF."); }
+    }
+
     private void TogglePip()
     {
         var cw = _current?.View.CoreWebView2;
@@ -217,7 +235,7 @@ public partial class MainWindow
 
     private void ToggleStyle()
     {
-        S.UiStyle = S.UiStyle == "lumen" ? "classic" : "lumen";
+        S.UiStyle = S.UiStyle == "classic" ? "lumen" : S.UiStyle == "lumen" ? "prisma" : "classic";
         ApplyStylePreset();
         ApplyEverywhere();
     }
@@ -242,6 +260,8 @@ public partial class MainWindow
         C("Widok czytnika", "reader czytnik tekst", ToggleReader);
         C("Dodaj do listy czytelniczej", "reading list później", () => AddToReadingList(MenuBtn));
         C("Zrzut ekranu strony", "screenshot zrzut obraz", () => _ = ScreenshotAsync());
+        C("Zapisz stronę jako PDF", "pdf zapisz drukuj", () => _ = SavePdfAsync());
+        C("Skróty klawiszowe", "klawisze skróty keyboard shortcuts", () => _ = AddTabAsync("gb://settings#skroty"));
         C("Obraz w obrazie", "pip wideo film okno", TogglePip);
         C("Tryb skupienia 25 min", "focus skupienie pomodoro praca", () => StartFocus(25));
         C("Zakończ tryb skupienia", "focus koniec", () => EndFocus());
@@ -282,6 +302,8 @@ public partial class MainWindow
             foreach (var h in _store.History.Take(600)) { var hh = h; Add(string.IsNullOrWhiteSpace(hh.Title) ? hh.Url : hh.Title, hh.Url, "Historia", () => Go(hh.Url)); }
             foreach (var r in S.ReadingList.Take(100)) { var rr = r; Add(string.IsNullOrWhiteSpace(rr.Title) ? rr.Url : rr.Title, rr.Url, "Lista czytelnicza", () => Go(rr.Url), 1); }
         }
+        if (tokens.Length > 0)
+            foreach (var cu in _closed.Take(8)) { var u = cu; Add("Przywróć kartę", u, "Zamknięta karta", () => _ = AddTabAsync(u)); }
         var ordered = res.OrderByDescending(x => x.Score).Select(x => x.Item).Take(9).ToList();
         if (q.Length > 0) ordered.Add(new PaletteItem("Szukaj w sieci: " + query.Trim(), "Otwórz w bieżącej karcie", "Szukaj", () => Go(ToUrl(query.Trim()))));
         return ordered;

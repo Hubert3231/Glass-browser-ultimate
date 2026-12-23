@@ -1,4 +1,4 @@
-# Glass Browser Ultimate 3.4
+# Glass Browser Ultimate 3.5
 
 Przeglądarka na **C# + WebView2** (Chromium z Windows): szklany wygląd, mało RAM-u, bloker reklam i trackerów, grupy kart,
 tłumacz stron, czytnik PDF, rozmowy przez komunikatory i dużo personalizacji.
@@ -209,3 +209,12 @@ Windows nadal uzna wydawcę za nieznanego (do tego potrzebny jest płatny certyf
 - **Motyw stron internetowych**: wymuś jasny lub ciemny wygląd stron, które to obsługują.
 - **Kopia ustawień**: eksport i import wszystkich ustawień do pliku.
 - Nowe przyciski na pasku narzędzi: paleta poleceń, zrzut ekranu, obraz w obrazie, tryb skupienia.
+
+## Nowości w 3.5
+- **Własne skróty klawiszowe** (Ustawienia → Skróty klawiszowe): zmieniaj, wyłączaj i przywracaj skróty ponad 30 poleceń; działają też, gdy kursor jest na stronie.
+- **Nowy styl „Prisma”** (obok klasycznego i Lumen): kolorowe szkło, pływające paski, pigułkowe karty, animowane tło i efektowna strona startowa; motywy „Prisma – świt” i „Prisma – noc”.
+- **Ustawienia uporządkowane**: sekcje pogrupowane (Wygląd, Strona startowa, Prywatność, Przeglądanie, System), podświetlenie aktualnej sekcji po lewej,
+  **wyszukiwarka ustawień** (klawisz „/”), ustawienia przeniesione na właściwe miejsca (np. hasła i autouzupełnianie do prywatności).
+- Edytory przeciągania (pasek narzędzi) w tym samym wyglądzie co reszta interfejsu.
+- **Zapisz stronę jako PDF**, przywracanie zamkniętych kart w palecie poleceń.
+- Usunięto zmianę koloru ikony aplikacji.

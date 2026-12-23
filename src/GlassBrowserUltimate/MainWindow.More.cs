@@ -13,10 +13,10 @@ public partial class MainWindow
 {
     private bool _gripDown;
     private Button? _profileBtn;
-    private ImageSource? _defIcon, _defLogo;
 
     private void InitMoreUi()
     {
+        Pages.ShortcutData = ShortcutDto;
         // szkło: ponowne zastosowanie, gdy okno jest już widoczne (Windows bywa wtedy bardziej „łaskawy”)
         ContentRendered += (_, _) =>
         {
@@ -84,26 +84,6 @@ public partial class MainWindow
             if (t != null) _ = AddTabAsync(ToUrl(t));
             e.Handled = true;
         };
-    }
-
-    // ---------- ikona aplikacji ----------
-
-    private void ApplyAppIcon()
-    {
-        _defIcon ??= Icon;
-        _defLogo ??= LogoImg.Source;
-        if (AppIcons.Source == null)
-        {
-            AppIcons.Source = AppIcons.LoadSource();
-            if (AppIcons.Source == null && _defLogo is BitmapSource bs)
-            {
-                if (!bs.IsFrozen && bs.CanFreeze) { bs = bs.Clone(); bs.Freeze(); }
-                AppIcons.Source = bs;
-            }
-        }
-        var img = AppIcons.Render(S.AppIcon);
-        Icon = img ?? _defIcon;
-        LogoImg.Source = img ?? _defLogo;
     }
 
     // ---------- profile na pasku narzędzi ----------
