@@ -652,12 +652,7 @@ textarea{width:100%;resize:vertical;margin-top:8px}.chips{display:flex;gap:8px;f
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
 @media(max-width:780px){.wrap{grid-template-columns:1fr}nav{position:static;flex-direction:row;flex-wrap:wrap}}
 """;
-        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><input id="ssearch" class="ssearch" type="search" placeholder="Szukaj w ustawieniach… (/)" autocomplete="off">
-<div class="ng">Wygląd</div><a href="#wyglad">Wygląd i motyw</a><a href="#motyw">Własne motywy</a><a href="#karty">Karty i panel boczny</a><a href="#pasek">Pasek narzędzi</a><a href="#skroty">Skróty klawiszowe</a>
-<div class="ng">Strona startowa</div><a href="#start">Strona startowa</a><a href="#szukaj">Wyszukiwanie</a>
-<div class="ng">Prywatność</div><a href="#bezp">Bezpieczeństwo</a><a href="#bloker">Bloker i prywatność</a><a href="#skupienie">Tryb skupienia</a>
-<div class="ng">Przeglądanie</div><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#pobieranie">Pobieranie</a><a href="#profile">Profile</a><a href="#rozszerzenia">Rozszerzenia</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a>
-<div class="ng">System</div><a href="#kopia">Kopia ustawień</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
+        const string body = """<div class="wrap"><nav><h1>Ustawienia</h1><input id="ssearch" class="ssearch" type="search" placeholder="Szukaj w ustawieniach… (/)" autocomplete="off"><div class="ng">Wygląd</div><a href="#wyglad">Wygląd i motyw</a><a href="#motyw">Własne motywy</a><a href="#karty">Karty i panel boczny</a><a href="#pasek">Pasek narzędzi</a><a href="#skroty">Skróty klawiszowe</a><div class="ng">Strona startowa</div><a href="#start">Strona startowa</a><a href="#szukaj">Wyszukiwanie</a><div class="ng">Prywatność</div><a href="#bezp">Bezpieczeństwo</a><a href="#bloker">Bloker i prywatność</a><a href="#skupienie">Tryb skupienia</a><div class="ng">Przeglądanie</div><a href="#tlumacz">Tłumacz i komunikatory</a><a href="#pobieranie">Pobieranie</a><a href="#profile">Profile</a><a href="#rozszerzenia">Rozszerzenia</a><a href="https://gb.internal/store">Sklep rozszerzeń ↗</a><div class="ng">System</div><a href="#kopia">Kopia ustawień</a><a href="#zaawansowane">Zaawansowane</a></nav><main id="main"></main></div><div id="toast"></div>""";
         const string script = """
 const S=D.s;
 function set(k,v){S[k]=v;post({t:'set',k:k,v:v});}
