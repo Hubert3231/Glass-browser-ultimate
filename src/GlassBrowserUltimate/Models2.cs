@@ -191,7 +191,9 @@ internal static class Updater
         var old = cur + ".old";
         try { if (File.Exists(old)) File.Delete(old); } catch { }
         File.Move(cur, old);
-        File.Move(file, cur);
+        // Jeśli podmiana się nie uda, przywróć poprzednią wersję.
+        try { File.Move(file, cur); }
+        catch { File.Move(old, cur); throw; }
         Process.Start(new ProcessStartInfo(cur) { UseShellExecute = true });
     }
 

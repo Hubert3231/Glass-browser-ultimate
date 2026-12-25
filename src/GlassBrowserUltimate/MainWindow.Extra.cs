@@ -505,7 +505,11 @@ public partial class MainWindow
         UpdProgress.Visibility = Visibility.Visible;
         try
         {
-            _updFile = await Updater.DownloadAsync(_upd, p => Dispatcher.Invoke(() => UpdProgress.Value = p * 100));
+            _updFile = await Updater.DownloadAsync(_upd, p => Dispatcher.Invoke(() =>
+            {
+                UpdProgress.Value = p * 100;
+                UpdText.Text = $"Pobieranie wersji {_upd.Version}… {p * 100:0}%";
+            }));
             ShowUpdateBar("Pobrano wersję " + _upd.Version + ". Zainstalować teraz? Przeglądarka uruchomi się ponownie.",
                 ("Zainstaluj teraz", InstallUpdate), ("Później", HideUpdateBar));
         }
@@ -527,7 +531,8 @@ public partial class MainWindow
         base.OnClosed(e);
         if (_installOnExit && _updFile.Length > 0)
         {
-            try { Updater.Install(_updFile, AppData.Portable); } catch { }
+            try { Updater.Install(_updFile, AppData.Portable); }
+            catch (Exception ex) { MessageBox.Show("Nie udało się zainstalować aktualizacji: " + ex.Message, "Glass Browser Ultimate"); }
         }
     }
 
