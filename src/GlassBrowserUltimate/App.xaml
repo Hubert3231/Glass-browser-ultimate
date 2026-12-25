@@ -270,7 +270,7 @@
       <Setter Property="MinWidth" Value="10"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="ScrollBar">
-          <Track x:Name="PART_Track" IsDirectionReversed="True" Background="Transparent">
+          <Track x:Name="PART_Track" IsDirectionReversed="True">
             <Track.Thumb><Thumb Style="{StaticResource ThinThumb}"/></Track.Thumb>
           </Track>
         </ControlTemplate>
@@ -282,7 +282,7 @@
           <Setter Property="Height" Value="10"/>
           <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="ScrollBar">
-              <Track x:Name="PART_Track" Background="Transparent">
+              <Track x:Name="PART_Track">
                 <Track.Thumb><Thumb Style="{StaticResource ThinThumb}"/></Track.Thumb>
               </Track>
             </ControlTemplate>
