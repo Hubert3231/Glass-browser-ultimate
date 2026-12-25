@@ -135,6 +135,7 @@ public partial class MainWindow
             tab.View.ZoomFactorChanged += (_, _) => RememberZoom(tab);
             cw.ContainsFullScreenElementChanged += (_, _) => { if (!_fsManual) SetFullscreen(cw.ContainsFullScreenElement); };
         cw.WebMessageReceived += (_, e) => OnWebMessage(tab, cw, e);
+        _ = HookPageToolsAsync(tab, cw);
         cw.FaviconChanged += async (_, _) =>
         {
             var host = FaviconCache.Key(tab.TopHost);

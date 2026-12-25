@@ -37,7 +37,7 @@ partial class MainWindow
         win.SetResourceReference(BackgroundProperty, "PanelBrush");
 
         var busy = false;
-        async Task Refresh()
+        async Task Refresh(bool force = false)
         {
             if (busy) return;
             busy = true;
@@ -62,17 +62,21 @@ partial class MainWindow
                 }
                 var sum = procs.Values.Sum() + MemoryOf(Environment.ProcessId);
                 total.Text = $"Razem: {sum} MB · karty: {_tabs.Count}";
+                // Nie przestawiaj wierszy pod kursorem, gdy właśnie celujesz w przycisk.
+                if (list.IsMouseOver && !force) return;
                 list.Children.Clear();
                 var rows = _tabs.Select(t => (Tab: t, Mb: t.View.CoreWebView2 is { } c && byFrame.TryGetValue(c.FrameId, out var s) ? s.Sum(i => procs[i]) : 0L));
-                foreach (var (t, mb) in rows.OrderByDescending(r => r.Mb))
+                var sorted = rows.OrderByDescending(r => r.Mb).ToList();
+                var max = Math.Max(1L, sorted.Select(r => r.Mb).DefaultIfEmpty(1L).Max());
+                foreach (var (t, mb) in sorted)
                 {
-                    var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
-                    var close = TaskButton("Zamknij", () => { CloseTab(t); _ = Refresh(); });
+                    var row = new DockPanel();
+                    var close = TaskButton("Zamknij", () => { CloseTab(t); _ = Refresh(true); });
                     var sleep = TaskButton(t.Suspended ? "Uśpiona" : "Uśpij", async () =>
                     {
                         if (t == _current || t.View.CoreWebView2 is not { } cw) return;
                         try { t.Suspended = await cw.TrySuspendAsync(); } catch { }
-                        await Refresh();
+                        await Refresh(true);
                     });
                     sleep.IsEnabled = t != _current && !t.Suspended;
                     var size = new TextBlock { Text = mb > 0 ? mb + " MB" : "–", Width = 70, VerticalAlignment = VerticalAlignment.Center };
@@ -84,8 +88,16 @@ partial class MainWindow
                         DockPanel.SetDock(el, Dock.Right);
                         row.Children.Add(el);
                     }
-                    row.Children.Add(name);
-                    list.Children.Add(row);
+                    var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    info.Children.Add(name);
+                    var bar = new Border { Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Width = 220.0 * mb / max };
+                    bar.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+                    info.Children.Add(bar);
+                    row.Children.Add(info);
+                    var card = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(12, 7, 8, 7), Margin = new Thickness(0, 0, 4, 6), Child = row };
+                    card.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+                    card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
+                    list.Children.Add(card);
                 }
                 report = BuildReport(sum);
             }
