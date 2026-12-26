@@ -58,6 +58,7 @@ window.__gbSelector = () => {
     {
         try
         {
+            cw.NavigationStarting += (_, e) => cw.Settings.IsScriptEnabled = !Marks.ContainsKey("noscript:" + (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) ? u.Host : ""));
             cw.DOMContentLoaded += (_, _) => ApplyMarks(cw);
             cw.NavigationCompleted += (_, _) => ApplyMarks(cw);
             cw.ContextMenuRequested += (_, e) => AddPageMenu(tab, cw, e);

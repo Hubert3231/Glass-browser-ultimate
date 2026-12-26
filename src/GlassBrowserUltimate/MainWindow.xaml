@@ -97,6 +97,8 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="4,0,0,0">
+            <Button x:Name="WsBtn" Style="{StaticResource IconButton}" Width="54" Height="30" FontSize="11.5" ToolTip="Przestrzeń robocza" Loaded="WsBtn_Loaded" Click="WsBtn_Click"/>
+            <Button x:Name="SiteBtn" Style="{StaticResource IconButton}" Width="30" Height="30" FontFamily="Segoe MDL2 Assets" Content="&#xE72E;" ToolTip="Ustawienia witryny" Click="SiteBtn_Click"/>
             <Button x:Name="ShieldBtn" Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="Bloker reklam i trackerów" Click="ShieldBtn_Click"/>
             <TextBlock x:Name="ShieldCount" VerticalAlignment="Center" FontSize="11" Margin="-4,0,4,0" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/>
           </StackPanel>

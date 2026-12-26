@@ -1,0 +1,106 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
+
+namespace GlassBrowserUltimate;
+
+public class WsTab { public string Url { get; set; } = ""; public string Profile { get; set; } = "main"; }
+public class Workspaces
+{
+    public string Current { get; set; } = "Dom";
+    public Dictionary<string, List<WsTab>> Saved { get; set; } = new();
+}
+
+// Panel pod kłódką i przestrzenie robocze.
+partial class MainWindow
+{
+    private static readonly string WsFile = Path.Combine(AppData.Dir, "workspaces.json");
+    private bool _switching;
+
+    private static Workspaces LoadWorkspaces()
+    {
+        try { return JsonSerializer.Deserialize<Workspaces>(File.ReadAllText(WsFile)) ?? new(); }
+        catch { return new(); }
+    }
+
+    private void WsBtn_Loaded(object sender, RoutedEventArgs e) => WsBtn.Content = LoadWorkspaces().Current;
+
+    private void SiteBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = _current;
+        if (tab?.View.CoreWebView2 is not { } cw || !Uri.TryCreate(cw.Source, UriKind.Absolute, out var u)) return;
+        if (u.Host.Length == 0 || u.Host == "gb.internal") return;
+        var m = NewMenu(SiteBtn);
+        AddItem(m, u.Host, () => { }, false);
+        AddItem(m, u.Scheme == "https" ? "Połączenie szyfrowane (HTTPS)" : "Uwaga: połączenie nieszyfrowane", () => { }, false);
+        AddSep(m);
+        var zoom = tab.View.ZoomFactor;
+        AddItem(m, $"Powiększ (teraz {zoom * 100:0}%)", () => tab.View.ZoomFactor = Math.Min(3, zoom + 0.1));
+        AddItem(m, "Pomniejsz", () => tab.View.ZoomFactor = Math.Max(0.3, zoom - 0.1));
+        AddItem(m, "Zoom 100%", () => tab.View.ZoomFactor = 1);
+        AddSep(m);
+        var noJs = "noscript:" + u.Host;
+        AddItem(m, Marks.ContainsKey(noJs) ? "Włącz skrypty na tej stronie" : "Wyłącz skrypty na tej stronie", () =>
+        {
+            if (!Marks.Remove(noJs)) Marks[noJs] = new();
+            SaveMarks();
+            cw.Reload();
+        });
+        var host = SiteKey(tab.TopHost);
+        var adsOff = IsSiteDisabled(host);
+        AddItem(m, adsOff ? "Włącz blokowanie reklam" : "Wyłącz blokowanie reklam", () =>
+        {
+            if (adsOff) S.DisabledSites.RemoveAll(d => d == host || host.EndsWith("." + d, StringComparison.OrdinalIgnoreCase));
+            else S.DisabledSites.Add(host);
+            SaveSettings();
+            ReinstallScripts();
+            cw.Reload();
+            UpdateShield();
+        });
+        foreach (var (key, value) in S.Permissions.Where(p => p.Key.StartsWith(host + "|")).ToList())
+        {
+            var kind = key[(host.Length + 1)..];
+            var label = Enum.TryParse<CoreWebView2PermissionKind>(kind, out var k) ? PermLabel(k) ?? kind : kind;
+            AddItem(m, $"Cofnij decyzję: {label} ({(value == "allow" ? "zezwolono" : "zablokowano")})", () => { S.Permissions.Remove(key); SaveSettings(); cw.Reload(); });
+        }
+        m.IsOpen = true;
+    }
+
+    private void WsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var data = LoadWorkspaces();
+        var m = NewMenu(WsBtn);
+        foreach (var name in new[] { "Dom", "Praca", "Nauka" })
+            AddItem(m, name == data.Current ? name + "  ✓" : name, () => _ = SwitchWorkspaceAsync(name), name != data.Current);
+        m.IsOpen = true;
+    }
+
+    private async Task SwitchWorkspaceAsync(string name)
+    {
+        if (_switching) return;
+        _switching = true;
+        try
+        {
+            var data = LoadWorkspaces();
+            var old = _tabs.Where(t => !t.Private && !t.Pinned).ToList();
+            var urls = old.Select(t => new WsTab { Url = t.View.CoreWebView2?.Source ?? "", Profile = t.ProfileId })
+                .Where(t => t.Url.Length > 0 && !t.Url.StartsWith("https://gb.internal/newtab", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            // Najpierw zapis, żeby nic nie przepadło przy błędzie. Pusty zestaw nie nadpisuje zapisanego.
+            if (urls.Count > 0) data.Saved[data.Current] = urls;
+            data.Current = name;
+            File.WriteAllText(WsFile, JsonSerializer.Serialize(data));
+
+            // Nowe karty otwieramy przed zamknięciem starych, żeby okno nie zostało bez kart.
+            if (data.Saved.TryGetValue(name, out var next) && next.Count > 0)
+                foreach (var t in next) await AddTabAsync(t.Url, false, t.Profile);
+            else await AddTabAsync(null);
+            foreach (var t in old) CloseTab(t);
+            WsBtn.Content = name;
+        }
+        catch (Exception ex) { MessageBox.Show("Nie udało się przełączyć przestrzeni: " + ex.Message); }
+        finally { _switching = false; }
+    }
+}
