@@ -34,7 +34,8 @@ partial class MainWindow
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var win = new Window { Title = "Menedżer zadań", Width = 560, Height = 480, Owner = this, Content = root, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         win.Resources.MergedDictionaries.Add(Resources);
-        win.SetResourceReference(BackgroundProperty, "PanelBrush");
+        win.SetResourceReference(BackgroundProperty, "WindowBrush");
+        win.SetResourceReference(ForegroundProperty, "FgBrush");
 
         var busy = false;
         async Task Refresh(bool force = false)
@@ -120,6 +121,9 @@ partial class MainWindow
         if (TryFindResource("IconButton") is Style s) b.Style = s;
         b.Width = double.NaN;
         b.Height = 30;
+        b.FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        b.FontSize = 12.5;
+        b.SetResourceReference(Control.BackgroundProperty, "FieldBrush");
         b.SetResourceReference(Control.ForegroundProperty, "FgBrush");
         b.Click += (_, _) => action();
         return b;

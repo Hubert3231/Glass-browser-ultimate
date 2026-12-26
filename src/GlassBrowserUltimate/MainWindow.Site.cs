@@ -10,6 +10,7 @@ public class WsTab { public string Url { get; set; } = ""; public string Profile
 public class Workspaces
 {
     public string Current { get; set; } = "Dom";
+    public List<string> Names { get; set; } = new() { "Dom", "Praca", "Nauka" };
     public Dictionary<string, List<WsTab>> Saved { get; set; } = new();
 }
 
@@ -72,9 +73,31 @@ partial class MainWindow
     {
         var data = LoadWorkspaces();
         var m = NewMenu(WsBtn);
-        foreach (var name in new[] { "Dom", "Praca", "Nauka" })
+        foreach (var name in data.Names)
             AddItem(m, name == data.Current ? name + "  ✓" : name, () => _ = SwitchWorkspaceAsync(name), name != data.Current);
+        AddSep(m);
+        AddItem(m, "Zmień nazwę bieżącej…", () => NameWorkspace(false));
+        AddItem(m, "Nowa przestrzeń…", () => NameWorkspace(true));
         m.IsOpen = true;
+    }
+
+    private void NameWorkspace(bool create)
+    {
+        var data = LoadWorkspaces();
+        var name = Ask("Nazwa przestrzeni", create ? "" : data.Current);
+        if (string.IsNullOrWhiteSpace(name) || data.Names.Contains(name)) return;
+        if (create) data.Names.Add(name);
+        else
+        {
+            var i = data.Names.IndexOf(data.Current);
+            if (i < 0) return;
+            data.Names[i] = name;
+            if (data.Saved.Remove(data.Current, out var tabs)) data.Saved[name] = tabs;
+            data.Current = name;
+        }
+        File.WriteAllText(WsFile, JsonSerializer.Serialize(data));
+        WsBtn.Content = data.Current;
+        if (create) _ = SwitchWorkspaceAsync(name);
     }
 
     private async Task SwitchWorkspaceAsync(string name)
