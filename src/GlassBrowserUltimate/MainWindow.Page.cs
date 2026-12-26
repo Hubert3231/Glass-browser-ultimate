@@ -32,17 +32,24 @@ partial class MainWindow
     private const string PageToolsJs = @"
 addEventListener('contextmenu', e => window.__gbTarget = e.target, true);
 window.__gbHide = s => { const c = document.createElement('style'); c.textContent = s + '{display:none!important}'; document.documentElement.appendChild(c); };
-window.__gbMark = text => {
+window.__gbMark = (text, color, note) => {
   if (!document.body || [...document.querySelectorAll('mark[data-gb]')].some(m => m.textContent === text)) return true;
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     const i = n.data.indexOf(text);
     if (i < 0 || n.parentElement.closest('script,style,textarea,[contenteditable]')) continue;
     const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + text.length);
-    const m = document.createElement('mark'); m.dataset.gb = '1'; m.style.cssText = 'background:#ffe566;color:#111';
+    const m = document.createElement('mark'); m.dataset.gb = '1'; m.style.cssText = 'color:#111;background:' + (color || '#ffe566');
+    if (note) m.title = note;
     r.surroundContents(m); return true;
   }
   return false;
+};
+window.__gbDark = () => {
+  if (window.__gbIsDark) return; window.__gbIsDark = 1;
+  const c = document.createElement('style');
+  c.textContent = 'html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff}img,video,iframe,canvas{filter:invert(1) hue-rotate(180deg)!important}';
+  document.documentElement.appendChild(c);
 };
 window.__gbSelector = () => {
   let el = window.__gbTarget; const path = [];
@@ -72,13 +79,21 @@ window.__gbSelector = () => {
         try
         {
             var url = cw.Source;
+            if (Uri.TryCreate(url, UriKind.Absolute, out var u) && Marks.ContainsKey("dark:" + u.Host))
+                await cw.ExecuteScriptAsync("window.__gbDark?.()");
             if (Marks.TryGetValue(HideKey(url), out var hidden))
                 foreach (var s in hidden.ToList()) await cw.ExecuteScriptAsync($"window.__gbHide?.({JsonSerializer.Serialize(s)})");
             if (Marks.TryGetValue(MarkKey(url), out var texts))
-                foreach (var t in texts.ToList()) await cw.ExecuteScriptAsync($"window.__gbMark?.({JsonSerializer.Serialize(t)})");
+                foreach (var t in texts.ToList()) {
+                    var p = t.Split('\u001f');
+                    await cw.ExecuteScriptAsync(MarkJs(p[0], p.Length > 1 ? p[1] : "", p.Length > 2 ? p[2] : ""));
+                }
         }
         catch { }
     }
+
+    private static string MarkJs(string text, string color, string note) =>
+        $"window.__gbMark?.({JsonSerializer.Serialize(text)},{JsonSerializer.Serialize(color)},{JsonSerializer.Serialize(note)})";
 
     private static void Remember(string key, string value)
     {
@@ -104,11 +119,19 @@ window.__gbSelector = () => {
             Add("Tłumacz zaznaczenie", () => _ = AddTabAsync("https://translate.google.com/?sl=auto&tl=pl&text=" + Uri.EscapeDataString(text), tab.Private));
             Add("Szukaj zaznaczenia", () => _ = AddTabAsync(S.SearchUrl(text), tab.Private));
             Add("Kopiuj z linkiem", () => { try { Clipboard.SetText(text + "\n" + url); } catch { } });
-            Add("Zakreśl", async () =>
+            async Task Mark(string color, string note)
             {
-                var ok = await cw.ExecuteScriptAsync($"window.__gbMark?.({JsonSerializer.Serialize(text)})");
-                if (ok == "true" && !tab.Private) Remember(MarkKey(url), text);
+                var ok = await cw.ExecuteScriptAsync(MarkJs(text, color, note));
+                if (ok == "true" && !tab.Private) Remember(MarkKey(url), string.Join('\u001f', text, color, note));
                 else if (ok != "true") MessageBox.Show("Zaznacz fragment w obrębie jednego akapitu, bez linków i pogrubień.", "Zakreślacz");
+            }
+            Add("Zakreśl na żółto", () => _ = Mark("#ffe566", ""));
+            Add("Zakreśl na zielono", () => _ = Mark("#a8f0a0", ""));
+            Add("Zakreśl na różowo", () => _ = Mark("#ffb3d1", ""));
+            Add("Zakreśl z notatką…", () =>
+            {
+                var note = Ask("Notatka (zobaczysz ją po najechaniu)", "");
+                if (!string.IsNullOrWhiteSpace(note)) _ = Mark("#9fd8ff", note);
             });
         }
         Add("Ukryj ten element", async () =>

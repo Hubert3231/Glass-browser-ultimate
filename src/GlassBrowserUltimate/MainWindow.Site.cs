@@ -10,6 +10,7 @@ public class WsTab { public string Url { get; set; } = ""; public string Profile
 public class Workspaces
 {
     public string Current { get; set; } = "Dom";
+    public bool Hidden { get; set; }
     public List<string> Names { get; set; } = new() { "Dom", "Praca", "Nauka" };
     public Dictionary<string, List<WsTab>> Saved { get; set; } = new();
 }
@@ -26,7 +27,20 @@ partial class MainWindow
         catch { return new(); }
     }
 
-    private void WsBtn_Loaded(object sender, RoutedEventArgs e) => WsBtn.Content = LoadWorkspaces().Current;
+    private void WsBtn_Loaded(object sender, RoutedEventArgs e)
+    {
+        var data = LoadWorkspaces();
+        WsBtn.Content = data.Current;
+        WsBtn.Visibility = data.Hidden ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ToggleWorkspaces()
+    {
+        var data = LoadWorkspaces();
+        data.Hidden = !data.Hidden;
+        File.WriteAllText(WsFile, JsonSerializer.Serialize(data));
+        WsBtn.Visibility = data.Hidden ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private void SiteBtn_Click(object sender, RoutedEventArgs e)
     {
@@ -46,6 +60,13 @@ partial class MainWindow
         AddItem(m, Marks.ContainsKey(noJs) ? "Włącz skrypty na tej stronie" : "Wyłącz skrypty na tej stronie", () =>
         {
             if (!Marks.Remove(noJs)) Marks[noJs] = new();
+            SaveMarks();
+            cw.Reload();
+        });
+        var dark = "dark:" + u.Host;
+        AddItem(m, Marks.ContainsKey(dark) ? "Wyłącz przyciemnienie tej strony" : "Przyciemnij tę stronę", () =>
+        {
+            if (!Marks.Remove(dark)) Marks[dark] = new();
             SaveMarks();
             cw.Reload();
         });
@@ -78,6 +99,7 @@ partial class MainWindow
         AddSep(m);
         AddItem(m, "Zmień nazwę bieżącej…", () => NameWorkspace(false));
         AddItem(m, "Nowa przestrzeń…", () => NameWorkspace(true));
+        AddItem(m, "Usuń przycisk z paska", ToggleWorkspaces);
         m.IsOpen = true;
     }
 

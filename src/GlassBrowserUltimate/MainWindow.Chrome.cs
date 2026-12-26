@@ -789,6 +789,9 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Pobieranie", "Ctrl+J", ShowDownloads, popup));
         if (_media != null && _mediaTab != null) stack.Children.Add(MenuRow("Odtwarzacz mediów", "", ShowMedia, popup));
         if (_upd != null) stack.Children.Add(MenuRow("Dostępna aktualizacja " + _upd.Version, "", ShowUpdateFound, popup));
+        stack.Children.Add(MenuRow("Podziel ekran", "", ShowSplitMenu, popup));
+        stack.Children.Add(MenuRow("Diagnostyka", "", () => _ = AddTabAsync("gb://diag"), popup));
+        stack.Children.Add(MenuRow("Pokaż/ukryj przestrzenie", "", ToggleWorkspaces, popup));
         stack.Children.Add(MenuRow("Hasła", "", ShowPasswords, popup));
         stack.Children.Add(MenuRow("Menedżer zadań (RAM)", "", ShowTaskManager, popup));
         stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));

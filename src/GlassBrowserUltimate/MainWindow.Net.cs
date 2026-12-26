@@ -434,6 +434,7 @@ public partial class MainWindow
             "settings" => Pages.SettingsPage(S, _blocker, _env?.BrowserVersionString ?? ""),
             "bookmarks" => Pages.BookmarksPage(S, _store),
             "history" => Pages.HistoryPage(S, _store),
+            "diag" => DiagPage(),
             _ => null,
         };
         if (html == null)

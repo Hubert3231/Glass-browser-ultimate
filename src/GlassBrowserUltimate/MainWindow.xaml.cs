@@ -231,6 +231,7 @@ public partial class MainWindow : Window
             }
             catch { }
         }
+        ApplySplit();
         tab.LastActive = DateTime.UtcNow;
         if (tab.Suspended && tab.View.CoreWebView2 != null)
         {
@@ -262,6 +263,8 @@ public partial class MainWindow : Window
         _tabs.RemoveAt(index);
         WebHost.Children.Remove(tab.View);
         try { tab.View.Dispose(); } catch { }
+        _focusHooked.Remove(tab);
+        ApplySplit();
 
         if (tab.Group != null && !_tabs.Any(x => x.Group == tab.Group)) _groups.Remove(tab.Group);
         if (_tabs.Count == 0) { Close(); return; }
