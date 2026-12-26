@@ -28,6 +28,7 @@ partial class MainWindow
         _vaultKey = null;
         _logins = new();
         _vaultTimer?.Stop();
+        _pwWindow?.Close();
     }
 
     private void SaveVault()
@@ -110,33 +111,85 @@ partial class MainWindow
         Uri.TryCreate(_current?.View.CoreWebView2?.Source, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host != "gb.internal"
             ? u.GetLeftPart(UriPartial.Authority) : "";
 
+    private Window? _pwWindow;
+
     private void ShowPasswords()
     {
+        if (_pwWindow != null) { _pwWindow.Activate(); return; }
         if (!Unlock()) return;
-        var m = NewMenu(SiteBtn);
-        var origin = CurrentOrigin();
-        foreach (var login in _logins.OrderByDescending(l => l.Origin == origin).ThenBy(l => l.Origin))
+        var list = new StackPanel();
+        var search = new TextBox { MinHeight = 30, Padding = new Thickness(8, 5, 8, 5), ToolTip = "Szukaj strony lub loginu" };
+        var top = new StackPanel();
+        top.Children.Add(new TextBlock { Text = "Szukaj strony lub loginu", Margin = new Thickness(0, 0, 0, 4) });
+        top.Children.Add(search);
+        var bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+        var root = new DockPanel { Margin = new Thickness(16) };
+        DockPanel.SetDock(top, Dock.Top);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(top);
+        root.Children.Add(bottom);
+        root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) });
+        var win = new Window { Title = "Menedżer haseł", Width = 640, Height = 520, Owner = this, Content = root, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        win.Resources.MergedDictionaries.Add(Resources);
+        win.SetResourceReference(BackgroundProperty, "WindowBrush");
+        win.SetResourceReference(ForegroundProperty, "FgBrush");
+
+        void Refresh()
         {
-            var item = new MenuItem { Header = new TextBlock { Text = $"{login.User} · {login.Origin}" } };
-            m.Items.Add(item);
-            item.Click += (_, _) =>
+            list.Children.Clear();
+            var q = search.Text.Trim();
+            var found = _logins.Where(l => l.Origin.Contains(q, StringComparison.OrdinalIgnoreCase) || l.User.Contains(q, StringComparison.OrdinalIgnoreCase));
+            foreach (var group in found.GroupBy(l => l.Origin).OrderBy(g => g.Key))
             {
-                var actions = NewMenu(SiteBtn);
-                AddItem(actions, "Wypełnij na tej stronie", () => _ = FillAsync(login), login.Origin == CurrentOrigin());
-                AddItem(actions, "Kopiuj hasło (schowek czyści się po 30 s)", () => CopySecret(login.Password));
-                AddItem(actions, "Usuń", () =>
-                {
-                    if (_vaultKey == null || MessageBox.Show("Usunąć to hasło?", "Hasła", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-                    _logins.Remove(login);
-                    SaveVault();
-                });
-                actions.IsOpen = true;
-            };
+                var rows = new StackPanel();
+                rows.Children.Add(new TextBlock { Text = group.Key.Replace("https://", ""), FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+                foreach (var login in group) rows.Children.Add(Row(login));
+                var card = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 4, 8), Child = rows };
+                card.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+                card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
+                list.Children.Add(card);
+            }
+            if (list.Children.Count == 0) list.Children.Add(new TextBlock { Text = "Brak zapisanych haseł." });
         }
-        AddSep(m);
-        AddItem(m, "Dodaj hasło…", AddLogin);
-        AddItem(m, "Zablokuj menedżer", LockVault);
-        m.IsOpen = true;
+
+        FrameworkElement Row(Login login)
+        {
+            const string hidden = "••••••••••";
+            var panel = new StackPanel { Margin = new Thickness(0, 4, 0, 4) };
+            panel.Children.Add(new TextBlock { Text = login.User.Length > 0 ? login.User : "(bez loginu)", TextTrimming = TextTrimming.CharacterEllipsis });
+            var secret = new TextBlock { Text = hidden, FontFamily = new FontFamily("Consolas"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 5) };
+            panel.Children.Add(secret);
+            var actions = new WrapPanel();
+            Button show = null!;
+            show = TaskButton("Pokaż", () =>
+            {
+                if (!Unlock()) return;
+                var reveal = secret.Text == hidden;
+                secret.Text = reveal ? login.Password : hidden;
+                show.Content = reveal ? "Ukryj" : "Pokaż";
+            });
+            actions.Children.Add(show);
+            actions.Children.Add(TaskButton("Kopiuj", () => { if (Unlock()) CopySecret(login.Password); }));
+            if (login.Origin == CurrentOrigin())
+                actions.Children.Add(TaskButton("Wypełnij", () => { if (Unlock()) { _ = FillAsync(login); win.Close(); } }));
+            actions.Children.Add(TaskButton("Usuń", () =>
+            {
+                if (MessageBox.Show("Usunąć to hasło?", "Hasła", MessageBoxButton.YesNo) != MessageBoxResult.Yes || !Unlock()) return;
+                _logins.Remove(login);
+                SaveVault();
+                Refresh();
+            }));
+            panel.Children.Add(actions);
+            return panel;
+        }
+
+        bottom.Children.Add(TaskButton("Dodaj hasło", () => { if (Unlock()) { AddLogin(); Refresh(); } }));
+        bottom.Children.Add(TaskButton("Zablokuj", LockVault));
+        search.TextChanged += (_, _) => Refresh();
+        win.Closed += (_, _) => _pwWindow = null;
+        _pwWindow = win;
+        Refresh();
+        win.Show();
     }
 
     private void AddLogin()
