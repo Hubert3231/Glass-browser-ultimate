@@ -34,6 +34,7 @@ partial class MainWindow
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var win = new Window { Title = "Menedżer zadań", Width = 560, Height = 480, Owner = this, Content = root, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         win.Resources.MergedDictionaries.Add(Resources);
+        Polish(win);
         win.SetResourceReference(BackgroundProperty, "WindowBrush");
         win.SetResourceReference(ForegroundProperty, "FgBrush");
 

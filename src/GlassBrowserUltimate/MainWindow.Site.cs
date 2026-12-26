@@ -11,6 +11,7 @@ public class Workspaces
 {
     public string Current { get; set; } = "Dom";
     public bool Hidden { get; set; }
+    public Dictionary<string, string> Colors { get; set; } = new();
     public List<string> Names { get; set; } = new() { "Dom", "Praca", "Nauka" };
     public Dictionary<string, List<WsTab>> Saved { get; set; } = new();
 }
@@ -30,8 +31,30 @@ partial class MainWindow
     private void WsBtn_Loaded(object sender, RoutedEventArgs e)
     {
         var data = LoadWorkspaces();
-        WsBtn.Content = data.Current;
         WsBtn.Visibility = data.Hidden ? Visibility.Collapsed : Visibility.Visible;
+        ApplyWorkspaceLook(data);
+    }
+
+    private void ApplyWorkspaceLook(Workspaces data)
+    {
+        WsBtn.Content = data.Current;
+        if (data.Colors.TryGetValue(data.Current, out var hex))
+            WsBtn.Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(hex)!;
+        else WsBtn.ClearValue(Control.BackgroundProperty);
+    }
+
+    private void PickWorkspaceColor()
+    {
+        var m = NewMenu(WsBtn);
+        foreach (var (name, hex) in new[] { ("Niebieski", "#554C8DFF"), ("Zielony", "#5540C070"), ("Fioletowy", "#559B6CFF"), ("Pomarańczowy", "#55FF9540"), ("Różowy", "#55FF5C9D"), ("Bez koloru", "") })
+            AddItem(m, name, () =>
+            {
+                var data = LoadWorkspaces();
+                if (hex.Length == 0) data.Colors.Remove(data.Current); else data.Colors[data.Current] = hex;
+                File.WriteAllText(WsFile, JsonSerializer.Serialize(data));
+                ApplyWorkspaceLook(data);
+            });
+        m.IsOpen = true;
     }
 
     private void ToggleWorkspaces()
@@ -99,6 +122,7 @@ partial class MainWindow
         AddSep(m);
         AddItem(m, "Zmień nazwę bieżącej…", () => NameWorkspace(false));
         AddItem(m, "Nowa przestrzeń…", () => NameWorkspace(true));
+        AddItem(m, "Kolor tej przestrzeni…", PickWorkspaceColor);
         AddItem(m, "Usuń przycisk z paska", ToggleWorkspaces);
         m.IsOpen = true;
     }
@@ -115,10 +139,11 @@ partial class MainWindow
             if (i < 0) return;
             data.Names[i] = name;
             if (data.Saved.Remove(data.Current, out var tabs)) data.Saved[name] = tabs;
+            if (data.Colors.Remove(data.Current, out var color)) data.Colors[name] = color;
             data.Current = name;
         }
         File.WriteAllText(WsFile, JsonSerializer.Serialize(data));
-        WsBtn.Content = data.Current;
+        ApplyWorkspaceLook(data);
         if (create) _ = SwitchWorkspaceAsync(name);
     }
 
@@ -143,7 +168,7 @@ partial class MainWindow
                 foreach (var t in next) await AddTabAsync(t.Url, false, t.Profile);
             else await AddTabAsync(null);
             foreach (var t in old) CloseTab(t);
-            WsBtn.Content = name;
+            ApplyWorkspaceLook(data);
         }
         catch (Exception ex) { MessageBox.Show("Nie udało się przełączyć przestrzeni: " + ex.Message); }
         finally { _switching = false; }

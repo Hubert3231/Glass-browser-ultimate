@@ -188,6 +188,7 @@ public partial class MainWindow : Window
             tab.Header.Width = 0;
             tab.Header.Opacity = 0;
             tab.Header.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(220)));
+            AnimateNewTab(tab.Header);
         }
         UpdateTabWidths(true);
 
@@ -322,7 +323,7 @@ public partial class MainWindow : Window
         {
             var target = t.Pinned ? 40.0 : w;
             if (animate && S.Animations)
-                t.Header.BeginAnimation(WidthProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(180)) { EasingFunction = new QuadraticEase() });
+                t.Header.BeginAnimation(WidthProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             else
             {
                 t.Header.BeginAnimation(WidthProperty, null);

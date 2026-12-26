@@ -101,6 +101,7 @@ partial class MainWindow
         panel.Children.Add(ok);
         var win = new Window { Title = title, Width = 380, SizeToContent = SizeToContent.Height, Owner = this, Content = panel, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         win.Resources.MergedDictionaries.Add(Resources);
+        Polish(win);
         win.SetResourceReference(BackgroundProperty, "WindowBrush");
         win.SetResourceReference(ForegroundProperty, "FgBrush");
         ok.Click += (_, _) => win.DialogResult = true;
@@ -131,6 +132,7 @@ partial class MainWindow
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) });
         var win = new Window { Title = "Menedżer haseł", Width = 640, Height = 520, Owner = this, Content = root, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         win.Resources.MergedDictionaries.Add(Resources);
+        Polish(win);
         win.SetResourceReference(BackgroundProperty, "WindowBrush");
         win.SetResourceReference(ForegroundProperty, "FgBrush");
 
