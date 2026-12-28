@@ -134,6 +134,7 @@ internal sealed class BrowserTab
             switch (s.TabStyle)
             {
                 case "float":
+                    Header.CornerRadius = new CornerRadius(14); Header.Height = 28; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "lumen":
                     Header.CornerRadius = new CornerRadius(8); Header.Height = 28; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "semi":

@@ -315,8 +315,8 @@ public partial class MainWindow : Window
         var chips = TabStrip.Children.OfType<Border>().Where(b => b.Tag is TabGroup).Sum(b => (b.ActualWidth > 0 ? b.ActualWidth : 70) + 6);
         var pinned = visible.Count(t => t.Pinned);
         var normal = visible.Count - pinned;
-        var available = RootGrid.ActualWidth - (S.UiStyle == "lumen" ? 70 : 252) - chips - pinned * 44;
-        var max = S.UiStyle == "lumen" ? 420.0 : S.TabWidth switch { "narrow" => 150.0, "wide" => 280.0, _ => 210.0 };
+        var available = RootGrid.ActualWidth - (S.UiStyle is "lumen" or "float" ? 70 : 252) - chips - pinned * 44;
+        var max = S.UiStyle == "float" ? 200.0 : S.UiStyle == "lumen" ? 420.0 : S.TabWidth switch { "narrow" => 150.0, "wide" => 280.0, _ => 210.0 };
         var w = normal > 0 ? Math.Clamp(available / normal, 52, max) : max;
 
         foreach (var t in visible)

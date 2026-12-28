@@ -806,6 +806,7 @@ public partial class MainWindow
 
     private CornerRadius? _abRadius;
     private double _abMax = double.PositiveInfinity;
+    private Thickness? _stripMargin;
     private bool _tabBarShown = true;
 
     private void ArrangeLumenRows(bool lumen)
@@ -901,12 +902,14 @@ public partial class MainWindow
             ab.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
             ab.MaxWidth = wmax;
             _abMax = wmax;
-            ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            ab.HorizontalAlignment = HorizontalAlignment.Stretch;
             ab.MinHeight = lumen ? 40 : flo ? 38 : prisma ? 36 : 32;
             ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(14) : flo ? new CornerRadius(11) : prisma ? new CornerRadius(20) : _abRadius.Value);
             if (_fill != null) _fill.CornerRadius = ab.CornerRadius;
             AddressBox.FontSize = top ? 14.5 : 13.5;
             FitAddress();
+            _stripMargin ??= TabStrip.Margin;
+            TabStrip.Margin = flo ? new Thickness(10, 0, 0, 0) : _stripMargin.Value;
         }
         if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(_addrFull);
         AddressBox.TextAlignment = top && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;

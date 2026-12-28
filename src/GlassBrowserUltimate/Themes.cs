@@ -44,11 +44,11 @@ internal static class Themes
         }),
         With(LG("float-light", "Float – jasny", "Jasne szkło", "#FFE4ECF7", "#cfe0ff", "#eed9ff", "#bff0e6", "#eef2fb"), t =>
         {
-            t.Glass = true; t.Opaque = false; t.Fg = "#FF1B2430"; t.Bar = "#9EFFFFFF"; t.Tool = "#75FFFFFF"; t.Field = "#8CFFFFFF"; t.FieldBorder = "#1F142850"; t.Hover = "#8CFFFFFF"; t.Press = "#B3FFFFFF"; t.TabSel = "#E0FFFFFF"; t.TabIdle = "#57FFFFFF"; t.Panel = "#FAF8FAFD";
+            t.Glass = false; t.Opaque = true; t.Fg = "#FF1B2430"; t.Bar = "#FFDCE5F4"; t.Tool = "#FFE8EFFA"; t.Field = "#B3FFFFFF"; t.FieldBorder = "#1F142850"; t.Hover = "#8CFFFFFF"; t.Press = "#B3FFFFFF"; t.TabSel = "#E0FFFFFF"; t.TabIdle = "#57FFFFFF"; t.Panel = "#FAF8FAFD";
         }),
-        With(DG("float-dark", "Float – ciemny", "Ciemne szkło", "#FF1C2233", "#25407a", "#4a2a73", "#1c5a58", "#121726"), t =>
+        With(DG("float-dark", "Float – ciemny", "Ciemne szkło", "#FF0F5D99", "#4fc8f5", "#0a4478", "#0f6fc0", "#0b4a7e"), t =>
         {
-            t.Glass = true; t.Opaque = false; t.Fg = "#FFEEF3FA"; t.Bar = "#26FFFFFF"; t.Tool = "#17FFFFFF"; t.Field = "#1AFFFFFF"; t.FieldBorder = "#1AFFFFFF"; t.Hover = "#29FFFFFF"; t.Press = "#40FFFFFF"; t.TabSel = "#42FFFFFF"; t.TabIdle = "#17FFFFFF"; t.Panel = "#F52C2C32";
+            t.Glass = false; t.Opaque = true; t.Fg = "#FFEEF3FA"; t.Bar = "#FF28434F"; t.Tool = "#FF2B5468"; t.Field = "#1FFFFFFF"; t.FieldBorder = "#1AFFFFFF"; t.Hover = "#29FFFFFF"; t.Press = "#40FFFFFF"; t.TabSel = "#42FFFFFF"; t.TabIdle = "#17FFFFFF"; t.Panel = "#F52C2C32";
         }),
         With(LG("crystal-ice", "Crystal · Lód", "Mroźny kryształ", "#FFE8F4FF", "#bfe3ff", "#d9d4ff", "#c4fbf0", "#f4f9ff"), t =>
         {
