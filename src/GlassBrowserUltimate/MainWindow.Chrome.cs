@@ -787,27 +787,33 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Zakładki", "Ctrl+Shift+O", () => _ = AddTabAsync("gb://bookmarks"), popup));
         stack.Children.Add(MenuRow("Historia", "Ctrl+H", () => _ = AddTabAsync("gb://history"), popup));
         stack.Children.Add(MenuRow("Pobieranie", "Ctrl+J", ShowDownloads, popup));
+        stack.Children.Add(MenuRow("Hasła", "", ShowPasswords, popup));
         if (_media != null && _mediaTab != null) stack.Children.Add(MenuRow("Odtwarzacz mediów", "", ShowMedia, popup));
         if (_upd != null) stack.Children.Add(MenuRow("Dostępna aktualizacja " + _upd.Version, "", ShowUpdateFound, popup));
-        stack.Children.Add(MenuRow("Podziel ekran", "", ShowSplitMenu, popup));
-        stack.Children.Add(MenuRow("Diagnostyka", "", () => _ = AddTabAsync("gb://diag"), popup));
-        stack.Children.Add(MenuRow("Pokaż/ukryj przestrzenie", "", ToggleWorkspaces, popup));
-        stack.Children.Add(MenuRow(S.GlassAll ? "Szkło wszędzie: wł." : "Szkło wszędzie: wył.", "", ToggleGlassAll, popup));
-        stack.Children.Add(MenuRow("Hasła", "", ShowPasswords, popup));
-        stack.Children.Add(MenuRow("Menedżer zadań (RAM)", "", ShowTaskManager, popup));
-        stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));
-        stack.Children.Add(MenuRow("Sklep rozszerzeń", "", () => _ = AddTabAsync("gb://store"), popup));
-        stack.Children.Add(MenuRow("Lista czytelnicza", "", () => _ = AddTabAsync("gb://reading"), popup));
-        stack.Children.Add(MenuRow("Raport prywatności", "", () => _ = AddTabAsync("gb://privacy"), popup));
-        stack.Children.Add(MenuRow("Widok czytnika", "", () => ToggleReader(), popup));
-        stack.Children.Add(MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup));
-        stack.Children.Add(MenuRow("Paleta poleceń", "Ctrl+Shift+P", () => ShowPalette(), popup));
-        stack.Children.Add(MenuRow("Zapisz stronę jako PDF", "", () => _ = SavePdfAsync(), popup));
-        stack.Children.Add(MenuRow("Obraz w obrazie", "", () => TogglePip(), popup));
-        stack.Children.Add(MenuRow("Tryb skupienia", "", () => ShowFocusMenu(MenuBtn), popup));
-        stack.Children.Add(MenuRow("Kolekcje kart", "", () => _ = AddTabAsync("gb://collections"), popup));
-        stack.Children.Add(MenuRow("Zapisz karty jako kolekcję", "", () => SaveCollection(), popup));
-
+        stack.Children.Add(MenuSep());
+        stack.Children.Add(MenuSection("Narzędzia", false, new UIElement[]
+        {
+            MenuRow("Menedżer zadań (RAM)", "", ShowTaskManager, popup),
+            MenuRow("Paleta poleceń", "Ctrl+Shift+P", () => ShowPalette(), popup),
+            MenuRow("Podziel ekran", "", ShowSplitMenu, popup),
+            MenuRow("Tryb skupienia", "", () => ShowFocusMenu(MenuBtn), popup),
+            MenuRow("Raport prywatności", "", () => _ = AddTabAsync("gb://privacy"), popup),
+            MenuRow("Sklep rozszerzeń", "", () => _ = AddTabAsync("gb://store"), popup),
+            MenuRow("Diagnostyka", "", () => _ = AddTabAsync("gb://diag"), popup),
+        }));
+        stack.Children.Add(MenuSection("Czytanie i kolekcje", false, new UIElement[]
+        {
+            MenuRow("Widok czytnika", "", () => ToggleReader(), popup),
+            MenuRow("Lista czytelnicza", "", () => _ = AddTabAsync("gb://reading"), popup),
+            MenuRow("Dodaj do listy czytelniczej", "", () => AddToReadingList(MenuBtn), popup),
+            MenuRow("Kolekcje kart", "", () => _ = AddTabAsync("gb://collections"), popup),
+            MenuRow("Zapisz karty jako kolekcję", "", () => SaveCollection(), popup),
+        }));
+        stack.Children.Add(MenuSection("Wygląd", false, new UIElement[]
+        {
+            MenuRow(S.GlassAll ? "Szkło wszędzie: wł." : "Szkło wszędzie: wył.", "", ToggleGlassAll, popup),
+            MenuRow("Pokaż/ukryj przestrzenie", "", ToggleWorkspaces, popup),
+        }));
         stack.Children.Add(MenuSep());
         stack.Children.Add(MenuSection("Strona", false, new UIElement[]
         {
@@ -815,6 +821,8 @@ public partial class MainWindow
             MenuRow("Przetłumacz stronę", "Ctrl+Shift+L", TranslateCurrent, popup),
             MenuRow("Otwórz plik (PDF, obraz)…", "Ctrl+O", OpenLocalFile, popup),
             MenuRow("Drukuj", "Ctrl+P", () => { try { cw?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); } catch { } }, popup),
+            MenuRow("Zapisz stronę jako PDF", "", () => _ = SavePdfAsync(), popup),
+            MenuRow("Obraz w obrazie", "", () => TogglePip(), popup),
             MenuRow("Zrzut ekranu strony", "", () => _ = ScreenshotAsync(), popup),
             MenuRow("Narzędzia deweloperskie", "F12", () => cw?.OpenDevToolsWindow(), popup),
         }));
@@ -836,6 +844,7 @@ public partial class MainWindow
         stack.Children.Add(MenuSection("Profile i karty prywatne", false, profileRows));
 
         stack.Children.Add(MenuSep());
+        stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));
         stack.Children.Add(MenuRow("Sprawdź aktualizacje", "", () => _ = CheckUpdatesAsync(true, null), popup));
         stack.Children.Add(MenuRow("O programie", "", ShowAbout, popup));
 
