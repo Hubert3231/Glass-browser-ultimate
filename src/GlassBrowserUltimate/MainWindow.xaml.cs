@@ -69,7 +69,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => { _hwnd = new WindowInteropHelper(this).Handle; ApplyBackdrop(); };
         Loaded += async (_, _) => await InitAsync();
         StateChanged += OnStateChanged;
-        SizeChanged += (_, _) => UpdateTabWidths(false);
+        SizeChanged += (_, _) => { UpdateTabWidths(false); FitAddress(); };
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
         BmBar.DragOver += BmBar_DragOver;

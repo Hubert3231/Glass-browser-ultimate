@@ -307,13 +307,27 @@ public partial class MainWindow
 
     // ---------- animacja pola adresu ----------
 
+    private Thickness? _abThickness;
+
+    // W Float i Lumen pasek sam rośnie razem z oknem, a po kliknięciu jeszcze się rozszerza.
+    private void FitAddress()
+    {
+        if (S.UiStyle is not ("lumen" or "float") || S.AddressWidth != "auto") return;
+        if ((AddressBox.Parent as FrameworkElement)?.Parent is not Border ab) return;
+        _abMax = Math.Clamp(ActualWidth * 0.52, 640, 900);
+        ab.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
+        ab.MaxWidth = AddressBox.IsKeyboardFocused ? _abMax + 140 : _abMax;
+    }
+
     private void AnimateAddress(bool focused)
     {
         AddressBox.TextAlignment = S.UiStyle is "lumen" or "float" && !focused ? TextAlignment.Center : TextAlignment.Left;
         if (S.UiStyle is "lumen" or "float" && S.Animations && !double.IsInfinity(_abMax) && (AddressBox.Parent as FrameworkElement)?.Parent is Border wide)
-            wide.BeginAnimation(FrameworkElement.MaxWidthProperty, new DoubleAnimation(focused ? Math.Max(_abMax, 860) : _abMax, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            wide.BeginAnimation(FrameworkElement.MaxWidthProperty, new DoubleAnimation(focused ? _abMax + 140 : _abMax, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         if (!S.Animations) return;
         if ((AddressBox.Parent as FrameworkElement)?.Parent is not Border ab) return;
+        _abThickness ??= ab.BorderThickness;
+        ab.BorderThickness = focused && S.UiStyle is "lumen" or "float" ? new Thickness(2) : _abThickness.Value;
         var accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;
         var normal = ((SolidColorBrush)Application.Current.Resources["FieldBorderBrush"]).Color;
         var brush = new SolidColorBrush(focused ? normal : accent);

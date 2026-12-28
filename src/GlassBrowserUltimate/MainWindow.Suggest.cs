@@ -59,14 +59,14 @@ public partial class MainWindow
             _sugPanel = new StackPanel();
             var card = new Border
             {
-                Margin = new Thickness(8), Padding = new Thickness(5), CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1),
-                Child = _sugPanel, Effect = new DropShadowEffect { BlurRadius = 18, Opacity = 0.28, ShadowDepth = 3 },
+                Margin = new Thickness(14), Padding = new Thickness(7), CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1),
+                Child = _sugPanel, Effect = new DropShadowEffect { BlurRadius = 28, Opacity = 0.32, ShadowDepth = 8, Direction = 270 },
             };
             card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
             card.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
             _sugPopup = new Popup
             {
-                PlacementTarget = SugTarget(), Placement = PlacementMode.Bottom, HorizontalOffset = -8, VerticalOffset = -4, StaysOpen = true,
+                PlacementTarget = SugTarget(), Placement = PlacementMode.Bottom, HorizontalOffset = -14, VerticalOffset = -8, StaysOpen = true,
                 AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade, Child = card,
             };
         }
@@ -83,12 +83,14 @@ public partial class MainWindow
             var it = _sugItems[i];
             FrameworkElement icon = i == 0 ? Icons.Vector("find", 15) : BmIcon(it.Url);
             icon.VerticalAlignment = VerticalAlignment.Center;
-            icon.Margin = new Thickness(0, 0, 11, 0);
+            var tile = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 11, 0), Child = icon };
+            tile.SetResourceReference(Border.BackgroundProperty, "FieldBrush");
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
             var title = new TextBlock { Text = it.Text, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             title.SetResourceReference(TextBlock.ForegroundProperty, "FgBrush");
             var dock = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(icon, Dock.Left);
-            dock.Children.Add(icon);
+            DockPanel.SetDock(tile, Dock.Left);
+            dock.Children.Add(tile);
             if (it.Sub.Length > 0)
             {
                 var sub = new TextBlock { Text = it.Sub, FontSize = 12, Margin = new Thickness(14, 0, 0, 0), MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -97,7 +99,7 @@ public partial class MainWindow
                 dock.Children.Add(sub);
             }
             dock.Children.Add(title);
-            var row = new Border { Padding = new Thickness(11, 8, 11, 8), CornerRadius = new CornerRadius(11), Background = Brushes.Transparent, Child = dock, Cursor = Cursors.Hand };
+            var row = new Border { Padding = new Thickness(8, 6, 12, 6), Margin = new Thickness(0, 1, 0, 1), BorderThickness = new Thickness(3, 0, 0, 0), BorderBrush = Brushes.Transparent, CornerRadius = new CornerRadius(12), Background = Brushes.Transparent, Child = dock, Cursor = Cursors.Hand };
             row.MouseEnter += (_, _) => { _sugIndex = idx; HighlightSuggestion(); };
             row.MouseLeftButtonUp += (_, _) =>
             {
@@ -109,6 +111,16 @@ public partial class MainWindow
             _sugPanel.Children.Add(row);
         }
         HighlightSuggestion();
+        // Wysunięcie tylko przy otwieraniu, żeby lista nie skakała przy każdej literze.
+        if (!_sugPopup.IsOpen && S.Animations)
+        {
+            var card2 = (Border)_sugPopup.Child;
+            var slide = new TranslateTransform(0, -10);
+            card2.RenderTransform = slide;
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            slide.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            card2.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+        }
         _sugPopup.IsOpen = true;
     }
 
@@ -117,7 +129,10 @@ public partial class MainWindow
         if (_sugPanel == null) return;
         for (var i = 0; i < _sugPanel.Children.Count; i++)
             if (_sugPanel.Children[i] is Border b)
+            {
+                b.BorderBrush = i == _sugIndex ? (Brush)Application.Current.Resources["AccentBrush"] : Brushes.Transparent;
                 b.Background = i == _sugIndex ? (Brush)Application.Current.Resources["HoverBrush"] : Brushes.Transparent;
+            }
     }
 
     private void MoveSuggestion(int delta)

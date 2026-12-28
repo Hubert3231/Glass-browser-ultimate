@@ -811,7 +811,7 @@ public partial class MainWindow
     private void ArrangeLumenRows(bool lumen)
     {
         if (_fs) return;
-        var toolH = S.Density == "compact" ? 40 : S.Density == "comfy" ? 52 : 46;
+        var toolH = lumen ? 56 : S.Density == "compact" ? 40 : S.Density == "comfy" ? 52 : 46;
         var winPanel = MinBtn.Parent as Panel;
         if (lumen)
         {
@@ -820,7 +820,7 @@ public partial class MainWindow
             RootGrid.RowDefinitions[0].Height = new GridLength(toolH);
             var show = S.TabLayout == "top" && (_tabs.Count > 1 || S.AlwaysTabBar);
             _tabBarShown = show;
-            ToolRow.Height = new GridLength(show ? 34 : 0);
+            ToolRow.Height = new GridLength(show ? 38 : 0);
             if (winPanel != null && !ReferenceEquals(winPanel.Parent, ToolBarGrid))
             {
                 (winPanel.Parent as Panel)?.Children.Remove(winPanel);
@@ -902,9 +902,11 @@ public partial class MainWindow
             ab.MaxWidth = wmax;
             _abMax = wmax;
             ab.HorizontalAlignment = double.IsInfinity(wmax) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-            ab.MinHeight = lumen ? 30 : flo ? 34 : prisma ? 36 : 32;
-            ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(8) : flo ? new CornerRadius(11) : prisma ? new CornerRadius(20) : _abRadius.Value);
+            ab.MinHeight = lumen ? 40 : flo ? 38 : prisma ? 36 : 32;
+            ab.CornerRadius = ShapeRadius(lumen ? new CornerRadius(14) : flo ? new CornerRadius(11) : prisma ? new CornerRadius(20) : _abRadius.Value);
             if (_fill != null) _fill.CornerRadius = ab.CornerRadius;
+            AddressBox.FontSize = top ? 14.5 : 13.5;
+            FitAddress();
         }
         if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(_addrFull);
         AddressBox.TextAlignment = top && !AddressBox.IsKeyboardFocusWithin ? TextAlignment.Center : TextAlignment.Left;
