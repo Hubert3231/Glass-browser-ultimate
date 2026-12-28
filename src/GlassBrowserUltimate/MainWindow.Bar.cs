@@ -309,8 +309,8 @@ public partial class MainWindow
 
     private void AnimateAddress(bool focused)
     {
-        AddressBox.TextAlignment = S.UiStyle == "lumen" && !focused ? TextAlignment.Center : TextAlignment.Left;
-        if (S.UiStyle == "lumen" && S.Animations && !double.IsInfinity(_abMax) && (AddressBox.Parent as FrameworkElement)?.Parent is Border wide)
+        AddressBox.TextAlignment = S.UiStyle is "lumen" or "float" && !focused ? TextAlignment.Center : TextAlignment.Left;
+        if (S.UiStyle is "lumen" or "float" && S.Animations && !double.IsInfinity(_abMax) && (AddressBox.Parent as FrameworkElement)?.Parent is Border wide)
             wide.BeginAnimation(FrameworkElement.MaxWidthProperty, new DoubleAnimation(focused ? Math.Max(_abMax, 860) : _abMax, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         if (!S.Animations) return;
         if ((AddressBox.Parent as FrameworkElement)?.Parent is not Border ab) return;

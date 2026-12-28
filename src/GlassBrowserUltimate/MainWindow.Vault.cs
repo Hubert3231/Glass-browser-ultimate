@@ -161,6 +161,10 @@ partial class MainWindow
             panel.Children.Add(new TextBlock { Text = login.User.Length > 0 ? login.User : "(bez loginu)", TextTrimming = TextTrimming.CharacterEllipsis });
             var secret = new TextBlock { Text = hidden, FontFamily = new FontFamily("Consolas"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 5) };
             panel.Children.Add(secret);
+            var issues = new List<string>();
+            if (login.Password.Length < 12) issues.Add("krótkie");
+            if (_logins.Count(l => l.Password == login.Password) > 1) issues.Add("używane w kilku wpisach");
+            if (issues.Count > 0) panel.Children.Add(new TextBlock { Text = "⚠ Hasło " + string.Join(" i ", issues), Foreground = Brushes.DarkOrange, Margin = new Thickness(0, 0, 0, 5) });
             var actions = new WrapPanel();
             Button show = null!;
             show = TaskButton("Pokaż", () =>
@@ -169,11 +173,17 @@ partial class MainWindow
                 var reveal = secret.Text == hidden;
                 secret.Text = reveal ? login.Password : hidden;
                 show.Content = reveal ? "Ukryj" : "Pokaż";
+                if (!reveal) return;
+                // Odkryte hasło zakrywa się samo po 20 sekundach.
+                var hide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+                hide.Tick += (_, _) => { hide.Stop(); secret.Text = hidden; show.Content = "Pokaż"; };
+                hide.Start();
             });
             actions.Children.Add(show);
             actions.Children.Add(TaskButton("Kopiuj", () => { if (Unlock()) CopySecret(login.Password); }));
             if (login.Origin == CurrentOrigin())
                 actions.Children.Add(TaskButton("Wypełnij", () => { if (Unlock()) { _ = FillAsync(login); win.Close(); } }));
+            actions.Children.Add(TaskButton("Edytuj", () => { if (Unlock()) { AddLogin(login); Refresh(); } }));
             actions.Children.Add(TaskButton("Usuń", () =>
             {
                 if (MessageBox.Show("Usunąć to hasło?", "Hasła", MessageBoxButton.YesNo) != MessageBoxResult.Yes || !Unlock()) return;
@@ -194,23 +204,25 @@ partial class MainWindow
         win.Show();
     }
 
-    private void AddLogin()
+    private void AddLogin(Login? old = null)
     {
-        var site = new TextBox { Text = CurrentOrigin() };
-        var user = new TextBox();
+        var site = new TextBox { Text = old?.Origin ?? CurrentOrigin() };
+        var user = new TextBox { Text = old?.User ?? "" };
         var pass = new PasswordBox();
         var gen = new CheckBox { Content = "Wygeneruj mocne hasło (pole hasła zostaw puste)" };
-        if (!VaultDialog("Nowe hasło", new (string, FrameworkElement)[] { ("Adres (https://…)", site), ("Login", user), ("Hasło", pass), ("", gen) })) return;
+        if (!VaultDialog(old == null ? "Nowe hasło" : "Edytuj (puste hasło = bez zmian)", new (string, FrameworkElement)[] { ("Adres (https://…)", site), ("Login", user), ("Hasło", pass), ("", gen) })) return;
         const string chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%*-_";
         var secret = gen.IsChecked == true && pass.Password.Length == 0
             ? new string(Enumerable.Range(0, 20).Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)]).ToArray())
-            : pass.Password;
+            : pass.Password.Length > 0 ? pass.Password : old?.Password ?? "";
         if (_vaultKey == null || secret.Length == 0 || !Uri.TryCreate(site.Text.Trim(), UriKind.Absolute, out var u) || u.Scheme != "https")
         {
             MessageBox.Show("Nie zapisano: podaj adres https i hasło (albo menedżer zdążył się zablokować).");
             return;
         }
-        _logins.Add(new Login(u.GetLeftPart(UriPartial.Authority), user.Text.Trim(), secret));
+        var entry = new Login(u.GetLeftPart(UriPartial.Authority), user.Text.Trim(), secret);
+        var at = old == null ? -1 : _logins.IndexOf(old);
+        if (at >= 0) _logins[at] = entry; else _logins.Add(entry);
         SaveVault();
     }
 

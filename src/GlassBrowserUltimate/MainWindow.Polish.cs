@@ -33,6 +33,15 @@ partial class MainWindow
   <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='B' Property='Background' Value='{DynamicResource HoverBrush}'/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter></Style>";
 
+    private void ToggleGlassAll()
+    {
+        S.GlassAll = !S.GlassAll;
+        if (S.GlassAll) S.Transparency = true;
+        SaveSettings();
+        ApplyThemeResources();
+        ApplyBackdrop();
+    }
+
     private void Polish(Window win)
     {
         win.Resources[typeof(TextBox)] = XamlReader.Parse(FieldXaml.Replace("TYPE", "TextBox"));
@@ -43,7 +52,14 @@ partial class MainWindow
             // Ciemny pasek tytułu przy ciemnym motywie.
             if (TryFindResource("WindowBrush") is not SolidColorBrush b) return;
             var dark = b.Color.R + b.Color.G + b.Color.B < 384 ? 1 : 0;
-            DwmSetWindowAttribute(new WindowInteropHelper(win).Handle, 20, ref dark, sizeof(int));
+            var hwnd = new WindowInteropHelper(win).Handle;
+            DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+            // Prawdziwe rozmycie w okienkach: tylko Windows 11 22H2+, inaczej zostaje pełne tło.
+            if (S.GlassAll && S.Transparency && Dwm.SetBackdrop(hwnd, dark == 1, 3) && HwndSource.FromHwnd(hwnd)?.CompositionTarget is { } target)
+            {
+                target.BackgroundColor = Colors.Transparent;
+                win.Background = Brushes.Transparent;
+            }
         };
         if (S.Animations && win.Content is UIElement content)
         {

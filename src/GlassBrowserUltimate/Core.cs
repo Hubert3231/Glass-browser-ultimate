@@ -80,6 +80,7 @@ internal sealed class Settings
     public string Density { get; set; } = "normal";      // compact, normal, comfy
     public int Glass { get; set; } = 55;                 // 0-100
     public string Backdrop { get; set; } = "auto";       // auto, acrylic, mica, blur, clear, none
+    public bool GlassAll { get; set; }
     public bool Transparency { get; set; } = true;       // szkło w każdym motywie
     public int GlassDim { get; set; } = 15;             // przyciemnienie szkła 0-100
     public bool Animations { get; set; } = true;
@@ -198,7 +199,7 @@ internal sealed class Settings
     public void Validate()
     {
         if (!Themes.Exists(Theme)) Theme = "crystal";
-        if (!new[] { "round", "semi", "classic", "pill", "square", "leaf", "tall", "mini", "bubble", "lumen" }.Contains(TabStyle)) TabStyle = "round";
+        if (!new[] { "round", "semi", "classic", "pill", "square", "leaf", "tall", "mini", "bubble", "lumen", "float" }.Contains(TabStyle)) TabStyle = "round";
         if (!Icons.Packs.Any(p => p.Id == IconPack)) IconPack = "line";
         if (!new[] { "none", "aurora", "bubbles", "stars", "snow", "rain", "waves", "fireflies" }.Contains(AnimBg)) AnimBg = "none";
         SideWidth = Math.Clamp(SideWidth, 170, 420);
@@ -219,7 +220,7 @@ internal sealed class Settings
         CustomRules ??= "";
         if (!new[] { "always", "newtab", "never" }.Contains(BookmarksBar)) BookmarksBar = "always";
         if (UiStyle == "air") UiStyle = "lumen";
-        if (UiStyle != "lumen" && UiStyle != "prisma") UiStyle = "classic";
+        if (UiStyle != "lumen" && UiStyle != "prisma" && UiStyle != "float") UiStyle = "classic";
         if (Theme == "air-day") Theme = "lumen-light";
         if (Theme == "air-night") Theme = "lumen-dark";
         ReadingList ??= new();

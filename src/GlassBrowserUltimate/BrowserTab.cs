@@ -129,10 +129,11 @@ internal sealed class BrowserTab
             Favicon.Margin = Pinned ? new Thickness(0) : new Thickness(11, 0, 0, 0);
             TitleText.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
             CloseBtn.Visibility = Pinned ? Visibility.Collapsed : Visibility.Visible;
-            _lumen = s.TabStyle == "lumen";
-            TitleText.HorizontalAlignment = _lumen ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            _lumen = s.TabStyle is "lumen" or "float";
+            TitleText.HorizontalAlignment = s.TabStyle == "lumen" ? HorizontalAlignment.Center : HorizontalAlignment.Left;
             switch (s.TabStyle)
             {
+                case "float":
                 case "lumen":
                     Header.CornerRadius = new CornerRadius(8); Header.Height = 28; Header.VerticalAlignment = VerticalAlignment.Center; break;
                 case "semi":

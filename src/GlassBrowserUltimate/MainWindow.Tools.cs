@@ -235,7 +235,7 @@ public partial class MainWindow
 
     private void ToggleStyle()
     {
-        S.UiStyle = S.UiStyle == "classic" ? "lumen" : S.UiStyle == "lumen" ? "prisma" : "classic";
+        S.UiStyle = S.UiStyle == "classic" ? "lumen" : S.UiStyle == "lumen" ? "prisma" : S.UiStyle == "prisma" ? "float" : "classic";
         ApplyStylePreset();
         ApplyEverywhere();
     }

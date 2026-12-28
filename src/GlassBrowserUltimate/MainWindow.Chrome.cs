@@ -61,7 +61,7 @@ public partial class MainWindow
         r["PressBrush"] = Themes.Brush(t.Press);
         r["TabSelBrush"] = Themes.Brush(t.TabSel, f);
         r["TabIdleBrush"] = Themes.Brush(t.TabIdle, f);
-        r["PanelBrush"] = Themes.Brush(t.Panel);
+        r["PanelBrush"] = Themes.Brush(t.Panel, S.GlassAll && S.Transparency && !t.Opaque ? 0.82 : 1.0);
         r["AccentBrush"] = Themes.Brush(S.Accent);
         r["WindowBrush"] = Themes.Brush(t.Win);
     }
@@ -163,7 +163,7 @@ public partial class MainWindow
 
     private void SetLoadBar(bool loading)
     {
-        if (S.UiStyle == "lumen") { if (loading) ProgressStart(); else ProgressDone(); return; }
+        if (S.UiStyle is "lumen" or "float") { if (loading) ProgressStart(); else ProgressDone(); return; }
         LoadBar.BeginAnimation(WidthProperty, null);
         LoadBar.BeginAnimation(OpacityProperty, null);
         var full = Math.Max(ToolBarGrid.ActualWidth, 200);
@@ -792,6 +792,7 @@ public partial class MainWindow
         stack.Children.Add(MenuRow("Podziel ekran", "", ShowSplitMenu, popup));
         stack.Children.Add(MenuRow("Diagnostyka", "", () => _ = AddTabAsync("gb://diag"), popup));
         stack.Children.Add(MenuRow("Pokaż/ukryj przestrzenie", "", ToggleWorkspaces, popup));
+        stack.Children.Add(MenuRow(S.GlassAll ? "Szkło wszędzie: wł." : "Szkło wszędzie: wył.", "", ToggleGlassAll, popup));
         stack.Children.Add(MenuRow("Hasła", "", ShowPasswords, popup));
         stack.Children.Add(MenuRow("Menedżer zadań (RAM)", "", ShowTaskManager, popup));
         stack.Children.Add(MenuRow("Ustawienia", "Ctrl+,", () => _ = AddTabAsync("gb://settings"), popup));
@@ -1019,7 +1020,7 @@ public partial class MainWindow
         else
         {
             Topmost = false;
-            if (chrome != null) { chrome.CaptionHeight = S.UiStyle == "lumen" ? 0 : 44; chrome.ResizeBorderThickness = new Thickness(6); }
+            if (chrome != null) { chrome.CaptionHeight = S.UiStyle is "lumen" or "float" ? 0 : 44; chrome.ResizeBorderThickness = new Thickness(6); }
             RootGrid.RowDefinitions[0].Height = new GridLength(44);
             TitleBar.Visibility = Visibility.Visible;
             ToolBarGrid.Visibility = Visibility.Visible;
